@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { QuoteRequestForm } from '@/types/quoteRequest'
+import type { QuoteRequestForm } from '@/types/quoteRequest.ts'
 import {
   buildPayload,
   FIELD_ORDER,

@@ -1,6 +1,6 @@
 import type { FieldError, QuoteRequestPayload, QuoteRequestResponse } from '@/types/quoteRequest'
 
-// The backend address. Change it with VITE_API_URL in a .env.local file if needed.
+// The backend address.
 const API_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:8080'
 
 

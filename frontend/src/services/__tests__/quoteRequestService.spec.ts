@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { QuoteRequestPayload } from '@/types/quoteRequest'
-import { ApiError, createQuoteRequest } from './quoteRequestService'
+import type { QuoteRequestPayload } from '@/types/quoteRequest.ts'
+import { ApiError, createQuoteRequest } from '../quoteRequestService'
 
 const payload: QuoteRequestPayload = {
   name: 'Marie Tremblay',
