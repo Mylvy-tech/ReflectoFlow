@@ -1,1 +1,115 @@
-{ "app": { "title": "ReflectoFlow", "requestQuote": "Request a quote" } }
+{
+  "app": {
+    "title": "ReflectoFlow",
+    "requestQuote": "Request a quote",
+    "language": "Language"
+  },
+  "home": {
+    "tagline": "Window film for your home or business.",
+    "intro": "Tell us about your project and we will get back to you with a quote. You do not need an account."
+  },
+  "form": {
+    "title": "Request a quote",
+    "intro": "Fill in the form below. Fields marked with * are required.",
+    "sections": {
+      "contact": "Your contact details",
+      "address": "Address of the project",
+      "project": "Your project",
+      "optional": "Optional details"
+    },
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "phone": "Phone number",
+      "street": "Street address",
+      "city": "City",
+      "province": "Province",
+      "postalCode": "Postal code",
+      "projectType": "Project type",
+      "requestedWindowCount": "Number of windows",
+      "mainObjective": "Main goal",
+      "desiredFilm": "Film you have in mind",
+      "privacyImportance": "How important is privacy? (1 to 5)",
+      "projectDescription": "Anything else we should know?"
+    },
+    "hints": {
+      "phone": "10 digits, for example 5145551234",
+      "postalCode": "For example J3L 1A1",
+      "desiredFilm": "Leave empty if you want our advice"
+    },
+    "choose": "Choose...",
+    "projectTypes": {
+      "RESIDENTIAL": "Residential",
+      "COMMERCIAL": "Commercial",
+      "OFFICE": "Office",
+      "CONDO_APARTMENT": "Condo or apartment",
+      "OTHER": "Other"
+    },
+    "objectives": {
+      "PRIVACY": "Privacy",
+      "HEAT": "Heat reduction",
+      "UV": "UV protection",
+      "GLARE": "Glare reduction",
+      "APPEARANCE": "Appearance",
+      "SECURITY": "Security"
+    },
+    "submit": "Send my request",
+    "submitting": "Sending..."
+  },
+  "validation": {
+    "name": {
+      "required": "Name is required.",
+      "tooLong": "Name must have at most 100 characters."
+    },
+    "email": {
+      "required": "Email is required.",
+      "invalid": "Enter a valid email, for example name{'@'}example.com."
+    },
+    "phone": {
+      "required": "Phone number is required.",
+      "invalid": "Phone number must have exactly 10 digits, for example 5145551234."
+    },
+    "street": {
+      "required": "Street is required.",
+      "tooLong": "Street must have at most 255 characters."
+    },
+    "city": {
+      "required": "City is required.",
+      "tooLong": "City must have at most 100 characters."
+    },
+    "province": {
+      "required": "Province is required.",
+      "tooLong": "Province must have at most 50 characters."
+    },
+    "postalCode": {
+      "required": "Postal code is required.",
+      "invalid": "Enter a valid postal code, for example J3L 1A1."
+    },
+    "projectType": {
+      "required": "Project type is required."
+    },
+    "requestedWindowCount": {
+      "required": "Number of windows is required.",
+      "min": "Number of windows must be a whole number of at least 1."
+    },
+    "desiredFilm": {
+      "tooLong": "Film preference must have at most 100 characters."
+    },
+    "privacyImportance": {
+      "range": "Privacy importance must be between 1 and 5."
+    },
+    "projectDescription": {
+      "tooLong": "Project description must have at most 2000 characters."
+    }
+  },
+  "confirmation": {
+    "title": "Thank you, your request was sent",
+    "message": "We received your quote request and will contact you soon.",
+    "reference": "Your reference number:",
+    "newRequest": "Send another request"
+  },
+  "errors": {
+    "server": "Your request could not be saved. Please try again.",
+    "network": "We could not reach the server. Check your connection and try again."
+  }
+}

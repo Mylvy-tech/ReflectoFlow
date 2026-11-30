@@ -10,15 +10,31 @@ services:
       - "5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  # The API service is added with SET-03, once backend/Dockerfile exists.
-  # api:
-  #   build: ./backend
-  #   env_file: .env
-  #   ports:
-  #     - "8080:8080"
-  #   depends_on:
-  #     - db
+  api:
+    build: ./backend
+    container_name: reflectoflow-api
+    # Only started with: docker compose --profile app up --build
+    # (without the profile, Spring Boot's auto start from IntelliJ would also try to start this container)
+    profiles: ["app"]
+    environment:
+      # Inside Docker the database host is "db", not localhost
+      SPRING_R2DBC_URL: r2dbc:postgresql://db:5432/${POSTGRES_DB}
+      SPRING_R2DBC_USERNAME: ${POSTGRES_USER}
+      SPRING_R2DBC_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      SPRING_FLYWAY_USER: ${POSTGRES_USER}
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:
