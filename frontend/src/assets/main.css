@@ -1,26 +1,15 @@
 @import './base.css';
 
 #app {
-  width: 100%;
+  width: min(100%, 960px);
   min-height: 100vh;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-.container {
-  width: min(1280px, calc(100% - 80px));
   margin-inline: auto;
-}
-
-.app-page {
-  width: min(800px, calc(100% - 40px));
-  margin: 48px auto 72px;
+  padding: 32px 24px 64px;
 }
 
 a {
   color: var(--color-primary);
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
 }
 
@@ -29,8 +18,7 @@ a:hover {
 }
 
 a:focus-visible,
-button:focus-visible,
-summary:focus-visible {
+button:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 4px;
 }
@@ -42,13 +30,20 @@ textarea {
   width: 100%;
   min-height: 48px;
   padding: 11px 12px;
+
   border: 1px solid var(--color-border-hover);
   border-radius: var(--radius-control);
+
   background: var(--color-surface);
   color: var(--color-text);
+
   font: inherit;
   font-size: 16px;
   line-height: 1.55;
+
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
 }
 
 input::placeholder,
@@ -85,93 +80,57 @@ textarea:disabled {
   cursor: not-allowed;
 }
 
+select {
+  cursor: pointer;
+}
+
 textarea {
   min-height: 144px;
   resize: vertical;
 }
 
-button,
-.button {
+button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+
   min-height: 48px;
   padding: 12px 20px;
+
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
+
   background: var(--color-primary);
-  color: white;
+  color: var(--color-text-inverse);
+
   font: inherit;
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  text-decoration: none;
+
   cursor: pointer;
+
   transition:
     background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease;
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
-button:hover:not(:disabled),
-.button:hover {
+button:hover:not(:disabled) {
   background: var(--color-primary-hover);
-  color: white;
+  color: var(--color-text-inverse);
 }
 
 button:disabled {
-  background: var(--color-pale);
+  background: var(--color-background-mute);
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
-.button--outline {
-  border-color: var(--color-border-hover);
-  background: white;
-  color: var(--color-navy);
-}
-
-.button--outline:hover {
-  border-color: var(--color-navy);
-  background: var(--color-pale);
-  color: var(--color-navy);
-}
-
-.button--gold {
-  background: var(--color-gold);
-  color: var(--color-navy);
-}
-
-.button--gold:hover {
-  background: var(--color-cream);
-  color: var(--color-navy);
-}
-
-.skip-link {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 100;
-  padding: 12px 20px;
-  border-radius: 8px;
-  background: white;
-  color: var(--color-navy);
-  transform: translateY(-180%);
-}
-
-.skip-link:focus {
-  transform: translateY(0);
-}
-
-@media (max-width: 700px) {
-  .container {
-    width: calc(100% - 40px);
-  }
-
-  .app-page {
-    margin-top: 32px;
-    margin-bottom: 48px;
+@media (max-width: 600px) {
+  #app {
+    padding: 20px 16px 40px;
   }
 }

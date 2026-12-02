@@ -9,17 +9,9 @@ import reactor.core.publisher.Mono;
 
 public interface QuoteRequestService {
 
-    Flux<QuoteRequResponseModel> getAllQuoteRequests();
 
-    Mono<QuoteRequResponseModel> getQuoteRequestById(String id);
 
     Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel);
 
-    Mono<QuoteRequResponseModel> updateQuoteRequest(String id, Mono<QuoteRequRequestModel> requestModel);
 
-    Mono<Void> deleteQuoteRequest(String id);
-
-    Flux<QuoteRequResponseModel> getByName(String name);
-
-    Flux<QuoteRequResponseModel> getByEmail(String email);
 }

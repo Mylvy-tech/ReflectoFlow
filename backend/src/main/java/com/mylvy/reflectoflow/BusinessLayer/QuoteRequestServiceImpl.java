@@ -31,18 +31,7 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
         this.responseMapper = responseMapper;
     }
 
-    @Override
-    public Flux<QuoteRequResponseModel> getAllQuoteRequests() {
-        return repository.findAll()
-                .map(responseMapper::toRespondModel);
-    }
 
-    @Override
-    public Mono<QuoteRequResponseModel> getQuoteRequestById(String id) {
-        return repository.findQuoteRequestByQuoteRequestId(id)
-                .switchIfEmpty(ApplicationExceptions.quoteRequestNotFound(id))
-                .map(responseMapper::toRespondModel);
-    }
 
     @Override
     public Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel) {
@@ -58,42 +47,7 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
                 .map(responseMapper::toRespondModel);
     }
 
-    @Override
-    public Mono<QuoteRequResponseModel> updateQuoteRequest(String id, Mono<QuoteRequRequestModel> requestModel) {
-        return repository.findQuoteRequestByQuoteRequestId(id)
-                .switchIfEmpty(ApplicationExceptions.quoteRequestNotFound(id))
-                .flatMap(existing -> requestModel
-                        .map(this::cleanUp)
-                        .map(request -> {
-                            // Same ids, status and date: only the data sent by the Visitor changes
-                            QuoteRequest updated = requestMapper.toEntity(request, existing.getQuoteRequestIdentifier());
-                            updated.setId(existing.getId());
-                            updated.setStatus(existing.getStatus());
-                            updated.setRequestedAt(existing.getRequestedAt());
-                            return updated;
-                        }))
-                .flatMap(repository::save)
-                .map(responseMapper::toRespondModel);
-    }
 
-    @Override
-    public Mono<Void> deleteQuoteRequest(String id) {
-        return repository.findQuoteRequestByQuoteRequestId(id)
-                .switchIfEmpty(ApplicationExceptions.quoteRequestNotFound(id))
-                .flatMap(repository::delete);
-    }
-
-    @Override
-    public Flux<QuoteRequResponseModel> getByName(String name) {
-        return repository.findAllByName(name)
-                .map(responseMapper::toRespondModel);
-    }
-
-    @Override
-    public Flux<QuoteRequResponseModel> getByEmail(String email) {
-        return repository.findAllByEmail(email)
-                .map(responseMapper::toRespondModel);
-    }
 
     // Removes extra spaces. An empty film preference means the Visitor wants advice, so it becomes null.
     private QuoteRequRequestModel cleanUp(QuoteRequRequestModel model) {

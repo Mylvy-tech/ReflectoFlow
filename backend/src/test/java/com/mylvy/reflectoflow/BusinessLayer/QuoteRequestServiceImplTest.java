@@ -43,46 +43,11 @@ class QuoteRequestServiceImplTest {
 
     // ---------- getAllQuoteRequests ----------
 
-    @Test
-    void getAllQuoteRequests_returnsEveryRequest() {
-        when(repository.findAll()).thenReturn(Flux.just(TestData.entity("id-1"), TestData.entity("id-2")));
 
-        StepVerifier.create(service.getAllQuoteRequests())
-                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("id-1"))
-                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("id-2"))
-                .verifyComplete();
-    }
-
-    @Test
-    void getAllQuoteRequests_whenThereIsNone_returnsAnEmptyFlux() {
-        when(repository.findAll()).thenReturn(Flux.empty());
-
-        StepVerifier.create(service.getAllQuoteRequests()).verifyComplete();
-    }
 
     // ---------- getQuoteRequestById ----------
 
-    @Test
-    void getQuoteRequestById_returnsTheRequest() {
-        when(repository.findQuoteRequestByQuoteRequestId("id-1")).thenReturn(Mono.just(TestData.entity("id-1")));
 
-        StepVerifier.create(service.getQuoteRequestById("id-1"))
-                .assertNext(response -> {
-                    assertThat(response.getQuoteRequestId()).isEqualTo("id-1");
-                    assertThat(response.getName()).isEqualTo("Marie Tremblay");
-                    assertThat(response.getStatus()).isEqualTo(QuoteRequestStatus.SUBMITTED);
-                })
-                .verifyComplete();
-    }
-
-    @Test
-    void getQuoteRequestById_whenMissing_failsWithNotFound() {
-        when(repository.findQuoteRequestByQuoteRequestId("missing")).thenReturn(Mono.empty());
-
-        StepVerifier.create(service.getQuoteRequestById("missing"))
-                .expectError(NotFoundException.class)
-                .verify();
-    }
 
     // ---------- createQuoteRequest ----------
 
@@ -147,85 +112,12 @@ class QuoteRequestServiceImplTest {
 
     // ---------- updateQuoteRequest ----------
 
-    @Test
-    void updateQuoteRequest_changesTheData_butKeepsIdsStatusAndDate() {
-        QuoteRequest existing = TestData.entity("id-1");
-        existing.setId(7);
-        existing.setStatus(QuoteRequestStatus.UNDER_REVIEW);
-        when(repository.findQuoteRequestByQuoteRequestId("id-1")).thenReturn(Mono.just(existing));
-        when(repository.save(any(QuoteRequest.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-        QuoteRequRequestModel changes = TestData.validRequestModel();
-        changes.setName("Jean Gagnon");
-        changes.setRequestedWindowCount(10);
-
-        StepVerifier.create(service.updateQuoteRequest("id-1", Mono.just(changes)))
-                .assertNext(response -> {
-                    assertThat(response.getName()).isEqualTo("Jean Gagnon");
-                    assertThat(response.getRequestedWindowCount()).isEqualTo(10);
-                    assertThat(response.getStatus()).isEqualTo(QuoteRequestStatus.UNDER_REVIEW);
-                    assertThat(response.getQuoteRequestId()).isEqualTo("id-1");
-                })
-                .verifyComplete();
-
-        ArgumentCaptor<QuoteRequest> captor = ArgumentCaptor.forClass(QuoteRequest.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue().getId()).isEqualTo(7);
-        assertThat(captor.getValue().getRequestedAt()).isEqualTo(TestData.REQUESTED_AT);
-    }
-
-    @Test
-    void updateQuoteRequest_whenMissing_failsWithNotFound_andSavesNothing() {
-        when(repository.findQuoteRequestByQuoteRequestId("missing")).thenReturn(Mono.empty());
-
-        StepVerifier.create(service.updateQuoteRequest("missing", Mono.just(TestData.validRequestModel())))
-                .expectError(NotFoundException.class)
-                .verify();
-
-        verify(repository, never()).save(any(QuoteRequest.class));
-    }
 
     // ---------- deleteQuoteRequest ----------
 
-    @Test
-    void deleteQuoteRequest_deletesTheRequest() {
-        QuoteRequest existing = TestData.entity("id-1");
-        when(repository.findQuoteRequestByQuoteRequestId("id-1")).thenReturn(Mono.just(existing));
-        when(repository.delete(existing)).thenReturn(Mono.empty());
-
-        StepVerifier.create(service.deleteQuoteRequest("id-1")).verifyComplete();
-
-        verify(repository).delete(existing);
-    }
-
-    @Test
-    void deleteQuoteRequest_whenMissing_failsWithNotFound_andDeletesNothing() {
-        when(repository.findQuoteRequestByQuoteRequestId("missing")).thenReturn(Mono.empty());
-
-        StepVerifier.create(service.deleteQuoteRequest("missing"))
-                .expectError(NotFoundException.class)
-                .verify();
-
-        verify(repository, never()).delete(any(QuoteRequest.class));
-    }
 
     // ---------- getByName / getByEmail ----------
 
-    @Test
-    void getByName_returnsTheMatchingRequests() {
-        when(repository.findAllByName("Marie Tremblay")).thenReturn(Flux.just(TestData.entity("id-1")));
 
-        StepVerifier.create(service.getByName("Marie Tremblay"))
-                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("id-1"))
-                .verifyComplete();
-    }
-
-    @Test
-    void getByEmail_returnsTheMatchingRequests() {
-        when(repository.findAllByEmail("marie@example.com")).thenReturn(Flux.just(TestData.entity("id-1")));
-
-        StepVerifier.create(service.getByEmail("marie@example.com"))
-                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("id-1"))
-                .verifyComplete();
-    }
 }
