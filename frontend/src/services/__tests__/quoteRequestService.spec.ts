@@ -48,7 +48,7 @@ describe('createQuoteRequest', () => {
     expect(result.quoteRequestId).toBe('abc-123')
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('http://localhost:8080/quote-requests')
+    expect(url).toBe('http://localhost:8080/api/quote-requests')
     expect(options.method).toBe('POST')
     expect(options.headers).toEqual({
       'Content-Type': 'application/json',

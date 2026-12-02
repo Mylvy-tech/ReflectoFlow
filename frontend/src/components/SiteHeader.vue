@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useLandingContent } from '@/content/landing'
 
@@ -9,6 +9,7 @@ const { content, site, text, locale } = useLandingContent()
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 const servicesMenu = ref<HTMLDetailsElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 
 const isFrench = computed(() =>
   locale.value.toLowerCase().startsWith('fr'),
@@ -30,6 +31,17 @@ function closeMenu(returnFocus = false) {
 
   if (returnFocus) {
     menuButton.value?.focus()
+  }
+}
+
+// The menu panel comes before its button in the page, so the next Tab would skip it.
+// When the menu opens, the focus goes to its first link.
+async function toggleMenu() {
+  menuOpen.value = !menuOpen.value
+
+  if (menuOpen.value) {
+    await nextTick()
+    panel.value?.querySelector<HTMLElement>('a[href]')?.focus()
   }
 }
 

@@ -8,8 +8,8 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RestController
-@RequestMapping("/quote-requests")
-@CrossOrigin(origins = "http://localhost:5173") // the Vue dev server
+@RequestMapping("/api/quote-requests")
+@CrossOrigin(origins = "${app.cors.allowed-origin}") // the Vue dev server
 public class QuoteRequestController {
 
     private final QuoteRequestService quoteRequestService;
@@ -18,10 +18,6 @@ public class QuoteRequestController {
         this.quoteRequestService = quoteRequestService;
     }
 
-    @GetMapping
-    public Flux<QuoteRequResponseModel> getAllQuoteRequests() {
-        return quoteRequestService.getAllQuoteRequests();
-    }
 
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping

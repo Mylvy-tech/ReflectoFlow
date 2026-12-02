@@ -2,6 +2,10 @@ spring:
   application:
     name: reflectoflow-backend
 
+  # Reads POSTGRES_PASSWORD (and the other values) from the .env file at the repo root
+  config:
+    import: optional:file:../.env[.properties]
+
   # Start docker-compose.yml (repo root) when the app boots. The app runs from backend/.
   docker:
     compose:
@@ -11,13 +15,17 @@ spring:
   flyway:
     url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:reflectoflow}
     user: ${POSTGRES_USER:reflectoflow}
-    password: ${POSTGRES_PASSWORD:change-me}
+    password: ${POSTGRES_PASSWORD}
 
   messages:
     fallback-to-system-locale: false
 
   web:
     locale: fr
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
 
 logging:
   level:

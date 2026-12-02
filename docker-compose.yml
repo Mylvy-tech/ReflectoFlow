@@ -30,6 +30,7 @@ services:
       SPRING_FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_FLYWAY_USER: ${POSTGRES_USER}
       SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
     ports:
       - "8080:8080"
     depends_on:

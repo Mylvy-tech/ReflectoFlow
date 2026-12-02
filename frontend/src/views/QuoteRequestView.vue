@@ -49,7 +49,7 @@ const PROVINCES = [
 ]
 
 const IMPORTANCE_LEVELS = ['1', '2', '3', '4', '5']
-
+const confirmationTitle = ref<HTMLElement | null>(null)
 function emptyForm(): QuoteRequestForm {
   return {
     name: '',
@@ -180,6 +180,9 @@ async function submit() {
       buildPayload(form),
       locale.value,
     )
+    await nextTick()
+    confirmationTitle.value?.focus()
+
   } catch (error) {
     await showApiError(error)
   } finally {
@@ -245,14 +248,6 @@ function startNewRequest() {
         </p>
       </div>
 
-      <p
-        v-if="generalError"
-        class="general-error"
-        role="alert"
-        data-test="general-error"
-      >
-        {{ t(generalError) }}
-      </p>
 
       <fieldset>
         <legend>{{ t('form.sections.contact') }}</legend>
@@ -533,6 +528,15 @@ function startNewRequest() {
       </fieldset>
 
       <div class="form-actions">
+        <p
+          v-if="generalError"
+          class="general-error"
+          role="alert"
+          data-test="general-error"
+        >
+          {{ t(generalError) }}
+        </p>
+
         <button
           type="submit"
           class="submit"

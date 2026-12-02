@@ -5,5 +5,6 @@ public enum QuoteRequestObjective {
     HEAT,
     GLARE,
     APPEARANCE,
-    SECURITY
+    SECURITY,
+    UV
 }

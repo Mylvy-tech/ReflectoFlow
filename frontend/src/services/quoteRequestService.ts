@@ -21,7 +21,7 @@ export async function createQuoteRequest(
 ): Promise<QuoteRequestResponse> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/quote-requests`, {
+    response = await fetch(`${API_URL}/api/quote-requests`, {
       method: 'POST',
       // Accept-Language: the API writes its messages in this language
       headers: { 'Content-Type': 'application/json', 'Accept-Language': language },

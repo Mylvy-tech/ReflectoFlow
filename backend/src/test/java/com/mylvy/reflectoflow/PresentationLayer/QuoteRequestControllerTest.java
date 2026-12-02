@@ -50,7 +50,7 @@ class QuoteRequestControllerTest {
 
     private WebTestClient.ResponseSpec post(String json, String acceptLanguage) {
         WebTestClient.RequestBodySpec request = webTestClient.post()
-                .uri("/quote-requests")
+                .uri("/api/quote-requests")
                 .contentType(MediaType.APPLICATION_JSON);
         if (acceptLanguage != null) {
             request.header("Accept-Language", acceptLanguage);
@@ -82,6 +82,12 @@ class QuoteRequestControllerTest {
                 .jsonPath("$.errors.length()").isEqualTo(9);
 
         assertNothingSaved();
+    }
+
+    @Test
+    void listingTheRequests_isNotPublic() {
+        webTestClient.get().uri("/api/quote-requests").exchange()
+                .expectStatus().isEqualTo(405);
     }
 
     @Test
@@ -126,7 +132,7 @@ class QuoteRequestControllerTest {
     @Test
     void missingBody_returns400() {
         webTestClient.post()
-                .uri("/quote-requests")
+                .uri("/api/quote-requests")
                 .contentType(MediaType.APPLICATION_JSON)
                 .exchange()
                 .expectStatus().isBadRequest();
