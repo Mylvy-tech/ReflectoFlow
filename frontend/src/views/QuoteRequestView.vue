@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
+import {nextTick, reactive, ref, watch} from 'vue'
+import {useI18n} from 'vue-i18n'
 import FormField from '@/components/FormField.vue'
-import { ApiError, createQuoteRequest } from '@/services/quoteRequestService'
+import {ApiError, createQuoteRequest} from '@/services/quoteRequestService'
 import type {
   QuoteRequestForm,
   QuoteRequestResponse,
@@ -13,7 +13,7 @@ import {
   validateQuoteRequest,
 } from '@/utils/validateQuoteRequest'
 
-const { t, locale } = useI18n()
+const {t, locale} = useI18n()
 
 const PROJECT_TYPES = [
   'RESIDENTIAL',
@@ -50,6 +50,7 @@ const PROVINCES = [
 
 const IMPORTANCE_LEVELS = ['1', '2', '3', '4', '5']
 const confirmationTitle = ref<HTMLElement | null>(null)
+
 function emptyForm(): QuoteRequestForm {
   return {
     name: '',
@@ -114,16 +115,16 @@ function clearAllErrors() {
 }
 
 watch(
-  () => ({ ...form }),
-  (newForm, oldForm) => {
-    for (const field of FIELD_ORDER) {
-      const key = field as keyof QuoteRequestForm
+    () => ({...form}),
+    (newForm, oldForm) => {
+      for (const field of FIELD_ORDER) {
+        const key = field as keyof QuoteRequestForm
 
-      if (newForm[key] !== oldForm[key]) {
-        clearError(field)
+        if (newForm[key] !== oldForm[key]) {
+          clearError(field)
+        }
       }
-    }
-  },
+    },
 )
 
 async function focusFirstError() {
@@ -133,8 +134,8 @@ async function focusFirstError() {
 
   if (firstField) {
     formElement.value
-      ?.querySelector<HTMLElement>(`#field-${firstField}`)
-      ?.focus()
+        ?.querySelector<HTMLElement>(`#field-${firstField}`)
+        ?.focus()
   }
 }
 
@@ -153,9 +154,9 @@ async function showApiError(error: unknown) {
   }
 
   generalError.value =
-    error instanceof ApiError && error.kind === 'network'
-      ? 'errors.network'
-      : 'errors.server'
+      error instanceof ApiError && error.kind === 'network'
+          ? 'errors.network'
+          : 'errors.server'
 }
 
 async function submit() {
@@ -177,8 +178,8 @@ async function submit() {
 
   try {
     confirmation.value = await createQuoteRequest(
-      buildPayload(form),
-      locale.value,
+        buildPayload(form),
+        locale.value,
     )
     await nextTick()
     confirmationTitle.value?.focus()
@@ -200,14 +201,18 @@ function startNewRequest() {
 <template>
   <main class="quote-request">
     <section
-      v-if="confirmation"
-      class="confirmation"
-      role="status"
-      aria-labelledby="confirmation-title"
+        v-if="confirmation"
+        class="confirmation"
+        role="status"
+        aria-labelledby="confirmation-title"
     >
       <div class="confirmation-accent" aria-hidden="true"></div>
 
-      <h1 id="confirmation-title">
+      <h1
+          id="confirmation-title"
+          ref="confirmationTitle"
+          tabindex="-1"
+      >
         {{ t('confirmation.title') }}
       </h1>
 
@@ -223,20 +228,20 @@ function startNewRequest() {
       </p>
 
       <button
-        type="button"
-        data-test="new-request"
-        @click="startNewRequest"
+          type="button"
+          data-test="new-request"
+          @click="startNewRequest"
       >
         {{ t('confirmation.newRequest') }}
       </button>
     </section>
 
     <form
-      v-else
-      ref="formElement"
-      novalidate
-      :aria-busy="submitting"
-      @submit.prevent="submit"
+        v-else
+        ref="formElement"
+        novalidate
+        :aria-busy="submitting"
+        @submit.prevent="submit"
     >
       <div class="form-heading">
         <div class="heading-accent" aria-hidden="true"></div>
@@ -254,57 +259,57 @@ function startNewRequest() {
 
         <div class="fields-grid">
           <FormField
-            id="field-name"
-            class="full-width"
-            :label="t('form.fields.name')"
-            required
-            :error="errorFor('name')"
-          >
-            <input
               id="field-name"
-              v-model="form.name"
-              type="text"
-              autocomplete="name"
+              class="full-width"
+              :label="t('form.fields.name')"
               required
-              :aria-invalid="errorFor('name') !== ''"
-              :aria-describedby="describedBy('name')"
+              :error="errorFor('name')"
+          >
+            <input
+                id="field-name"
+                v-model="form.name"
+                type="text"
+                autocomplete="name"
+                required
+                :aria-invalid="errorFor('name') !== ''"
+                :aria-describedby="describedBy('name')"
             />
           </FormField>
 
           <FormField
-            id="field-email"
-            :label="t('form.fields.email')"
-            required
-            :error="errorFor('email')"
-          >
-            <input
               id="field-email"
-              v-model="form.email"
-              type="text"
-              inputmode="email"
-              autocomplete="email"
+              :label="t('form.fields.email')"
               required
-              :aria-invalid="errorFor('email') !== ''"
-              :aria-describedby="describedBy('email')"
+              :error="errorFor('email')"
+          >
+            <input
+                id="field-email"
+                v-model="form.email"
+                type="text"
+                inputmode="email"
+                autocomplete="email"
+                required
+                :aria-invalid="errorFor('email') !== ''"
+                :aria-describedby="describedBy('email')"
             />
           </FormField>
 
           <FormField
-            id="field-phone"
-            :label="t('form.fields.phone')"
-            required
-            :hint="t('form.hints.phone')"
-            :error="errorFor('phone')"
+              id="field-phone"
+              :label="t('form.fields.phone')"
+              required
+              :hint="t('form.hints.phone')"
+              :error="errorFor('phone')"
           >
             <input
-              id="field-phone"
-              v-model="form.phone"
-              type="text"
-              inputmode="tel"
-              autocomplete="tel"
-              required
-              :aria-invalid="errorFor('phone') !== ''"
-              :aria-describedby="describedBy('phone', true)"
+                id="field-phone"
+                v-model="form.phone"
+                type="text"
+                inputmode="tel"
+                autocomplete="tel"
+                required
+                :aria-invalid="errorFor('phone') !== ''"
+                :aria-describedby="describedBy('phone', true)"
             />
           </FormField>
         </div>
@@ -315,61 +320,61 @@ function startNewRequest() {
 
         <div class="fields-grid">
           <FormField
-            id="field-street"
-            class="full-width"
-            :label="t('form.fields.street')"
-            required
-            :error="errorFor('street')"
-          >
-            <input
               id="field-street"
-              v-model="form.street"
-              type="text"
-              autocomplete="street-address"
+              class="full-width"
+              :label="t('form.fields.street')"
               required
-              :aria-invalid="errorFor('street') !== ''"
-              :aria-describedby="describedBy('street')"
-            />
-          </FormField>
-
-          <FormField
-            id="field-city"
-            class="full-width"
-            :label="t('form.fields.city')"
-            required
-            :error="errorFor('city')"
+              :error="errorFor('street')"
           >
             <input
-              id="field-city"
-              v-model="form.city"
-              type="text"
-              autocomplete="address-level2"
-              required
-              :aria-invalid="errorFor('city') !== ''"
-              :aria-describedby="describedBy('city')"
+                id="field-street"
+                v-model="form.street"
+                type="text"
+                autocomplete="street-address"
+                required
+                :aria-invalid="errorFor('street') !== ''"
+                :aria-describedby="describedBy('street')"
             />
           </FormField>
 
           <FormField
-            id="field-province"
-            :label="t('form.fields.province')"
-            required
-            :error="errorFor('province')"
+              id="field-city"
+              class="full-width"
+              :label="t('form.fields.city')"
+              required
+              :error="errorFor('city')"
+          >
+            <input
+                id="field-city"
+                v-model="form.city"
+                type="text"
+                autocomplete="address-level2"
+                required
+                :aria-invalid="errorFor('city') !== ''"
+                :aria-describedby="describedBy('city')"
+            />
+          </FormField>
+
+          <FormField
+              id="field-province"
+              :label="t('form.fields.province')"
+              required
+              :error="errorFor('province')"
           >
             <select
-              id="field-province"
-              v-model="form.province"
-              autocomplete="address-level1"
-              required
-              :aria-invalid="errorFor('province') !== ''"
-              :aria-describedby="describedBy('province')"
+                id="field-province"
+                v-model="form.province"
+                autocomplete="address-level1"
+                required
+                :aria-invalid="errorFor('province') !== ''"
+                :aria-describedby="describedBy('province')"
             >
               <option value="">{{ t('form.choose') }}</option>
 
               <option
-                v-for="province in PROVINCES"
-                :key="province"
-                :value="province"
+                  v-for="province in PROVINCES"
+                  :key="province"
+                  :value="province"
               >
                 {{ province }}
               </option>
@@ -377,20 +382,20 @@ function startNewRequest() {
           </FormField>
 
           <FormField
-            id="field-postalCode"
-            :label="t('form.fields.postalCode')"
-            required
-            :hint="t('form.hints.postalCode')"
-            :error="errorFor('postalCode')"
+              id="field-postalCode"
+              :label="t('form.fields.postalCode')"
+              required
+              :hint="t('form.hints.postalCode')"
+              :error="errorFor('postalCode')"
           >
             <input
-              id="field-postalCode"
-              v-model="form.postalCode"
-              type="text"
-              autocomplete="postal-code"
-              required
-              :aria-invalid="errorFor('postalCode') !== ''"
-              :aria-describedby="describedBy('postalCode', true)"
+                id="field-postalCode"
+                v-model="form.postalCode"
+                type="text"
+                autocomplete="postal-code"
+                required
+                :aria-invalid="errorFor('postalCode') !== ''"
+                :aria-describedby="describedBy('postalCode', true)"
             />
           </FormField>
         </div>
@@ -401,24 +406,24 @@ function startNewRequest() {
 
         <div class="fields-grid">
           <FormField
-            id="field-projectType"
-            :label="t('form.fields.projectType')"
-            required
-            :error="errorFor('projectType')"
+              id="field-projectType"
+              :label="t('form.fields.projectType')"
+              required
+              :error="errorFor('projectType')"
           >
             <select
-              id="field-projectType"
-              v-model="form.projectType"
-              required
-              :aria-invalid="errorFor('projectType') !== ''"
-              :aria-describedby="describedBy('projectType')"
+                id="field-projectType"
+                v-model="form.projectType"
+                required
+                :aria-invalid="errorFor('projectType') !== ''"
+                :aria-describedby="describedBy('projectType')"
             >
               <option value="">{{ t('form.choose') }}</option>
 
               <option
-                v-for="type in PROJECT_TYPES"
-                :key="type"
-                :value="type"
+                  v-for="type in PROJECT_TYPES"
+                  :key="type"
+                  :value="type"
               >
                 {{ t(`form.projectTypes.${type}`) }}
               </option>
@@ -426,19 +431,19 @@ function startNewRequest() {
           </FormField>
 
           <FormField
-            id="field-requestedWindowCount"
-            :label="t('form.fields.requestedWindowCount')"
-            required
-            :error="errorFor('requestedWindowCount')"
+              id="field-requestedWindowCount"
+              :label="t('form.fields.requestedWindowCount')"
+              required
+              :error="errorFor('requestedWindowCount')"
           >
             <input
-              id="field-requestedWindowCount"
-              v-model="form.requestedWindowCount"
-              type="text"
-              inputmode="numeric"
-              required
-              :aria-invalid="errorFor('requestedWindowCount') !== ''"
-              :aria-describedby="describedBy('requestedWindowCount')"
+                id="field-requestedWindowCount"
+                v-model="form.requestedWindowCount"
+                type="text"
+                inputmode="numeric"
+                required
+                :aria-invalid="errorFor('requestedWindowCount') !== ''"
+                :aria-describedby="describedBy('requestedWindowCount')"
             />
           </FormField>
         </div>
@@ -449,22 +454,22 @@ function startNewRequest() {
 
         <div class="fields-grid">
           <FormField
-            id="field-mainObjective"
-            :label="t('form.fields.mainObjective')"
-            :error="errorFor('mainObjective')"
+              id="field-mainObjective"
+              :label="t('form.fields.mainObjective')"
+              :error="errorFor('mainObjective')"
           >
             <select
-              id="field-mainObjective"
-              v-model="form.mainObjective"
-              :aria-invalid="errorFor('mainObjective') !== ''"
-              :aria-describedby="describedBy('mainObjective')"
+                id="field-mainObjective"
+                v-model="form.mainObjective"
+                :aria-invalid="errorFor('mainObjective') !== ''"
+                :aria-describedby="describedBy('mainObjective')"
             >
               <option value="">{{ t('form.choose') }}</option>
 
               <option
-                v-for="objective in OBJECTIVES"
-                :key="objective"
-                :value="objective"
+                  v-for="objective in OBJECTIVES"
+                  :key="objective"
+                  :value="objective"
               >
                 {{ t(`form.objectives.${objective}`) }}
               </option>
@@ -472,22 +477,22 @@ function startNewRequest() {
           </FormField>
 
           <FormField
-            id="field-privacyImportance"
-            :label="t('form.fields.privacyImportance')"
-            :error="errorFor('privacyImportance')"
+              id="field-privacyImportance"
+              :label="t('form.fields.privacyImportance')"
+              :error="errorFor('privacyImportance')"
           >
             <select
-              id="field-privacyImportance"
-              v-model="form.privacyImportance"
-              :aria-invalid="errorFor('privacyImportance') !== ''"
-              :aria-describedby="describedBy('privacyImportance')"
+                id="field-privacyImportance"
+                v-model="form.privacyImportance"
+                :aria-invalid="errorFor('privacyImportance') !== ''"
+                :aria-describedby="describedBy('privacyImportance')"
             >
               <option value="">{{ t('form.choose') }}</option>
 
               <option
-                v-for="level in IMPORTANCE_LEVELS"
-                :key="level"
-                :value="level"
+                  v-for="level in IMPORTANCE_LEVELS"
+                  :key="level"
+                  :value="level"
               >
                 {{ level }}
               </option>
@@ -495,33 +500,33 @@ function startNewRequest() {
           </FormField>
 
           <FormField
-            id="field-desiredFilm"
-            class="full-width"
-            :label="t('form.fields.desiredFilm')"
-            :hint="t('form.hints.desiredFilm')"
-            :error="errorFor('desiredFilm')"
+              id="field-desiredFilm"
+              class="full-width"
+              :label="t('form.fields.desiredFilm')"
+              :hint="t('form.hints.desiredFilm')"
+              :error="errorFor('desiredFilm')"
           >
             <input
-              id="field-desiredFilm"
-              v-model="form.desiredFilm"
-              type="text"
-              :aria-invalid="errorFor('desiredFilm') !== ''"
-              :aria-describedby="describedBy('desiredFilm', true)"
+                id="field-desiredFilm"
+                v-model="form.desiredFilm"
+                type="text"
+                :aria-invalid="errorFor('desiredFilm') !== ''"
+                :aria-describedby="describedBy('desiredFilm', true)"
             />
           </FormField>
 
           <FormField
-            id="field-projectDescription"
-            class="full-width"
-            :label="t('form.fields.projectDescription')"
-            :error="errorFor('projectDescription')"
+              id="field-projectDescription"
+              class="full-width"
+              :label="t('form.fields.projectDescription')"
+              :error="errorFor('projectDescription')"
           >
             <textarea
-              id="field-projectDescription"
-              v-model="form.projectDescription"
-              rows="5"
-              :aria-invalid="errorFor('projectDescription') !== ''"
-              :aria-describedby="describedBy('projectDescription')"
+                id="field-projectDescription"
+                v-model="form.projectDescription"
+                rows="5"
+                :aria-invalid="errorFor('projectDescription') !== ''"
+                :aria-describedby="describedBy('projectDescription')"
             ></textarea>
           </FormField>
         </div>
@@ -529,19 +534,19 @@ function startNewRequest() {
 
       <div class="form-actions">
         <p
-          v-if="generalError"
-          class="general-error"
-          role="alert"
-          data-test="general-error"
+            v-if="generalError"
+            class="general-error"
+            role="alert"
+            data-test="general-error"
         >
           {{ t(generalError) }}
         </p>
 
         <button
-          type="submit"
-          class="submit"
-          :disabled="submitting"
-          data-test="submit"
+            type="submit"
+            class="submit"
+            :disabled="submitting"
+            data-test="submit"
         >
           {{ submitting ? t('form.submitting') : t('form.submit') }}
         </button>

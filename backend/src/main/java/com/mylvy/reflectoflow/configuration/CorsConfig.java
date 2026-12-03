@@ -1,3 +1,4 @@
+
 package com.mylvy.reflectoflow.configuration;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -13,8 +14,16 @@ public class CorsConfig implements WebFluxConfigurer {
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
+
+        String[] origins = java.util.Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .toArray(String[]::new);
+
+        System.out.println("CORS ALLOWED ORIGINS: "
+                + java.util.Arrays.toString(origins));
+
         registry.addMapping("/api/**")
-                .allowedOrigins(allowedOrigins.split(","))
+                .allowedOrigins(origins)
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*");
     }

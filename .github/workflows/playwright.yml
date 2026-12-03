@@ -12,7 +12,14 @@ permissions:
 jobs:
   playwright:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      POSTGRES_DB: reflectoflow
+      POSTGRES_USER: reflectoflow
+      # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
+      FRONTEND_ORIGIN: http://127.0.0.1:4174
+      # Where the page sends its requests (read by the Vite dev server)
+      VITE_API_URL: http://127.0.0.1:8080
     defaults:
       run:
         working-directory: frontend
@@ -20,6 +27,31 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+
+      # The database only lives for this job, so its password is made up for each run
+      - name: Generate a password for the test database
+        run: |
+          password="$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Start the database and the API
+        working-directory: .
+        run: docker compose --profile app up --build -d
+
+      - name: Wait for the API
+        working-directory: .
+        run: |
+          for attempt in $(seq 1 60); do
+            # Any answer (even "405 Method Not Allowed") means the API is up
+            if curl -s -o /dev/null http://127.0.0.1:8080/api/quote-requests; then
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose --profile app logs api
+          exit 1
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -31,6 +63,11 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: Run Playwright tests
         run: npm run test:e2e
+
+      - name: Show the API logs
+        if: ${{ failure() }}
+        working-directory: .
+        run: docker compose --profile app logs api
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -46,3 +83,7 @@ jobs:
           path: frontend/test-reports/test-report-*.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Stop the database and the API
+        if: ${{ always() }}
+        working-directory: .
+        run: docker compose --profile app down -v

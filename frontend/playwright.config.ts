@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const isCI = Boolean(process.env.CI)
-const host = '127.0.0.1'
+const host = 'localhost'
 const port = 4174
 const baseURL = `http://${host}:${port}`
 
@@ -29,6 +29,6 @@ export default defineConfig({
   webServer: {
     command: `npm run dev -- --mode e2e --host ${host} --port ${port} --strictPort`,
     url: baseURL,
-    reuseExistingServer: !isCI,
+    reuseExistingServer: false,
   },
 })
