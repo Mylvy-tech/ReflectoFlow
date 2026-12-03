@@ -17,7 +17,7 @@ jobs:
       POSTGRES_DB: reflectoflow
       POSTGRES_USER: reflectoflow
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
-      FRONTEND_ORIGIN: http://127.0.0.1:4174
+      FRONTEND_ORIGIN: http://localhost:4174
       # Where the page sends its requests (read by the Vite dev server)
       VITE_API_URL: http://127.0.0.1:8080
     defaults:
