@@ -1,1 +1,115 @@
-{ "app": { "title": "ReflectoFlow", "requestQuote": "Demander une soumission" } }
+{
+  "app": {
+    "title": "ReflectoFlow",
+    "requestQuote": "Demander une soumission",
+    "language": "Langue"
+  },
+  "home": {
+    "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",
+    "intro": "Parlez-nous de votre projet et nous vous reviendrons avec une soumission. Aucun compte n'est nécessaire."
+  },
+  "form": {
+    "title": "Demander une soumission",
+    "intro": "Remplissez le formulaire ci-dessous. Les champs marqués d'un * sont obligatoires.",
+    "sections": {
+      "contact": "Vos coordonnées",
+      "address": "Adresse du projet",
+      "project": "Votre projet",
+      "optional": "Détails facultatifs"
+    },
+    "fields": {
+      "name": "Nom complet",
+      "email": "Courriel",
+      "phone": "Numéro de téléphone",
+      "street": "Adresse (rue)",
+      "city": "Ville",
+      "province": "Province",
+      "postalCode": "Code postal",
+      "projectType": "Type de projet",
+      "requestedWindowCount": "Nombre de fenêtres",
+      "mainObjective": "Objectif principal",
+      "desiredFilm": "Pellicule envisagée",
+      "privacyImportance": "Importance de l'intimité (1 à 5)",
+      "projectDescription": "Autre chose à nous dire?"
+    },
+    "hints": {
+      "phone": "10 chiffres, par exemple 5145551234",
+      "postalCode": "Par exemple J3L 1A1",
+      "desiredFilm": "Laissez vide si vous voulez nos conseils"
+    },
+    "choose": "Choisir...",
+    "projectTypes": {
+      "RESIDENTIAL": "Résidentiel",
+      "COMMERCIAL": "Commercial",
+      "OFFICE": "Bureau",
+      "CONDO_APARTMENT": "Condo ou appartement",
+      "OTHER": "Autre"
+    },
+    "objectives": {
+      "PRIVACY": "Intimité",
+      "HEAT": "Réduction de la chaleur",
+      "UV": "Protection contre les UV",
+      "GLARE": "Réduction de l'éblouissement",
+      "APPEARANCE": "Apparence",
+      "SECURITY": "Sécurité"
+    },
+    "submit": "Envoyer ma demande",
+    "submitting": "Envoi en cours..."
+  },
+  "validation": {
+    "name": {
+      "required": "Le nom est obligatoire.",
+      "tooLong": "Le nom doit contenir au plus 100 caractères."
+    },
+    "email": {
+      "required": "Le courriel est obligatoire.",
+      "invalid": "Entrez un courriel valide, par exemple nom{'@'}exemple.com."
+    },
+    "phone": {
+      "required": "Le numéro de téléphone est obligatoire.",
+      "invalid": "Le numéro de téléphone doit contenir exactement 10 chiffres, par exemple 5145551234."
+    },
+    "street": {
+      "required": "La rue est obligatoire.",
+      "tooLong": "La rue doit contenir au plus 255 caractères."
+    },
+    "city": {
+      "required": "La ville est obligatoire.",
+      "tooLong": "La ville doit contenir au plus 100 caractères."
+    },
+    "province": {
+      "required": "La province est obligatoire.",
+      "tooLong": "La province doit contenir au plus 50 caractères."
+    },
+    "postalCode": {
+      "required": "Le code postal est obligatoire.",
+      "invalid": "Entrez un code postal valide, par exemple J3L 1A1."
+    },
+    "projectType": {
+      "required": "Le type de projet est obligatoire."
+    },
+    "requestedWindowCount": {
+      "required": "Le nombre de fenêtres est obligatoire.",
+      "min": "Le nombre de fenêtres doit être un nombre entier d'au moins 1."
+    },
+    "desiredFilm": {
+      "tooLong": "La préférence de pellicule doit contenir au plus 100 caractères."
+    },
+    "privacyImportance": {
+      "range": "L'importance de l'intimité doit être entre 1 et 5."
+    },
+    "projectDescription": {
+      "tooLong": "La description du projet doit contenir au plus 2000 caractères."
+    }
+  },
+  "confirmation": {
+    "title": "Merci, votre demande a été envoyée",
+    "message": "Nous avons bien reçu votre demande de soumission et nous vous contacterons bientôt.",
+    "reference": "Votre numéro de référence :",
+    "newRequest": "Envoyer une autre demande"
+  },
+  "errors": {
+    "server": "Votre demande n'a pas pu être enregistrée. Veuillez réessayer.",
+    "network": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez."
+  }
+}

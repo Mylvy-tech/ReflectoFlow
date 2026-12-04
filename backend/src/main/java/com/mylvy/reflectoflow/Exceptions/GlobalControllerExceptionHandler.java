@@ -1,0 +1,93 @@
+package com.mylvy.reflectoflow.Exceptions;
+
+import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import static org.springframework.http.HttpStatus.*;
+import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+
+import org.springframework.context.MessageSource;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.ServerWebInputException;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+
+@RestControllerAdvice
+public class GlobalControllerExceptionHandler {
+
+    private final MessageSource messageSource;
+
+    public GlobalControllerExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
+    @ResponseStatus(NOT_FOUND)
+    @ExceptionHandler(NotFoundException.class)
+    public HttpErrorInfo handleNotFoundException(ServerHttpRequest request, Exception ex) {
+        return createHttpErrorInfo(NOT_FOUND, request, ex);
+    }
+
+    @ResponseStatus(NOT_FOUND)
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public HttpErrorInfo handleResourceNotFoundException(ServerHttpRequest request, Exception ex) {
+        return createHttpErrorInfo(NOT_FOUND, request, ex);
+    }
+
+    @ResponseStatus(UNPROCESSABLE_ENTITY)
+    @ExceptionHandler(InvalidInputException.class)
+    public HttpErrorInfo handleInvalidInputException(ServerHttpRequest request, Exception ex) {
+        return createHttpErrorInfo(UNPROCESSABLE_ENTITY, request, ex);
+    }
+
+    // Missing or invalid fields: 400 with the list of invalid fields and one message for each
+    @ResponseStatus(BAD_REQUEST)
+    @ExceptionHandler(RequestValidationException.class)
+    public ValidationErrorInfo handleRequestValidation(ServerWebExchange exchange, RequestValidationException ex) {
+        Locale locale = localeOf(exchange);
+
+        List<ValidationErrorInfo.FieldValidationError> errors = new ArrayList<>();
+        ex.getMessageKeyByField().forEach((field, messageKey) ->
+                errors.add(new ValidationErrorInfo.FieldValidationError(field, translate(messageKey, locale))));
+
+        return new ValidationErrorInfo(
+                BAD_REQUEST,
+                exchange.getRequest().getPath().value(),
+                translate("quoteRequest.body.invalid", locale),
+                errors);
+    }
+
+    // Body missing, not valid JSON, or a value that does not exist (for example a project type "HOUSE")
+    @ResponseStatus(BAD_REQUEST)
+    @ExceptionHandler(ServerWebInputException.class)
+    public HttpErrorInfo handleUnreadableBody(ServerWebExchange exchange, ServerWebInputException ex) {
+        return new HttpErrorInfo(
+                BAD_REQUEST,
+                exchange.getRequest().getPath().value(),
+                translate("quoteRequest.body.invalid", localeOf(exchange)));
+    }
+
+    private Locale localeOf(ServerWebExchange exchange) {
+        Locale locale = exchange.getLocaleContext().getLocale();
+        return locale != null ? locale : Locale.FRENCH;
+    }
+
+    private String translate(String messageKey, Locale locale) {
+        return messageSource.getMessage(messageKey, null, messageKey, locale);
+    }
+
+    private HttpErrorInfo createHttpErrorInfo(HttpStatus httpStatus, ServerHttpRequest request, Exception ex) {
+        final String path = request.getPath().value();
+        final String message = ex.getMessage();
+
+        return new HttpErrorInfo(httpStatus, path, message);
+    }}

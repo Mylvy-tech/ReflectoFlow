@@ -1,85 +1,132 @@
 <script setup lang="ts">
+import { watchEffect } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t, locale } = useI18n()
+
+watchEffect(() => {
+  document.documentElement.lang = locale.value
+})
+
+function setLanguage(language: 'fr' | 'en') {
+  locale.value = language
+}
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <header class="app-header">
+    <RouterLink to="/quote-request" class="brand">
+      {{ t('app.title') }}
+    </RouterLink>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+    <nav
+      class="language-switch"
+      :aria-label="t('app.language')"
+    >
+      <button
+        type="button"
+        lang="fr"
+        :aria-pressed="locale === 'fr'"
+        data-test="language-fr"
+        @click="setLanguage('fr')"
+      >
+        FR
+      </button>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
+      <button
+        type="button"
+        lang="en"
+        :aria-pressed="locale === 'en'"
+        data-test="language-en"
+        @click="setLanguage('en')"
+      >
+        EN
+      </button>
+    </nav>
   </header>
 
   <RouterView />
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
   width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+  max-width: 800px;
+  margin: 0 auto 40px;
+  padding-bottom: 24px;
+
+  border-bottom: 1px solid var(--color-border);
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.brand {
+  min-width: 0;
+
+  color: var(--color-heading);
+  font-size: clamp(18px, 3vw, 22px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.brand:hover {
+  color: var(--color-primary-hover);
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.language-switch {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+
+  padding: 4px;
+
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+
+  background: var(--color-surface);
 }
 
-nav a:first-of-type {
-  border: 0;
+.language-switch button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 8px 10px;
+
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  background: transparent;
+  color: var(--color-text-muted);
+
+  font-size: 14px;
+  font-weight: 600;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.language-switch button:hover {
+  background: var(--color-background-mute);
+  color: var(--color-heading);
+}
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+.language-switch button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
+.language-switch button[aria-pressed='true']:hover {
+  background: var(--color-primary-hover);
+}
 
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+@media (max-width: 600px) {
+  .app-header {
+    gap: 16px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
   }
 }
 </style>

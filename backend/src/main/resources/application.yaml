@@ -2,19 +2,40 @@ spring:
   application:
     name: reflectoflow-backend
 
+  # Reads POSTGRES_PASSWORD (and the other values) from the .env file at the repo root
+  config:
+    import: optional:file:../.env[.properties]
+
+  # Start docker-compose.yml (repo root) when the app boots. The app runs from backend/.
+  docker:
+    compose:
+      file: ../docker-compose.yml
+
+  # Flyway needs a JDBC connection (R2DBC is only for the app). Defaults match .env.example.
+  flyway:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:reflectoflow}
+    user: ${POSTGRES_USER:reflectoflow}
+    password: ${POSTGRES_PASSWORD}
+
+  messages:
+    fallback-to-system-locale: false
+
+  web:
+    locale: fr
+app:
+  cors:
+    allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+
 logging:
   level:
     root: INFO
 ---
 # Local development only. Activate with: SPRING_PROFILES_ACTIVE=dev
-# (IntelliJ: Run configuration > Active profiles: dev)
 spring:
   config:
     activate:
       on-profile: dev
-
-  jpa:
-    show-sql: true
 
 server:
   error:
@@ -23,41 +44,33 @@ server:
 logging:
   level:
     com.mylvy.reflectoflow: DEBUG
-    org.hibernate.SQL: DEBUG
+    org.springframework.r2dbc: DEBUG
 ---
 spring:
   config:
     activate:
       on-profile: docker
 
-  datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:reflectoflow}
+  r2dbc:
+    url: r2dbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:reflectoflow}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
-
-  jpa:
-    hibernate:
-      ddl-auto: none
 ---
 spring:
   config:
     activate:
       on-profile: test
 
-  datasource:
-    url: jdbc:h2:mem:testdb
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
     username: sa
     password:
 
-  jpa:
-    hibernate:
-      ddl-auto: create-drop
-    show-sql: false
-
-  # Tests use H2 with create-drop, so the Postgres migrations must not run
+  # Tests use H2 and build the table from the same SQL file Flyway uses
   flyway:
     enabled: false
 
   sql:
     init:
-      mode: never
+      mode: always
+      schema-locations: classpath:db/migration/V1__create_quote_requests.sql
