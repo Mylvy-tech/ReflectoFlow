@@ -53,6 +53,7 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
     private QuoteRequRequestModel cleanUp(QuoteRequRequestModel model) {
         model.setName(model.getName().trim());
         model.setEmail(model.getEmail().trim());
+        model.setPhone(model.getPhone().trim());
         model.setStreet(model.getStreet().trim());
         model.setCity(model.getCity().trim());
         model.setProvince(model.getProvince().trim());

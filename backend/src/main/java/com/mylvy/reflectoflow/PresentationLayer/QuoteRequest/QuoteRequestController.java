@@ -9,7 +9,6 @@ import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/quote-requests")
-@CrossOrigin(origins = "${app.cors.allowed-origin}") // the Vue dev server
 public class QuoteRequestController {
 
     private final QuoteRequestService quoteRequestService;

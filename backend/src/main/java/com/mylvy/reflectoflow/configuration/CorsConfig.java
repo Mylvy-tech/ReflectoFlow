@@ -19,12 +19,9 @@ public class CorsConfig implements WebFluxConfigurer {
                 .map(String::trim)
                 .toArray(String[]::new);
 
-        System.out.println("CORS ALLOWED ORIGINS: "
-                + java.util.Arrays.toString(origins));
-
         registry.addMapping("/api/**")
                 .allowedOrigins(origins)
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                .allowedMethods("POST", "OPTIONS")
                 .allowedHeaders("*");
     }
 }
