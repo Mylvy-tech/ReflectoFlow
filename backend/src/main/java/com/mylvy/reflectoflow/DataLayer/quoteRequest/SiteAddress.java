@@ -26,6 +26,5 @@ public class SiteAddress {
     }
 
     public SiteAddress() {
-        // Default constructor for JPA
     }
 }

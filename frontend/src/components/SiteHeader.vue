@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
-import { useLandingContent } from '@/content/landing'
+import { site } from '@/content/landing'
 
 const route = useRoute()
-const { content, site, text, locale } = useLandingContent()
+const { locale } = useI18n({ useScope: 'global' })
 
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
@@ -15,11 +16,22 @@ const isFrench = computed(() =>
   locale.value.toLowerCase().startsWith('fr'),
 )
 
+const t = (fr: string, en: string) => (isFrench.value ? fr : en)
+
 const links = computed(() => [
-  { hash: '#projects', label: text(content.nav.projects) },
-  { hash: '#about', label: text(content.nav.about) },
-  { hash: '#faq', label: text(content.nav.faq) },
-  { hash: '#contact', label: text(content.nav.contact) },
+  { hash: '#projects', label: t('Réalisations', 'Projects') },
+  { hash: '#about', label: t('À propos', 'About') },
+  { hash: '#faq', label: t('FAQ', 'FAQ') },
+  { hash: '#contact', label: t('Contact', 'Contact') },
+])
+
+const services = computed(() => [
+  { id: 'mirror', label: t('Pellicule miroir', 'Mirror film') },
+  { id: 'solar', label: t('Pellicule solaire', 'Solar film') },
+  { id: 'uv', label: t('Pellicule anti-UV', 'Anti-UV film') },
+  { id: 'privacy', label: t('Pellicule d’intimité', 'Privacy film') },
+  { id: 'security', label: t('Pellicule de sécurité', 'Security film') },
+  { id: 'decorative', label: t('Pellicule décorative', 'Decorative film') },
 ])
 
 function closeMenu(returnFocus = false) {
@@ -63,7 +75,12 @@ watch(
     <div class="top-bar">
       <div class="container top-bar-inner">
         <p class="service-area">
-          {{ text(content.nav.topbar) }}
+          {{
+            t(
+              'Montréal et Rive-Sud · Service mobile à domicile · Soumission gratuite',
+              'Montréal and South Shore · Mobile on-site service · Free quote',
+            )
+          }}
         </p>
 
         <a class="mobile-phone" :href="site.phoneHref">
@@ -102,7 +119,7 @@ watch(
         <span class="brand-copy">
           <span class="brand-name">{{ site.name }}</span>
           <span class="brand-subtitle">
-            {{ text(content.nav.subtitle) }}
+            {{ t('Pellicules pour vitres', 'Window films') }}
           </span>
         </span>
       </RouterLink>
@@ -112,24 +129,24 @@ watch(
         class="header-panel"
         :class="{ 'is-open': menuOpen }"
       >
-        <nav :aria-label="text(content.nav.navigation)">
+        <nav :aria-label="t('Navigation principale', 'Main navigation')">
           <RouterLink
             class="mobile-home"
             to="/"
             @click="closeMenu()"
           >
-            {{ text(content.nav.home) }}
+            {{ t('Accueil', 'Home') }}
           </RouterLink>
 
           <details ref="servicesMenu" class="services-menu">
             <summary>
-              {{ text(content.nav.services) }}
+              {{ t('Services', 'Services') }}
               <span aria-hidden="true">⌄</span>
             </summary>
 
             <div class="services-dropdown">
               <RouterLink
-                v-for="service in content.services.items"
+                v-for="service in services"
                 :key="service.id"
                 :to="{
                   path: '/',
@@ -137,7 +154,7 @@ watch(
                 }"
                 @click="closeMenu()"
               >
-                {{ text(service.title) }}
+                {{ service.label }}
               </RouterLink>
             </div>
           </details>
@@ -163,7 +180,7 @@ watch(
             :to="site.accountPath"
             @click="closeMenu()"
           >
-            {{ text(content.nav.account) }}
+            {{ t('Mon espace', 'My account') }}
           </RouterLink>
 
           <button
@@ -172,7 +189,7 @@ watch(
             type="button"
             disabled
           >
-            {{ text(content.nav.account) }}
+            {{ t('Mon espace', 'My account') }}
           </button>
 
           <RouterLink
@@ -180,12 +197,12 @@ watch(
             :to="site.quotePath"
             @click="closeMenu()"
           >
-            {{ text(content.nav.quote) }}
+            {{ t('Soumission gratuite', 'Free quote') }}
           </RouterLink>
         </div>
 
         <div class="mobile-contact">
-          <p>{{ text(content.footer.contact) }}</p>
+          <p>{{ t('Nous joindre', 'Contact us') }}</p>
           <a :href="site.phoneHref">{{ site.phone }}</a>
           <a :href="site.emailHref">{{ site.email }}</a>
 
@@ -203,7 +220,7 @@ watch(
         <button
           class="language-button"
           type="button"
-          :aria-label="text(content.nav.language)"
+          :aria-label="t('Changer de langue', 'Change language')"
           :lang="isFrench ? 'en' : 'fr'"
           @click="toggleLanguage"
         >
@@ -220,8 +237,8 @@ watch(
         >
           {{
             menuOpen
-              ? text(content.nav.close)
-              : text(content.nav.menu)
+              ? t('Fermer', 'Close')
+              : t('Menu', 'Menu')
           }}
         </button>
       </div>
@@ -576,3 +593,4 @@ nav a:hover,
   }
 }
 </style>
+

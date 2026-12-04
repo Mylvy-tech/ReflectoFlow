@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { useLandingContent } from '@/content/landing'
+import { site } from '@/content/landing'
 
-const { content, site, text } = useLandingContent()
+const { locale } = useI18n({ useScope: 'global' })
+
+const isFrench = computed(() =>
+  locale.value.toLowerCase().startsWith('fr'),
+)
+
+const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 </script>
 
 <template>
@@ -14,34 +22,41 @@ const { content, site, text } = useLandingContent()
             {{ site.name }}
           </RouterLink>
 
-          <p>{{ text(content.footer.tagline) }}</p>
+          <p>
+            {{
+              t(
+                'Montréal • Résidentiel et commercial',
+                'Montréal • Residential and commercial',
+              )
+            }}
+          </p>
         </div>
 
-        <nav :aria-label="text(content.footer.navigation)">
-          <h2>{{ text(content.footer.navigation) }}</h2>
+        <nav :aria-label="t('Navigation', 'Navigation')">
+          <h2>{{ t('Navigation', 'Navigation') }}</h2>
 
           <RouterLink :to="{ path: '/', hash: '#services' }">
-            {{ text(content.nav.services) }}
+            {{ t('Services', 'Services') }}
           </RouterLink>
 
           <RouterLink :to="site.quotePath">
-            {{ text(content.nav.request) }}
+            {{ t('Demander une soumission', 'Request a quote') }}
           </RouterLink>
 
           <RouterLink
             v-if="site.accountPath"
             :to="site.accountPath"
           >
-            {{ text(content.nav.account) }}
+            {{ t('Mon espace', 'My account') }}
           </RouterLink>
 
           <span v-else class="pending-account">
-            {{ text(content.nav.account) }}
+            {{ t('Mon espace', 'My account') }}
           </span>
         </nav>
 
         <div class="footer-contact">
-          <h2>{{ text(content.footer.contact) }}</h2>
+          <h2>{{ t('Nous joindre', 'Contact us') }}</h2>
 
           <a :href="site.phoneHref">{{ site.phone }}</a>
           <a :href="site.emailHref">{{ site.email }}</a>
@@ -52,7 +67,12 @@ const { content, site, text } = useLandingContent()
         v-if="site.showPrototypeNotice"
         class="prototype-notice"
       >
-        {{ text(content.footer.prototype) }}
+        {{
+          t(
+            'Prototype de cours • aucune demande réelle envoyée',
+            'Course prototype • no real requests sent',
+          )
+        }}
       </p>
     </div>
   </footer>
