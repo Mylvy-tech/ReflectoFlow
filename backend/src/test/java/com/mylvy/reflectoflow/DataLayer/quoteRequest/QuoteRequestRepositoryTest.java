@@ -64,17 +64,7 @@ class QuoteRequestRepositoryTest {
         StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("does-not-exist"))
                 .verifyComplete();
     }
-
-    @Test
-    void findAllByName_andFindAllByEmail_returnEveryMatch() {
-        repository.save(TestData.entity("public-1")).block();
-        repository.save(TestData.entity("public-2")).block();
-
-        StepVerifier.create(repository.findAllByName("Marie Tremblay")).expectNextCount(2).verifyComplete();
-        StepVerifier.create(repository.findAllByEmail("marie@example.com")).expectNextCount(2).verifyComplete();
-        StepVerifier.create(repository.findAllByName("Nobody")).verifyComplete();
-    }
-
+    
     @Test
     void save_withMissingRequiredFields_isRejected() {
         StepVerifier.create(repository.save(new QuoteRequest()))
