@@ -9,7 +9,6 @@ const { locale } = useI18n({ useScope: 'global' })
 
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
-const servicesMenu = ref<HTMLDetailsElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 
 const isFrench = computed(() =>
@@ -18,28 +17,8 @@ const isFrench = computed(() =>
 
 const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 
-const links = computed(() => [
-  { hash: '#projects', label: t('Réalisations', 'Projects') },
-  { hash: '#about', label: t('À propos', 'About') },
-  { hash: '#faq', label: t('FAQ', 'FAQ') },
-  { hash: '#contact', label: t('Contact', 'Contact') },
-])
-
-const services = computed(() => [
-  { id: 'mirror', label: t('Pellicule miroir', 'Mirror film') },
-  { id: 'solar', label: t('Pellicule solaire', 'Solar film') },
-  { id: 'uv', label: t('Pellicule anti-UV', 'Anti-UV film') },
-  { id: 'privacy', label: t('Pellicule d’intimité', 'Privacy film') },
-  { id: 'security', label: t('Pellicule de sécurité', 'Security film') },
-  { id: 'decorative', label: t('Pellicule décorative', 'Decorative film') },
-])
-
 function closeMenu(returnFocus = false) {
   menuOpen.value = false
-
-  if (servicesMenu.value) {
-    servicesMenu.value.open = false
-  }
 
   if (returnFocus) {
     menuButton.value?.focus()
@@ -126,6 +105,7 @@ watch(
 
       <div
         id="site-navigation-panel"
+        ref="panel"
         class="header-panel"
         :class="{ 'is-open': menuOpen }"
       >
@@ -136,36 +116,6 @@ watch(
             @click="closeMenu()"
           >
             {{ t('Accueil', 'Home') }}
-          </RouterLink>
-
-          <details ref="servicesMenu" class="services-menu">
-            <summary>
-              {{ t('Services', 'Services') }}
-              <span aria-hidden="true">⌄</span>
-            </summary>
-
-            <div class="services-dropdown">
-              <RouterLink
-                v-for="service in services"
-                :key="service.id"
-                :to="{
-                  path: '/',
-                  hash: `#service-${service.id}`,
-                }"
-                @click="closeMenu()"
-              >
-                {{ service.label }}
-              </RouterLink>
-            </div>
-          </details>
-
-          <RouterLink
-            v-for="link in links"
-            :key="link.hash"
-            :to="{ path: '/', hash: link.hash }"
-            @click="closeMenu()"
-          >
-            {{ link.label }}
           </RouterLink>
         </nav>
 
@@ -197,7 +147,7 @@ watch(
             :to="site.quotePath"
             @click="closeMenu()"
           >
-            {{ t('Soumission gratuite', 'Free quote') }}
+            {{ t('Demander une soumission', 'Request a quote') }}
           </RouterLink>
         </div>
 
@@ -233,7 +183,7 @@ watch(
           type="button"
           aria-controls="site-navigation-panel"
           :aria-expanded="menuOpen"
-          @click="menuOpen = !menuOpen"
+          @click="toggleMenu"
         >
           {{
             menuOpen
@@ -339,7 +289,6 @@ nav {
 }
 
 nav a,
-nav summary,
 .header-phone,
 .account-link {
   color: var(--color-navy);
@@ -348,8 +297,7 @@ nav summary,
   text-decoration: none;
 }
 
-nav a,
-nav summary {
+nav a {
   padding-block: 12px;
 }
 
@@ -357,44 +305,6 @@ nav a:hover,
 .header-phone:hover,
 .account-link:hover {
   color: var(--color-focus);
-}
-
-.services-menu {
-  position: relative;
-}
-
-.services-menu summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  list-style: none;
-  cursor: pointer;
-}
-
-.services-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.services-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  display: grid;
-  width: 260px;
-  padding: 8px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: white;
-  box-shadow: 0 12px 32px rgb(20 47 67 / 12%);
-}
-
-.services-dropdown a {
-  padding: 10px 12px;
-  border-radius: 6px;
-}
-
-.services-dropdown a:hover {
-  background: var(--color-cream);
 }
 
 .header-phone,
@@ -517,13 +427,11 @@ nav a:hover,
     gap: 0;
   }
 
-  nav > a,
-  nav > .services-menu {
+  nav > a {
     border-bottom: 1px solid var(--color-border);
   }
 
-  nav a,
-  nav summary {
+  nav a {
     display: flex;
     min-height: 52px;
     align-items: center;
@@ -533,19 +441,6 @@ nav a:hover,
 
   .mobile-home {
     display: flex;
-  }
-
-  .services-dropdown {
-    position: static;
-    width: 100%;
-    padding: 0 0 12px 12px;
-    border: 0;
-    box-shadow: none;
-  }
-
-  .services-dropdown a {
-    min-height: 44px;
-    font-size: 14px;
   }
 
   .header-actions {
@@ -593,4 +488,3 @@ nav a:hover,
   }
 }
 </style>
-

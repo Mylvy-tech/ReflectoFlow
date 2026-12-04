@@ -35,10 +35,6 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
         <nav :aria-label="t('Navigation', 'Navigation')">
           <h2>{{ t('Navigation', 'Navigation') }}</h2>
 
-          <RouterLink :to="{ path: '/', hash: '#services' }">
-            {{ t('Services', 'Services') }}
-          </RouterLink>
-
           <RouterLink :to="site.quotePath">
             {{ t('Demander une soumission', 'Request a quote') }}
           </RouterLink>
