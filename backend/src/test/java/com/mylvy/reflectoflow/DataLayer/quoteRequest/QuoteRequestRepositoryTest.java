@@ -64,7 +64,7 @@ class QuoteRequestRepositoryTest {
         StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("does-not-exist"))
                 .verifyComplete();
     }
-    
+
     @Test
     void save_withMissingRequiredFields_isRejected() {
         StepVerifier.create(repository.save(new QuoteRequest()))

@@ -31,16 +31,14 @@ ext {
 }
 
 dependencies {
-    // Reactive web API (WebFlux), reactive database access (R2DBC) and request validation   // CHANGED
-    implementation 'org.springframework.boot:spring-boot-starter-webflux'                      // CHANGED (was starter-web)
-    implementation 'org.springframework.boot:spring-boot-starter-data-r2dbc'                   // CHANGED (was starter-data-jpa)
+
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.springframework.boot:spring-boot-starter-data-r2dbc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
 
-    // Database migrations: Flyway runs on a normal JDBC connection
     implementation 'org.springframework.boot:spring-boot-starter-flyway'
     runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 
-    // Lombok: only needed while compiling, so it is compileOnly + annotationProcessor
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
 
@@ -49,22 +47,20 @@ dependencies {
     annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
     annotationProcessor "org.projectlombok:lombok-mapstruct-binding:${lombokMapstructBindingVersion}"
 
-    // Database drivers
-    runtimeOnly 'org.postgresql:postgresql'          // JDBC driver, used by Flyway only
-    runtimeOnly 'org.postgresql:r2dbc-postgresql'    // CHANGED (new): the driver the app uses
+    runtimeOnly 'org.postgresql:postgresql'
+    runtimeOnly 'org.postgresql:r2dbc-postgresql'
 
-    // Dev only: auto restart, and auto start of docker-compose.yml when the app boots
     developmentOnly 'org.springframework.boot:spring-boot-devtools'
     developmentOnly 'org.springframework.boot:spring-boot-docker-compose'
 
     // Tests
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'io.projectreactor:reactor-test'   // CHANGED (new): StepVerifier
+    testImplementation 'io.projectreactor:reactor-test'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
     testAnnotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-    testRuntimeOnly 'io.r2dbc:r2dbc-h2'                   // CHANGED (was com.h2database:h2)
+    testRuntimeOnly 'io.r2dbc:r2dbc-h2'
 }
 
 test {

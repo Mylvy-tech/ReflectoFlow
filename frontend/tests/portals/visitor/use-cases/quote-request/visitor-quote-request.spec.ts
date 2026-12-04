@@ -11,22 +11,12 @@ test.afterEach(async () => {
 
 test('a guest submits the form and exactly one SUBMITTED request is saved', async ({
                                                                                      quoteRequestPage,
-                                                                                     page,
                                                                                    }) => {
   const data = buildQuoteRequest()
   emailsToClean.push(data.email)
 
   await quoteRequestPage.goto()
   await quoteRequestPage.fillIn(data)
-  page.on('response', async (response) => {
-    if (response.url().includes('/api/quote-requests')) {
-      console.log('API STATUS:', response.status())
-      console.log('API BODY:', await response.text())
-    }
-  })
-  page.on('pageerror', (error) => {
-    console.log('PAGE ERROR:', error.message)
-  })
   await quoteRequestPage.submit()
 
   // The confirmation is shown, and the focus is on it (it must be visible on a phone too)
