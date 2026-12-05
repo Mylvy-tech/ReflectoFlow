@@ -22,6 +22,16 @@ spring:
 
   web:
     locale: fr
+
+  # For Spring security and jwt verification
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CLERK_ISSUER}
+          jwk-set-uri: ${CLERK_JWKS_URL}
+
+
 app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
