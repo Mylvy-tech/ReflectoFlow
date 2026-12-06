@@ -38,6 +38,7 @@
       "recordLoading": "Chargement de la fiche…",
       "recordLoadError": "Impossible de charger la fiche du sous-traitant.",
       "recordUnavailable": "La fiche de ce sous-traitant n’est plus disponible.",
+      "recordPermissionDenied": "Connectez-vous comme propriétaire pour accéder à cette fiche.",
       "savedContact": "Coordonnées enregistrées",
       "active": "Actif",
       "invitationSent": "Invitation envoyée",

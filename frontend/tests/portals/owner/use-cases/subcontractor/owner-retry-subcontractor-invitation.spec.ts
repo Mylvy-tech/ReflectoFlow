@@ -6,24 +6,17 @@ import { deleteSubcontractor, findSubcontractors } from '../../../../shared/util
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 import { postSubcontractor, retrySubcontractorInvitation } from '../../fixtures/subcontractor-api'
 
-test('the Owner confirms a failed invitation while record reads are unavailable and retries after reload', async ({
+test('the Owner sees the confirmed save when follow-up reads fail and retries after reload', async ({
   page, dashboardPage, addSubcontractorPage, subcontractorRecordPage,
 }) => {
   const email = `camille.${randomUUID()}@retry-succeeds.example.com`
-  const recordPath = /\/api\/subcontractors\/\d+$/
 
   try {
     await dashboardPage.goto()
     await dashboardPage.addSubcontractorLink.click()
     await addSubcontractorPage.fillIn({ fullName: testSubcontractor.fullName, email, phone: testSubcontractor.formattedPhone })
-    await page.route(recordPath, async (route) => {
-      if (route.request().method() !== 'GET') return route.continue()
-      await route.fulfill({
-        status: 503,
-        headers: { 'access-control-allow-origin': new URL(page.url()).origin },
-        json: { message: 'Record temporarily unavailable' },
-      })
-    })
+    await page.route('**/*', (route) =>
+      route.request().method() === 'GET' ? route.abort() : route.continue())
     const created = await addSubcontractorPage.submitAndWaitForResponse()
     expect(created.status()).toBe(201)
     const saved = await created.json() as SavedSubcontractor
@@ -31,7 +24,7 @@ test('the Owner confirms a failed invitation while record reads are unavailable 
     await subcontractorRecordPage.waitForRecord(saved.id)
     await expect(subcontractorRecordPage.invitationStatus('invitationNeedsRetry')).toBeVisible()
     await expect(subcontractorRecordPage.retryButton()).toBeVisible()
-    await page.unroute(recordPath)
+    await page.unroute('**/*')
 
     await subcontractorRecordPage.returnToDashboard()
     await page.reload()
@@ -146,6 +139,30 @@ test('concurrent retries reuse the Clerk invitation whose response was lost', as
     expect(await findSubcontractors(email)).toMatchObject([{
       id: saved.id, active: true, invitation_status: 'SENT', clerk_invitation_id: `inv_lost_${saved.id}`,
     }])
+  } finally {
+    await deleteSubcontractor(email)
+  }
+})
+
+test('the Owner gets sign-in feedback when the API denies a retry', async ({
+  page, request, subcontractorRecordPage,
+}) => {
+  const email = `camille.${randomUUID()}@delivery-fails.example.com`
+
+  try {
+    const created = await postSubcontractor(request, email)
+    expect(created.status()).toBe(201)
+    const saved = await created.json() as SavedSubcontractor
+    await subcontractorRecordPage.goto(saved.id)
+    await page.route(`**/api/subcontractors/${saved.id}/invitation/retry`, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 403, headers: { 'access-control-allow-origin': new URL(page.url()).origin } })
+        : route.continue())
+
+    const retry = subcontractorRecordPage.retryButton()
+    await retry.click()
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordPermissionDenied)
+    await expect(retry).toHaveCount(0)
   } finally {
     await deleteSubcontractor(email)
   }

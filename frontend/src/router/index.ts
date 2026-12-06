@@ -2,6 +2,8 @@ import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 
+const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
 
@@ -32,12 +34,19 @@ const router = createRouter({
         {
           path: 'subcontractors/new',
           name: 'owner-add-subcontractor',
-          component: () => import('../views/owner/AddSubcontractorView.vue'),
+          component: async () => {
+            // Load the confirmation page before the Owner can submit the form.
+            const [form] = await Promise.all([
+              import('../views/owner/AddSubcontractorView.vue'),
+              loadSubcontractorRecord(),
+            ])
+            return form.default
+          },
         },
         {
           path: 'subcontractors/:id(\\d+)',
           name: 'owner-subcontractor-record',
-          component: () => import('../views/owner/SubcontractorRecordView.vue'),
+          component: loadSubcontractorRecord,
           props: (route) => ({ id: Number(route.params.id) }),
         },
       ],

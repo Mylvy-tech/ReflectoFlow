@@ -14,7 +14,7 @@ const confirmation = inject(subcontractorConfirmationKey, null)
 const { t, locale } = useI18n()
 const heading = ref<HTMLHeadingElement | null>(null)
 const record = ref<SavedSubcontractor | null>(null)
-const loadError = ref<'owner.add.recordLoadError' | 'owner.add.recordUnavailable' | null>(null)
+const loadError = ref<string | null>(null)
 const retrying = ref(false)
 const retryFailed = ref(false)
 
@@ -26,15 +26,16 @@ watch(() => props.id, async (id, _previousId, onCleanup) => {
   retrying.value = false
   retryFailed.value = false
   const justAdded = confirmation?.value
-  try {
-    const token = await session?.getToken()
-    if (!token) throw new ApiError('permission')
-    const saved = justAdded?.id === id ? justAdded : await getSubcontractor(id, token, locale.value)
-    if (current) record.value = saved
-  } catch (error) {
-    if (current) {
-      loadError.value = error instanceof ApiError && error.kind === 'not-found'
-        ? 'owner.add.recordUnavailable' : 'owner.add.recordLoadError'
+  if (justAdded?.id === id) {
+    record.value = justAdded
+  } else {
+    try {
+      const token = await session?.getToken()
+      if (!token) throw new ApiError('permission')
+      const saved = await getSubcontractor(id, token, locale.value)
+      if (current) record.value = saved
+    } catch (error) {
+      if (current) loadError.value = recordAccessError(error) ?? 'owner.add.recordLoadError'
     }
   }
   await nextTick()
@@ -59,16 +60,23 @@ async function retryInvitation() {
   } catch (error) {
     if (record.value !== saved) return
     retrying.value = false
-    if (error instanceof ApiError && error.kind === 'not-found') {
-      record.value = null
-      loadError.value = 'owner.add.recordUnavailable'
-    } else {
+    const accessError = recordAccessError(error)
+    if (!accessError) {
       retryFailed.value = true
       return
     }
+    record.value = null
+    loadError.value = accessError
   }
   await nextTick()
   if (props.id === saved.id) heading.value?.focus({ preventScroll: true })
+}
+
+function recordAccessError(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null
+  if (error.kind === 'not-found') return 'owner.add.recordUnavailable'
+  if (error.kind === 'permission') return 'owner.add.recordPermissionDenied'
+  return null
 }
 </script>
 

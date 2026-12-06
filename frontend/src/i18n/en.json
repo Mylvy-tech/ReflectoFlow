@@ -38,6 +38,7 @@
       "recordLoading": "Loading the record…",
       "recordLoadError": "The subcontractor record could not be loaded.",
       "recordUnavailable": "This subcontractor record is no longer available.",
+      "recordPermissionDenied": "Sign in as the Owner to access this record.",
       "savedContact": "Saved contact details",
       "active": "Active",
       "invitationSent": "Invitation sent",
