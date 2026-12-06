@@ -10,6 +10,7 @@ import {
   findQuoteRequests,
   findSubcontractors,
   insertInactiveSubcontractor,
+  preventSubcontractorDeletion,
 } from '../../../../shared/utils/database'
 
 const { fr, en } = subcontractorFormLabels
@@ -166,12 +167,21 @@ test('the Owner keeps their entries and can correct a duplicate email', async ({
     await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
     await page.getByLabel(fr.email).fill(duplicate)
     await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
-    await page.getByRole('button', { name: fr.submit }).click()
+    const [conflict] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === 'POST' && response.url().endsWith('/api/subcontractors'),
+      ),
+      page.getByRole('button', { name: fr.submit }).click(),
+    ])
+    expect(conflict.status()).toBe(409)
 
     await expect(page.getByLabel(fr.email)).toHaveAttribute('aria-invalid', 'true')
     await expect(page.getByLabel(fr.email)).toHaveAccessibleDescription(fr.duplicateEmail)
     await expect(page.getByLabel(fr.email)).toHaveCSS('border-top-color', 'rgb(158, 48, 52)')
     await expect(page.getByLabel(fr.email)).toHaveCSS('color', 'rgb(81, 97, 109)')
+    if (testInfo.project.name === 'chromium') {
+      await expect(page.getByRole('button', { name: fr.submit })).toHaveCSS('box-shadow', 'none')
+    }
     await expect(page.getByText(fr.duplicateEmail)).toBeVisible()
     await expect(page.getByLabel(fr.email)).toBeFocused()
     expect(await findSubcontractors(duplicate)).toEqual([])
@@ -192,6 +202,29 @@ test('the Owner keeps their entries and can correct a duplicate email', async ({
     await deleteSubcontractor(duplicate)
     await deleteSubcontractor(replacement)
   }
+})
+
+test('the form shows its fallback when a conflict has an unrecognized field error', async ({ page }) => {
+  await signInAsOwner(page)
+  await page.goto(ownerPaths.addSubcontractor)
+  await page.route('**/api/subcontractors', (route) => {
+    if (route.request().method() !== 'POST') return route.continue()
+    return route.fulfill({
+      status: 409,
+      headers: { 'access-control-allow-origin': new URL(page.url()).origin },
+      json: { errors: [{ field: 'email', message: 'Conflict', code: 'unknown.code' }] },
+    })
+  })
+
+  await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
+  await page.getByLabel(fr.email).fill('unrecognized-error@example.com')
+  await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
+  await page.getByRole('button', { name: fr.submit }).click()
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'L’ajout n’a pas pu être confirmé. Vérifiez les coordonnées avant de réessayer.',
+  )
+  await expect(page.getByLabel(fr.email)).toHaveValue('unrecognized-error@example.com')
 })
 
 test('two simultaneous requests with the same normalized email create one Subcontractor', async ({ request }) => {
@@ -247,6 +280,20 @@ for (const domain of ['clerk-account.example.com', 'pending-invitation.example.c
     }
   })
 }
+
+test('a late Clerk conflict leaves no roster record even when a delete is unavailable', async ({ request }) => {
+  const email = `camille.${randomUUID()}@invited-during-save.example.com`
+  const allowDeletion = await preventSubcontractorDeletion(email)
+
+  try {
+    const response = await postSubcontractor(request, email)
+    expect(response.status()).toBe(409)
+    expect(await findSubcontractors(email)).toEqual([])
+  } finally {
+    await allowDeletion()
+    await deleteSubcontractor(email)
+  }
+})
 
 test('an email used for a guest quote request can still receive an invitation', async ({ request }) => {
   const { windowCount, ...quote } = buildQuoteRequest()

@@ -1,5 +1,6 @@
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { Client } from 'pg'
+import { Client, escapeIdentifier, escapeLiteral } from 'pg'
 import { testSubcontractor } from '../data/accountDetails'
 
 try {
@@ -79,6 +80,18 @@ export function findSubcontractors(email: string): Promise<SavedSubcontractor[]>
 
 export async function deleteSubcontractor(email: string): Promise<void> {
   await query('DELETE FROM subcontractors WHERE email = $1', [email])
+}
+
+export async function preventSubcontractorDeletion(email: string): Promise<() => Promise<void>> {
+  const ruleName = escapeIdentifier(`prevent_deletion_${randomUUID().replaceAll('-', '')}`)
+  await query(
+    `CREATE RULE ${ruleName} AS ON DELETE TO subcontractors
+     WHERE OLD.email = ${escapeLiteral(email)} DO INSTEAD NOTHING`,
+    [],
+  )
+  return async () => {
+    await query(`DROP RULE ${ruleName} ON subcontractors`, [])
+  }
 }
 
 export async function insertInactiveSubcontractor(email: string): Promise<void> {

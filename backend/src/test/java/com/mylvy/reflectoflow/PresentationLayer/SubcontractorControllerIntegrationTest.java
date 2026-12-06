@@ -159,6 +159,30 @@ class SubcontractorControllerIntegrationTest {
                 .containsEntry("clerk_invitation_id", null);
     }
 
+    @Test
+    void anInvitationStatusWriteFailureLeavesTheSameActiveSubcontractorAvailableForRetry() {
+        String email = "status-write-fails@example.com";
+        database.sql("""
+                ALTER TABLE subcontractors ADD CONSTRAINT test_reject_invitation_status_write
+                CHECK (email <> 'status-write-fails@example.com' OR invitation_status = 'PENDING')
+                """).then().block();
+
+        try {
+            post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
+                    .expectStatus().isCreated()
+                    .expectBody()
+                    .jsonPath("$.status").isEqualTo("ACTIVE")
+                    .jsonPath("$.invitationStatus").isEqualTo("PENDING");
+
+            var saved = database.sql("SELECT active, invitation_status FROM subcontractors WHERE email = :email")
+                    .bind("email", email)
+                    .fetch().one().block();
+            assertThat(saved).isNotNull().containsEntry("active", true).containsEntry("invitation_status", "PENDING");
+        } finally {
+            database.sql("ALTER TABLE subcontractors DROP CONSTRAINT test_reject_invitation_status_write").then().block();
+        }
+    }
+
     private void expectDuplicateEmail(String email) {
         post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
                 .expectStatus().isEqualTo(409)

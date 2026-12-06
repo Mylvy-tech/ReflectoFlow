@@ -6,12 +6,15 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
 
 @Service
@@ -20,10 +23,13 @@ public class SubcontractorServiceImpl implements SubcontractorService {
 
     private final SubcontractorRepository repository;
     private final ClerkInvitationClient invitations;
+    private final TransactionalOperator transactions;
 
-    public SubcontractorServiceImpl(SubcontractorRepository repository, ClerkInvitationClient invitations) {
+    public SubcontractorServiceImpl(SubcontractorRepository repository, ClerkInvitationClient invitations,
+                                    TransactionalOperator transactions) {
         this.repository = repository;
         this.invitations = invitations;
+        this.transactions = transactions;
     }
 
     @Override
@@ -35,10 +41,12 @@ public class SubcontractorServiceImpl implements SubcontractorService {
                     if (exists) {
                         return Mono.error(new DuplicateSubcontractorEmailException());
                     }
-                    return repository.save(details.asNewActiveRecord())
+                    var addAndInvite = repository.save(details.asNewActiveRecord())
                             .onErrorMap(DuplicateKeyException.class, DuplicateSubcontractorEmailException::new)
-                            .flatMap(this::sendInvitation)
-                            // Finish saving the invitation outcome if the Owner disconnects.
+                            .flatMap(this::sendAndDetermineInvitationOutcome);
+                    // Keep the committed record if the separate invitation status write fails.
+                    return transactions.transactional(addAndInvite)
+                            .flatMap(this::saveInitialInvitationOutcome)
                             .cache();
                 });
     }
@@ -48,23 +56,32 @@ public class SubcontractorServiceImpl implements SubcontractorService {
         return invitations.send(email, subcontractorId);
     }
 
-    private Mono<Subcontractor> sendInvitation(Subcontractor saved) {
+    private Mono<Subcontractor> sendAndDetermineInvitationOutcome(Subcontractor saved) {
         return send(saved.email(), saved.id())
                 .map(invitationId -> saved.withInvitation(InvitationStatus.SENT, invitationId))
                 .onErrorResume(error -> {
                     if (error instanceof ClerkEmailInUseException) {
-                        return repository.deleteById(saved.id())
-                                .onErrorResume(TransientDataAccessException.class,
-                                        failure -> repository.deleteById(saved.id()))
-                                .doOnError(failure -> log.warn("Could not remove conflicting Subcontractor {} ({})",
-                                        saved.id(), failure.getClass().getSimpleName()))
-                                .onErrorMap(SubcontractorEmailCheckUnavailableException::new)
-                                .then(Mono.error(new DuplicateSubcontractorEmailException(error)));
+                        return Mono.error(new DuplicateSubcontractorEmailException(error));
                     }
                     log.warn("Sign-in invitation for Subcontractor {} failed ({})",
                             saved.id(), error.getClass().getSimpleName());
                     return Mono.just(saved.withInvitation(InvitationStatus.FAILED, null));
-                })
-                .flatMap(repository::save);
+                });
+    }
+
+    private Mono<Subcontractor> saveInitialInvitationOutcome(Subcontractor outcome) {
+        var update = repository.findForInvitationUpdateById(outcome.id())
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Subcontractor not found")))
+                .flatMap(current -> current.invitationStatus() == InvitationStatus.PENDING
+                        ? repository.save(current.withInvitation(outcome.invitationStatus(), outcome.clerkInvitationId()))
+                        : Mono.just(current));
+
+        return transactions.transactional(update)
+                .onErrorResume(error -> error instanceof DataAccessException || error instanceof TransactionException,
+                        error -> {
+                            log.warn("Could not save invitation status for Subcontractor {} ({})",
+                                    outcome.id(), error.getClass().getSimpleName());
+                            return Mono.just(outcome.withInvitation(InvitationStatus.PENDING, null));
+                        });
     }
 }

@@ -15,7 +15,7 @@ import type {
 import { normalizeSubcontractor, validateSubcontractor } from '@/utils/validateSubcontractor'
 
 const session = inject(accountSessionKey, null)
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
 const form = ref<HTMLFormElement | null>(null)
 const heading = ref<HTMLHeadingElement | null>(null)
 const contact = reactive<SubcontractorContact>({ fullName: '', email: '', phone: '' })
@@ -85,7 +85,7 @@ function showRequestError(error: unknown) {
   if (error instanceof ApiError && error.kind === 'validation') {
     for (const problem of error.fieldErrors) {
       const field = fields.find(({ name }) => name === problem.field)
-      if (field && problem.code) errors.value[field.name] = problem.code
+      if (field && problem.code && te(problem.code)) errors.value[field.name] = problem.code
     }
     if (Object.keys(errors.value).length) return
   }
@@ -208,6 +208,12 @@ async function addAnother() {
   background: var(--color-brand);
   box-shadow: none;
   color: var(--color-text-inverse);
+}
+
+@media (min-width: 701px) {
+  .form-actions .owner-button {
+    box-shadow: none;
+  }
 }
 
 @media (max-width: 700px) {

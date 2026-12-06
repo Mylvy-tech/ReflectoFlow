@@ -56,4 +56,14 @@ describe('createSubcontractor', () => {
       fieldErrors: errors,
     })
   })
+
+  it('uses the general error when the conflict contains no valid field errors', async () => {
+    const response = Response.json({ errors: [null] }, { status: 409 })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
+
+    await expect(createSubcontractor(contact, 'owner-token', 'en')).rejects.toMatchObject({
+      kind: 'server',
+      fieldErrors: [],
+    })
+  })
 })

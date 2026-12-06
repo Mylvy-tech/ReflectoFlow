@@ -49,8 +49,17 @@ export async function postJson<ResponseBody>(
 
 async function validationError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { errors?: FieldError[] } | null
-    return new ApiError('validation', Array.isArray(body?.errors) ? body.errors : [])
+    const body = (await response.json()) as { errors?: unknown[] } | null
+    const entries = Array.isArray(body?.errors) ? body.errors : []
+    const errors = entries.flatMap((entry) => {
+      if (!entry || typeof entry !== 'object') return []
+      if (!('field' in entry) || typeof entry.field !== 'string') return []
+      if (!('message' in entry) || typeof entry.message !== 'string') return []
+
+      const code = 'code' in entry && typeof entry.code === 'string' ? entry.code : undefined
+      return [{ field: entry.field, message: entry.message, code }]
+    })
+    return new ApiError('validation', errors)
   } catch {
     return new ApiError('validation')
   }
