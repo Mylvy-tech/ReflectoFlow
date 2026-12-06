@@ -1,0 +1,91 @@
+#app:has(.owner-layout) {
+  width: 100%;
+  padding: 0;
+}
+
+.owner-layout {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-80: 80px;
+  --owner-gutter: clamp(var(--space-24), 5.56vw, var(--space-80));
+  --color-brand: #2f3337;
+  --color-warning: #7a4e00;
+  --color-warning-background: #faf2dc;
+  --shadow-owner-header: 0 1px 0 rgb(20 33 61 / 5%), 0 4px 16px rgb(20 33 61 / 6%);
+  --shadow-owner-button: 0 2px 6px rgb(20 33 61 / 14%);
+}
+
+.owner-layout h1 {
+  font-size: 40px;
+  letter-spacing: -0.6px;
+}
+
+.owner-main {
+  display: grid;
+  gap: var(--space-24);
+  padding: var(--space-32) var(--owner-gutter) var(--space-48);
+}
+
+.owner-card {
+  padding: var(--space-24);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.owner-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(240px, 100%);
+  min-height: 48px;
+  padding: var(--space-12);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-brand);
+  box-shadow: var(--shadow-owner-button);
+  color: var(--color-text-inverse);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.owner-button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-text-inverse);
+}
+
+.owner-button--secondary {
+  border-color: var(--color-border-hover);
+  background: var(--color-surface);
+  box-shadow: none;
+  color: var(--color-heading);
+}
+
+.owner-button--secondary:hover:not(:disabled) {
+  background: var(--color-background-mute);
+  color: var(--color-heading);
+}
+
+@media (max-width: 700px) {
+  .owner-layout h1 {
+    font-size: 30px;
+    letter-spacing: -0.3px;
+  }
+
+  .owner-main {
+    gap: var(--space-16);
+    padding-top: var(--space-24);
+  }
+
+  .owner-button {
+    width: 100%;
+  }
+}

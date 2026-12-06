@@ -1,9 +1,23 @@
 import { defineConfig, devices } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)))
+} catch {
+  // CI supplies the PostgreSQL settings in the environment.
+}
 
 const isCI = Boolean(process.env.CI)
 const host = 'localhost'
 const port = 4174
 const baseURL = `http://${host}:${port}`
+const apiPort = 8081
+const apiBaseURL = 'http://127.0.0.1:' + apiPort
+process.env.REFLECTOFLOW_TEST_API_URL = apiBaseURL
+const database = `${process.env.POSTGRES_HOST ?? '127.0.0.1'}:${process.env.POSTGRES_PORT ?? '5432'}/${process.env.POSTGRES_DB ?? 'reflectoflow'}`
+const databaseUser = process.env.POSTGRES_USER ?? 'reflectoflow'
+const databasePassword = process.env.POSTGRES_PASSWORD ?? ''
+const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew'
 
 export default defineConfig({
   testDir: './tests',
@@ -26,9 +40,33 @@ export default defineConfig({
     { name: 'mobile-safari', use: { ...devices['iPhone 12'] } },
   ],
   // https://playwright.dev/docs/test-webserver
-  webServer: {
-    command: `npm run dev -- --mode e2e --host ${host} --port ${port} --strictPort`,
-    url: baseURL,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      name: 'Test API',
+      command: `${gradle} bootTestRun --no-daemon --console=plain`,
+      cwd: fileURLToPath(new URL('../backend', import.meta.url)),
+      port: apiPort,
+      timeout: 180_000,
+      reuseExistingServer: false,
+      env: {
+        SERVER_PORT: String(apiPort),
+        SERVER_ADDRESS: '127.0.0.1',
+        SPRING_DOCKER_COMPOSE_ENABLED: 'false',
+        SPRING_R2DBC_URL: `r2dbc:postgresql://${database}`,
+        SPRING_R2DBC_USERNAME: databaseUser,
+        SPRING_R2DBC_PASSWORD: databasePassword,
+        SPRING_FLYWAY_URL: `jdbc:postgresql://${database}`,
+        SPRING_FLYWAY_USER: databaseUser,
+        SPRING_FLYWAY_PASSWORD: databasePassword,
+        FRONTEND_ORIGIN: baseURL,
+      },
+    },
+    {
+      name: 'Vue',
+      command: `npm run dev -- --mode e2e --host ${host} --port ${port} --strictPort`,
+      url: baseURL,
+      reuseExistingServer: false,
+      env: { VITE_API_URL: apiBaseURL },
+    },
+  ],
 })

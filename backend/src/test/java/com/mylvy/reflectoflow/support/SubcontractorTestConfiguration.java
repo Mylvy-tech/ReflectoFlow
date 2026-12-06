@@ -1,0 +1,56 @@
+package com.mylvy.reflectoflow.support;
+
+import com.mylvy.reflectoflow.Clerk.ClerkInvitationClient;
+import java.util.List;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.server.WebFilter;
+import reactor.core.publisher.Mono;
+
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@TestConfiguration(proxyBeanMethods = false)
+public class SubcontractorTestConfiguration {
+    public static final String OWNER_TOKEN = "rfs72-test-owner";
+    public static final String SUBCONTRACTOR_TOKEN = "rfs72-test-subcontractor";
+
+    @Bean
+    WebFilter testAccounts() {
+        return (exchange, chain) -> {
+            String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            String role;
+            if (("Bearer " + OWNER_TOKEN).equals(authorization)) {
+                role = "ROLE_OWNER";
+            } else if (("Bearer " + SUBCONTRACTOR_TOKEN).equals(authorization)) {
+                role = "ROLE_SUBCONTRACTOR";
+            } else {
+                return chain.filter(exchange);
+            }
+            var user = UsernamePasswordAuthenticationToken.authenticated(
+                    "test-account", null, List.of(new SimpleGrantedAuthority(role)));
+            return chain.filter(exchange.mutate().principal(Mono.just(user)).build());
+        };
+    }
+
+    @Bean
+    @Primary
+    ClerkInvitationClient testInvitations() {
+        var invitations = mock(ClerkInvitationClient.class);
+        when(invitations.send(anyString(), anyInt())).thenAnswer(call -> {
+            String email = call.getArgument(0);
+            int subcontractorId = call.getArgument(1);
+            if (email.endsWith("@delivery-fails.example.com")) {
+                return Mono.error(new IllegalStateException("Clerk is unavailable"));
+            }
+            return Mono.just("inv_" + subcontractorId);
+        });
+        return invitations;
+    }
+}

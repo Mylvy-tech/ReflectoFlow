@@ -16,6 +16,15 @@ export interface SavedQuoteRequest {
   requested_window_count: number
 }
 
+export interface SavedSubcontractor {
+  email: string
+  full_name: string
+  phone: string
+  active: boolean
+  clerk_user_id: string | null
+  invitation_status: 'PENDING' | 'SENT' | 'FAILED'
+}
+
 function requireEnv(name: string): string {
   const value = process.env[name]
   if (!value) {
@@ -56,4 +65,17 @@ export async function deleteQuoteRequests(emails: string[]): Promise<void> {
   for (const email of emails) {
     await query('DELETE FROM quote_requests WHERE email = $1', [email])
   }
+}
+
+export function findSubcontractors(email: string): Promise<SavedSubcontractor[]> {
+  return query<SavedSubcontractor>(
+    `SELECT email, full_name, phone, active, clerk_user_id, invitation_status
+       FROM subcontractors
+      WHERE email = $1`,
+    [email],
+  )
+}
+
+export async function deleteSubcontractor(email: string): Promise<void> {
+  await query('DELETE FROM subcontractors WHERE email = $1', [email])
 }

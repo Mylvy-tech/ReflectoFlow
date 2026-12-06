@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { site } from '@/content/landing'
 
+defineProps<{ ownerWorkspace?: boolean }>()
+
 const { locale } = useI18n({ useScope: 'global' })
 
 const isFrench = computed(() =>
@@ -14,7 +16,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 </script>
 
 <template>
-  <footer id="contact" class="site-footer">
+  <footer id="contact" class="site-footer" :class="{ 'owner-footer': ownerWorkspace }">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
@@ -35,13 +37,15 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
         <nav :aria-label="t('Navigation', 'Navigation')">
           <h2>{{ t('Navigation', 'Navigation') }}</h2>
 
+          <span v-if="ownerWorkspace">{{ t('Services', 'Services') }}</span>
+
           <RouterLink :to="site.quotePath">
             {{ t('Demander une soumission', 'Request a quote') }}
           </RouterLink>
 
           <RouterLink
-            v-if="site.accountPath"
-            :to="site.accountPath"
+            v-if="ownerWorkspace || site.accountPath"
+            :to="site.accountPath ?? { name: 'owner-dashboard' }"
           >
             {{ t('Mon espace', 'My account') }}
           </RouterLink>
@@ -60,7 +64,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
       </div>
 
       <p
-        v-if="site.showPrototypeNotice"
+        v-if="!ownerWorkspace && site.showPrototypeNotice"
         class="prototype-notice"
       >
         {{
@@ -135,6 +139,29 @@ a:hover {
   font-size: 14px;
 }
 
+.owner-footer {
+  min-height: 320px;
+  padding: 40px var(--owner-gutter) 32px;
+  background: var(--color-brand);
+}
+
+.owner-footer .footer-grid {
+  grid-template-columns: minmax(0, 390px) minmax(0, 300px) minmax(0, 1fr);
+  gap: var(--space-32);
+}
+
+.owner-footer h2,
+.owner-footer .footer-brand-name,
+.owner-footer nav,
+.owner-footer .footer-contact {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.owner-footer h2 {
+  font-weight: 600;
+}
+
 @media (max-width: 700px) {
   .site-footer {
     padding-block: 32px;
@@ -143,6 +170,18 @@ a:hover {
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 32px;
+  }
+}
+
+@media (max-width: 700px) {
+  .owner-footer {
+    min-height: 0;
+    padding-block: var(--space-24);
+  }
+
+  .owner-footer .footer-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-16);
   }
 }
 </style>

@@ -73,4 +73,6 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/migration/V1__create_quote_requests.sql
+      schema-locations:
+        - classpath:db/migration/V1__create_quote_requests.sql
+        - classpath:db/migration/V2__create_subcontractors.sql

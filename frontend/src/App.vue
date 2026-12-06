@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { watchEffect } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -15,7 +16,7 @@ function setLanguage(language: 'fr' | 'en') {
 </script>
 
 <template>
-  <header class="app-header">
+  <header v-if="!route.meta.ownerOnly" class="app-header">
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>

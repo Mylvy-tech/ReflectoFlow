@@ -16,8 +16,10 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.context.MessageSource;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.ServerWebInputException;
+import org.springframework.web.bind.support.WebExchangeBindException;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -64,6 +66,23 @@ public class GlobalControllerExceptionHandler {
                 exchange.getRequest().getPath().value(),
                 translate("quoteRequest.body.invalid", locale),
                 errors);
+    }
+
+    @ResponseStatus(BAD_REQUEST)
+    @ExceptionHandler(WebExchangeBindException.class)
+    public ValidationErrorInfo handleFieldValidation(ServerWebExchange exchange, WebExchangeBindException ex) {
+        Locale locale = localeOf(exchange);
+        var errors = new LinkedHashMap<String, ValidationErrorInfo.FieldValidationError>();
+        ex.getFieldErrors().forEach(error -> {
+            String code = error.getDefaultMessage();
+            errors.putIfAbsent(error.getField(), new ValidationErrorInfo.FieldValidationError(
+                    error.getField(), translate(code, locale), code));
+        });
+        return new ValidationErrorInfo(
+                BAD_REQUEST,
+                exchange.getRequest().getPath().value(),
+                translate("quoteRequest.body.invalid", locale),
+                List.copyOf(errors.values()));
     }
 
     // Body missing, not valid JSON, or a value that does not exist (for example a project type "HOUSE")
