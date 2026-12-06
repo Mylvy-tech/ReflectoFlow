@@ -1,18 +1,33 @@
 package com.mylvy.reflectoflow.DomainClientLayer;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.codec.CodecException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import reactor.core.publisher.Mono;
 
 @Component
 public class ClerkInvitationClient {
+    private static final int FAILURE_LIMIT = 3;
+    private static final Duration OUTAGE_COOLDOWN = Duration.ofSeconds(30);
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+
     private final WebClient client;
     private final String secretKey;
+    private final CircuitBreaker circuitBreaker;
 
     @Autowired
     public ClerkInvitationClient(@Value("${CLERK_SECRET_KEY:}") String secretKey) {
@@ -20,13 +35,27 @@ public class ClerkInvitationClient {
     }
 
     ClerkInvitationClient(WebClient client, String secretKey) {
+        this(client, secretKey, Clock.systemUTC());
+    }
+
+    ClerkInvitationClient(WebClient client, String secretKey, Clock clock) {
         this.client = client;
         this.secretKey = secretKey;
+        this.circuitBreaker = CircuitBreaker.of("clerkInvitations", CircuitBreakerConfig.custom()
+                .clock(clock)
+                .slidingWindowSize(FAILURE_LIMIT)
+                .minimumNumberOfCalls(FAILURE_LIMIT)
+                .failureRateThreshold(100)
+                .waitDurationInOpenState(OUTAGE_COOLDOWN)
+                .permittedNumberOfCallsInHalfOpenState(1)
+                .ignoreException(error -> error instanceof ClerkInvitationException failure
+                        && !failure.isTemporaryFailure())
+                .build());
     }
 
     public Mono<String> send(String email, int subcontractorId) {
         if (secretKey.isBlank()) {
-            return Mono.error(new IllegalStateException("Clerk invitation credentials are missing"));
+            return Mono.error(new ClerkInvitationException("Clerk invitation credentials are missing", false));
         }
 
         return client.post()
@@ -37,11 +66,30 @@ public class ClerkInvitationClient {
                         "email_address", email,
                         "public_metadata", Map.of("subcontractorId", subcontractorId)))
                 .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(),
+                        response -> Mono.just(invitationRejected(response.statusCode())))
                 .bodyToMono(ClerkInvitation.class)
                 .filter(invitation -> invitation.id() != null && !invitation.id().isBlank())
                 .map(ClerkInvitation::id)
-                .switchIfEmpty(Mono.error(new IllegalStateException("Clerk returned no invitation ID")))
-                .timeout(Duration.ofSeconds(10));
+                .switchIfEmpty(Mono.error(new ClerkInvitationException("Clerk returned no invitation ID", true)))
+                .timeout(REQUEST_TIMEOUT)
+                .onErrorMap(TimeoutException.class,
+                        error -> new ClerkInvitationException("Clerk did not respond in time", error))
+                .onErrorMap(WebClientRequestException.class,
+                        error -> new ClerkInvitationException("Clerk could not be reached", error))
+                .onErrorMap(CodecException.class,
+                        error -> new ClerkInvitationException("Clerk returned an invalid invitation response", error))
+                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
+                .onErrorMap(CallNotPermittedException.class,
+                        error -> new ClerkInvitationException("Clerk invitations are temporarily unavailable", error));
+    }
+
+    private static ClerkInvitationException invitationRejected(HttpStatusCode status) {
+        boolean temporaryFailure = status.is5xxServerError()
+                || status.isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)
+                || status.isSameCodeAs(HttpStatus.REQUEST_TIMEOUT);
+        return new ClerkInvitationException(
+                "Clerk rejected the invitation (HTTP %d)".formatted(status.value()), temporaryFailure);
     }
 
     private record ClerkInvitation(String id) {
