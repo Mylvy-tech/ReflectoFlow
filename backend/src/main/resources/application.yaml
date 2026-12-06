@@ -31,6 +31,11 @@ spring:
           issuer-uri: ${CLERK_ISSUER}
           jwk-set-uri: ${CLERK_JWKS_URL}
 
+  # Clerk
+  clerk:
+    secret-key: ${CLERK_SECRET_KEY}
+    authorized-origin: ${CLERK_AUTHORIZED_ORIGIN}
+
 
 app:
   cors:
