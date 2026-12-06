@@ -37,6 +37,7 @@
       "record": "Subcontractor record",
       "recordLoading": "Loading the record…",
       "recordLoadError": "The subcontractor record could not be loaded.",
+      "recordUnavailable": "This subcontractor record is no longer available.",
       "savedContact": "Saved contact details",
       "active": "Active",
       "invitationSent": "Invitation sent",

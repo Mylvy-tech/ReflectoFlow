@@ -12,8 +12,10 @@ import type {
   SubcontractorFieldErrors,
 } from '@/types/subcontractor'
 import { normalizeSubcontractor, validateSubcontractor } from '@/utils/validateSubcontractor'
+import { subcontractorConfirmationKey } from './subcontractorConfirmation'
 
 const session = inject(accountSessionKey, null)
+const confirmation = inject(subcontractorConfirmationKey, null)
 const { t, te, locale } = useI18n()
 const router = useRouter()
 const form = ref<HTMLFormElement | null>(null)
@@ -67,7 +69,13 @@ async function submit() {
     if (!token) throw new ApiError('permission')
     const saved = await createSubcontractor(details, token, locale.value)
     if (form.value) {
-      await router.replace({ name: 'owner-subcontractor-record', params: { id: saved.id } })
+      if (confirmation) confirmation.value = saved
+      try {
+        await router.replace({ name: 'owner-subcontractor-record', params: { id: saved.id } })
+        await nextTick()
+      } finally {
+        if (confirmation?.value === saved) confirmation.value = null
+      }
     }
     return
   } catch (error) {

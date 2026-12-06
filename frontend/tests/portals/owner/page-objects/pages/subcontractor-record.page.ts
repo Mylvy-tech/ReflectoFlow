@@ -30,7 +30,7 @@ export class SubcontractorRecordPage {
     return this.page.getByRole('button', { name: subcontractorFormLabels[language].sendingInvitation })
   }
 
-  retryError() {
+  errorMessage() {
     return this.page.getByRole('alert')
   }
 

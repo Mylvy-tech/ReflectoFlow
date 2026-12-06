@@ -6,21 +6,32 @@ import { deleteSubcontractor, findSubcontractors } from '../../../../shared/util
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 import { postSubcontractor, retrySubcontractorInvitation } from '../../fixtures/subcontractor-api'
 
-test('the Owner reopens a failed invitation after reload and sends it from the same record', async ({
+test('the Owner confirms a failed invitation while record reads are unavailable and retries after reload', async ({
   page, dashboardPage, addSubcontractorPage, subcontractorRecordPage,
 }) => {
   const email = `camille.${randomUUID()}@retry-succeeds.example.com`
+  const recordPath = /\/api\/subcontractors\/\d+$/
 
   try {
     await dashboardPage.goto()
     await dashboardPage.addSubcontractorLink.click()
     await addSubcontractorPage.fillIn({ fullName: testSubcontractor.fullName, email, phone: testSubcontractor.formattedPhone })
+    await page.route(recordPath, async (route) => {
+      if (route.request().method() !== 'GET') return route.continue()
+      await route.fulfill({
+        status: 503,
+        headers: { 'access-control-allow-origin': new URL(page.url()).origin },
+        json: { message: 'Record temporarily unavailable' },
+      })
+    })
     const created = await addSubcontractorPage.submitAndWaitForResponse()
     expect(created.status()).toBe(201)
     const saved = await created.json() as SavedSubcontractor
     expect(saved.invitationStatus).toBe('FAILED')
     await subcontractorRecordPage.waitForRecord(saved.id)
     await expect(subcontractorRecordPage.invitationStatus('invitationNeedsRetry')).toBeVisible()
+    await expect(subcontractorRecordPage.retryButton()).toBeVisible()
+    await page.unroute(recordPath)
 
     await subcontractorRecordPage.returnToDashboard()
     await page.reload()
@@ -79,10 +90,37 @@ test('a retry that fails again announces the failure and keeps keyboard focus', 
     await retry.focus()
     await page.keyboard.press('Enter')
 
-    await expect(subcontractorRecordPage.retryError()).toHaveText(subcontractorFormLabels.fr.retryFailed)
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.retryFailed)
     await expect(retry).toBeEnabled()
     await expect(retry).toBeFocused()
     expect(await findSubcontractors(email)).toMatchObject([{ id: saved.id, active: true, invitation_status: 'FAILED' }])
+  } finally {
+    await deleteSubcontractor(email)
+  }
+})
+
+test('the Owner sees when an opened record is no longer available for retry', async ({
+  page, request, dashboardPage, subcontractorRecordPage,
+}) => {
+  const email = `camille.${randomUUID()}@delivery-fails.example.com`
+
+  try {
+    const created = await postSubcontractor(request, email)
+    expect(created.status()).toBe(201)
+    const saved = await created.json() as SavedSubcontractor
+    await subcontractorRecordPage.goto(saved.id)
+    const retry = subcontractorRecordPage.retryButton()
+    await expect(retry).toBeVisible()
+
+    await deleteSubcontractor(email)
+    await retry.click()
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordUnavailable)
+    await expect(retry).toHaveCount(0)
+
+    await page.reload()
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordUnavailable)
+    await subcontractorRecordPage.returnToDashboard()
+    await expect(dashboardPage.addSubcontractorLink).toBeVisible()
   } finally {
     await deleteSubcontractor(email)
   }

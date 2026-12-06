@@ -6,13 +6,15 @@ import SubcontractorResult from '@/components/SubcontractorResult.vue'
 import { ApiError } from '@/services/api'
 import { getSubcontractor, retrySubcontractorInvitation } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
+import { subcontractorConfirmationKey } from './subcontractorConfirmation'
 
 const props = defineProps<{ id: number }>()
 const session = inject(accountSessionKey, null)
+const confirmation = inject(subcontractorConfirmationKey, null)
 const { t, locale } = useI18n()
 const heading = ref<HTMLHeadingElement | null>(null)
 const record = ref<SavedSubcontractor | null>(null)
-const loadFailed = ref(false)
+const loadError = ref<'owner.add.recordLoadError' | 'owner.add.recordUnavailable' | null>(null)
 const retrying = ref(false)
 const retryFailed = ref(false)
 
@@ -20,16 +22,20 @@ watch(() => props.id, async (id, _previousId, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   record.value = null
-  loadFailed.value = false
+  loadError.value = null
   retrying.value = false
   retryFailed.value = false
+  const justAdded = confirmation?.value
   try {
     const token = await session?.getToken()
     if (!token) throw new ApiError('permission')
-    const saved = await getSubcontractor(id, token, locale.value)
+    const saved = justAdded?.id === id ? justAdded : await getSubcontractor(id, token, locale.value)
     if (current) record.value = saved
-  } catch {
-    if (current) loadFailed.value = true
+  } catch (error) {
+    if (current) {
+      loadError.value = error instanceof ApiError && error.kind === 'not-found'
+        ? 'owner.add.recordUnavailable' : 'owner.add.recordLoadError'
+    }
   }
   await nextTick()
   if (current) heading.value?.focus({ preventScroll: true })
@@ -49,16 +55,20 @@ async function retryInvitation() {
     record.value = retried
     retrying.value = false
     retryFailed.value = retried.invitationStatus !== 'SENT'
-    if (!retryFailed.value) {
-      await nextTick()
-      heading.value?.focus({ preventScroll: true })
-    }
-  } catch {
-    if (record.value === saved) {
+    if (retryFailed.value) return
+  } catch (error) {
+    if (record.value !== saved) return
+    retrying.value = false
+    if (error instanceof ApiError && error.kind === 'not-found') {
+      record.value = null
+      loadError.value = 'owner.add.recordUnavailable'
+    } else {
       retryFailed.value = true
-      retrying.value = false
+      return
     }
   }
+  await nextTick()
+  if (props.id === saved.id) heading.value?.focus({ preventScroll: true })
 }
 </script>
 
@@ -76,8 +86,8 @@ async function retryInvitation() {
       :retry-failed="retryFailed"
       @retry="retryInvitation"
     />
-    <template v-else-if="loadFailed">
-      <p class="owner-request-error" role="alert">{{ t('owner.add.recordLoadError') }}</p>
+    <template v-else-if="loadError">
+      <p class="owner-request-error" role="alert">{{ t(loadError) }}</p>
       <RouterLink :to="{ name: 'owner-dashboard' }" class="owner-button owner-button--secondary">
         {{ t('owner.add.back') }}
       </RouterLink>

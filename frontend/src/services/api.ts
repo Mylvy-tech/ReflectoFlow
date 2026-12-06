@@ -8,7 +8,7 @@ interface FieldError {
 
 export class ApiError extends Error {
   constructor(
-    readonly kind: 'network' | 'validation' | 'permission' | 'server',
+    readonly kind: 'network' | 'validation' | 'permission' | 'not-found' | 'server',
     readonly fieldErrors: FieldError[] = [],
   ) {
     super(kind)
@@ -54,6 +54,7 @@ async function requestJson<ResponseBody>(
     if (conflict.fieldErrors.length) throw conflict
   }
   if (token && (response.status === 401 || response.status === 403)) throw new ApiError('permission')
+  if (response.status === 404) throw new ApiError('not-found')
   throw new ApiError('server')
 }
 

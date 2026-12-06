@@ -110,4 +110,12 @@ describe('saved invitations', () => {
       body: '{}',
     })
   })
+
+  it('reports a missing record when the invitation retry returns 404', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
+
+    await expect(retrySubcontractorInvitation(42, 'owner-token', 'fr')).rejects.toMatchObject({
+      kind: 'not-found',
+    })
+  })
 })

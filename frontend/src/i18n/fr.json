@@ -37,6 +37,7 @@
       "record": "Fiche du sous-traitant",
       "recordLoading": "Chargement de la fiche…",
       "recordLoadError": "Impossible de charger la fiche du sous-traitant.",
+      "recordUnavailable": "La fiche de ce sous-traitant n’est plus disponible.",
       "savedContact": "Coordonnées enregistrées",
       "active": "Actif",
       "invitationSent": "Invitation envoyée",
