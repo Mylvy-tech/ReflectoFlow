@@ -1,6 +1,6 @@
-package com.mylvy.reflectoflow.DomainClientLayer;
+package com.mylvy.reflectoflow.Exceptions.Exceptions;
 
-final class ClerkInvitationException extends RuntimeException {
+public final class ClerkInvitationException extends RuntimeException {
     private final boolean temporaryFailure;
 
     private ClerkInvitationException(String message, boolean temporaryFailure, Throwable cause) {
@@ -8,19 +8,19 @@ final class ClerkInvitationException extends RuntimeException {
         this.temporaryFailure = temporaryFailure;
     }
 
-    static ClerkInvitationException permanent(String message) {
+    public static ClerkInvitationException permanent(String message) {
         return new ClerkInvitationException(message, false, null);
     }
 
-    static ClerkInvitationException temporary(String message) {
+    public static ClerkInvitationException temporary(String message) {
         return temporary(message, null);
     }
 
-    static ClerkInvitationException temporary(String message, Throwable cause) {
+    public static ClerkInvitationException temporary(String message, Throwable cause) {
         return new ClerkInvitationException(message, true, cause);
     }
 
-    boolean isTemporaryFailure() {
+    public boolean isTemporaryFailure() {
         return temporaryFailure;
     }
 }

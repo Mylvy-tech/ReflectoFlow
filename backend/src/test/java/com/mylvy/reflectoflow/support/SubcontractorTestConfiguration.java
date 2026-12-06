@@ -1,7 +1,7 @@
 package com.mylvy.reflectoflow.support;
 
-import com.mylvy.reflectoflow.DomainClientLayer.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;

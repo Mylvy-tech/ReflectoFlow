@@ -1,5 +1,7 @@
 package com.mylvy.reflectoflow.DomainClientLayer;
 
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

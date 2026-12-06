@@ -1,6 +1,8 @@
 package com.mylvy.reflectoflow.DomainClientLayer;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;

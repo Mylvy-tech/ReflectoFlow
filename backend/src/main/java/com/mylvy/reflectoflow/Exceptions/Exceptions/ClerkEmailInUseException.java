@@ -1,4 +1,4 @@
-package com.mylvy.reflectoflow.DomainClientLayer;
+package com.mylvy.reflectoflow.Exceptions.Exceptions;
 
 public final class ClerkEmailInUseException extends RuntimeException {
     public ClerkEmailInUseException() {
