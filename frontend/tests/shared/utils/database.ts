@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { Client } from 'pg'
+import { testSubcontractor } from '../data/accountDetails'
 
 try {
   process.loadEnvFile(fileURLToPath(new URL('../../../../.env', import.meta.url)))
@@ -78,4 +79,12 @@ export function findSubcontractors(email: string): Promise<SavedSubcontractor[]>
 
 export async function deleteSubcontractor(email: string): Promise<void> {
   await query('DELETE FROM subcontractors WHERE email = $1', [email])
+}
+
+export async function insertInactiveSubcontractor(email: string): Promise<void> {
+  await query(
+    `INSERT INTO subcontractors (full_name, email, phone, active, invitation_status)
+     VALUES ($1, $2, $3, FALSE, 'FAILED')`,
+    [testSubcontractor.fullName, email, testSubcontractor.phone],
+  )
 }

@@ -13,7 +13,7 @@ import com.mylvy.reflectoflow.Validation.RequestValidator;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 
-class RequestValidatorTest {
+class RequestValidatorUnitTest {
 
     private QuoteRequRequestModel valid() {
         return new QuoteRequRequestModel(

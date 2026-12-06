@@ -50,7 +50,10 @@
       "required": "Entrez le nom complet.",
       "tooLong": "Entrez un nom de 120 caractères ou moins."
     },
-    "email": { "invalid": "Entrez une adresse courriel valide." },
+    "email": {
+      "invalid": "Entrez une adresse courriel valide.",
+      "duplicate": "Cette adresse est déjà utilisée ou invitée."
+    },
     "phone": { "invalid": "Entrez un numéro de 10 chiffres." }
   },
   "home": {

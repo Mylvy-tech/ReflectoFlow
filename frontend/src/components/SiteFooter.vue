@@ -155,6 +155,24 @@ a:hover {
   line-height: 1.5;
 }
 
+.owner-footer nav {
+  gap: var(--space-4);
+}
+
+.owner-footer nav > :is(a, span) {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.owner-footer h2 {
+  line-height: 1.55;
+}
+
+.owner-footer .footer-contact {
+  gap: var(--space-8);
+}
+
 @media (max-width: 700px) {
   .site-footer {
     padding-block: 32px;

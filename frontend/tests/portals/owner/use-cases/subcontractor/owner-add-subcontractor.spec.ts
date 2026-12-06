@@ -1,9 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { testSubcontractor } from '../../../../shared/data/accountDetails'
 import { testCredentials } from '../../../../shared/data/credentials'
+import { buildQuoteRequest } from '../../../../shared/data/quote-request.data'
 import { ownerPaths, subcontractorFormLabels } from '../../../../shared/data/uiConstants'
-import { deleteSubcontractor, findSubcontractors } from '../../../../shared/utils/database'
+import {
+  deleteQuoteRequests,
+  deleteSubcontractor,
+  findQuoteRequests,
+  findSubcontractors,
+  insertInactiveSubcontractor,
+} from '../../../../shared/utils/database'
 
 const { fr, en } = subcontractorFormLabels
 
@@ -11,6 +18,13 @@ function signInAsOwner(page: Page) {
   return page.addInitScript(({ key, role }) => sessionStorage.setItem(key, role), {
     key: testCredentials.roleKey,
     role: testCredentials.ownerRole,
+  })
+}
+
+function postSubcontractor(request: APIRequestContext, email: string) {
+  return request.post(process.env.REFLECTOFLOW_TEST_API_URL + '/api/subcontractors', {
+    headers: { Authorization: 'Bearer ' + testCredentials.ownerToken, 'Accept-Language': 'en' },
+    data: { fullName: testSubcontractor.fullName, email, phone: testSubcontractor.phone },
   })
 }
 
@@ -138,6 +152,118 @@ test('the Owner sees that the Subcontractor was added when email delivery fails'
     expect(saved).toMatchObject([{ active: true, invitation_status: 'FAILED' }])
   } finally {
     await deleteSubcontractor(email)
+  }
+})
+
+test('the Owner keeps their entries and can correct a duplicate email', async ({ page }, testInfo) => {
+  const duplicate = `camille.${randomUUID()}@pending-invitation.example.com`
+  const replacement = `camille.${randomUUID()}@example.com`
+  if (testInfo.project.name === 'chromium') await page.setViewportSize({ width: 1440, height: 1000 })
+  await signInAsOwner(page)
+  await page.goto(ownerPaths.addSubcontractor)
+
+  try {
+    await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
+    await page.getByLabel(fr.email).fill(duplicate)
+    await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
+    await page.getByRole('button', { name: fr.submit }).click()
+
+    await expect(page.getByLabel(fr.email)).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByLabel(fr.email)).toHaveAccessibleDescription(fr.duplicateEmail)
+    await expect(page.getByLabel(fr.email)).toHaveCSS('border-top-color', 'rgb(158, 48, 52)')
+    await expect(page.getByLabel(fr.email)).toHaveCSS('color', 'rgb(81, 97, 109)')
+    await expect(page.getByText(fr.duplicateEmail)).toBeVisible()
+    await expect(page.getByLabel(fr.email)).toBeFocused()
+    expect(await findSubcontractors(duplicate)).toEqual([])
+
+    await page.getByRole('button', { name: fr.switchLanguage }).click()
+    await expect(page.getByLabel(en.email)).toHaveAccessibleDescription(en.duplicateEmail)
+    await expect(page.getByText(en.duplicateEmail)).toBeVisible()
+    await expect(page.getByLabel(en.email)).toHaveValue(duplicate)
+    await expect(page.getByLabel(en.fullName)).toHaveValue(testSubcontractor.fullName)
+    await expect(page.getByLabel(en.phone)).toHaveValue(testSubcontractor.formattedPhone)
+    await page.getByLabel(en.email).fill(replacement)
+    await page.getByRole('button', { name: en.submit }).click()
+
+    await expect(page.getByRole('heading', { name: en.added })).toBeFocused()
+    await expect(page.getByText(en.invitationSent, { exact: true })).toBeVisible()
+    expect(await findSubcontractors(replacement)).toMatchObject([{ active: true, invitation_status: 'SENT' }])
+  } finally {
+    await deleteSubcontractor(duplicate)
+    await deleteSubcontractor(replacement)
+  }
+})
+
+test('two simultaneous requests with the same normalized email create one Subcontractor', async ({ request }) => {
+  const email = `camille.${randomUUID()}@example.com`
+
+  try {
+    const responses = await Promise.all([
+      postSubcontractor(request, ` ${email.toUpperCase()} `),
+      postSubcontractor(request, email),
+    ])
+    expect(responses.map((response) => response.status()).sort()).toEqual([201, 409])
+    const conflict = responses.find((response) => response.status() === 409)
+    expect(await conflict?.json()).toMatchObject({
+      errors: [{ field: 'email', code: 'subcontractor.email.duplicate', message: en.duplicateEmail }],
+    })
+    expect(await findSubcontractors(email)).toMatchObject([{ email, invitation_status: 'SENT' }])
+  } finally {
+    await deleteSubcontractor(email)
+  }
+})
+
+test('PostgreSQL and the API reject a variant of an inactive roster email', async ({ request }) => {
+  const email = `camille.${randomUUID()}@example.com`
+  const emailVariant = `\u00a0\t${email.toUpperCase()} \ufeff`
+
+  try {
+    await insertInactiveSubcontractor(email)
+    await expect(insertInactiveSubcontractor(emailVariant)).rejects.toMatchObject({ code: '23514' })
+    await expect(insertInactiveSubcontractor(email)).rejects.toMatchObject({ code: '23505' })
+
+    const response = await postSubcontractor(request, emailVariant)
+    expect(response.status()).toBe(409)
+    expect(await findSubcontractors(email)).toMatchObject([{ email, active: false }])
+  } finally {
+    await deleteSubcontractor(emailVariant)
+    await deleteSubcontractor(email)
+  }
+})
+
+for (const domain of ['clerk-account.example.com', 'pending-invitation.example.com']) {
+  test(`the API refuses an email already in Clerk (${domain})`, async ({ request }) => {
+    const email = `camille.${randomUUID()}@${domain}`
+
+    try {
+      const response = await postSubcontractor(request, email)
+      expect(response.status()).toBe(409)
+      expect(await response.json()).toMatchObject({
+        errors: [{ field: 'email', code: 'subcontractor.email.duplicate', message: en.duplicateEmail }],
+      })
+      expect(await findSubcontractors(email)).toEqual([])
+    } finally {
+      await deleteSubcontractor(email)
+    }
+  })
+}
+
+test('an email used for a guest quote request can still receive an invitation', async ({ request }) => {
+  const { windowCount, ...quote } = buildQuoteRequest()
+
+  try {
+    const response = await request.post(process.env.REFLECTOFLOW_TEST_API_URL + '/api/quote-requests', {
+      data: { ...quote, phone: quote.phone.replaceAll('-', ''), requestedWindowCount: Number(windowCount) },
+    })
+    expect(response.status(), await response.text()).toBe(201)
+    expect(await findQuoteRequests(quote.email)).toMatchObject([{ status: 'SUBMITTED' }])
+
+    const created = await postSubcontractor(request, quote.email)
+    expect(created.status()).toBe(201)
+    expect(await findSubcontractors(quote.email)).toMatchObject([{ active: true, invitation_status: 'SENT' }])
+  } finally {
+    await deleteSubcontractor(quote.email)
+    await deleteQuoteRequests([quote.email])
   }
 })
 

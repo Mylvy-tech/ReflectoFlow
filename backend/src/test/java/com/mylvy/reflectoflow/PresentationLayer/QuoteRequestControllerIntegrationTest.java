@@ -14,7 +14,7 @@ import reactor.test.StepVerifier;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class QuoteRequestControllerTest {
+class QuoteRequestControllerIntegrationTest {
 
     @Autowired
     private ApplicationContext context;

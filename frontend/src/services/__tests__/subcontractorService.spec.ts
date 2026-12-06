@@ -42,4 +42,18 @@ describe('createSubcontractor', () => {
       kind: 'permission',
     })
   })
+
+  it('reports a duplicate email conflict as a field error', async () => {
+    const errors = [{
+      field: 'email',
+      code: 'subcontractor.email.duplicate',
+      message: 'This email is already in use or invited.',
+    }]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ errors }, { status: 409 })))
+
+    await expect(createSubcontractor(contact, 'owner-token', 'en')).rejects.toMatchObject({
+      kind: 'validation',
+      fieldErrors: errors,
+    })
+  })
 })

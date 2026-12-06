@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.support;
 
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import java.util.List;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -43,11 +44,22 @@ public class SubcontractorTestConfiguration {
     @Primary
     ClerkInvitationClient testInvitations() {
         var invitations = mock(ClerkInvitationClient.class);
+        when(invitations.hasEmailInUse(anyString())).thenAnswer(call -> {
+            String email = call.getArgument(0);
+            if (email.endsWith("@lookup-unavailable.example.com")) {
+                return Mono.error(new IllegalStateException("Clerk is unavailable"));
+            }
+            return Mono.just(email.endsWith("@clerk-account.example.com")
+                    || email.endsWith("@pending-invitation.example.com"));
+        });
         when(invitations.send(anyString(), anyInt())).thenAnswer(call -> {
             String email = call.getArgument(0);
             int subcontractorId = call.getArgument(1);
             if (email.endsWith("@delivery-fails.example.com")) {
                 return Mono.error(new IllegalStateException("Clerk is unavailable"));
+            }
+            if (email.endsWith("@invited-during-save.example.com")) {
+                return Mono.error(new ClerkEmailInUseException());
             }
             return Mono.just("inv_" + subcontractorId);
         });

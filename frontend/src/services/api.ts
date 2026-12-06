@@ -39,6 +39,10 @@ export async function postJson<ResponseBody>(
 
   if (response.ok) return (await response.json()) as ResponseBody
   if (response.status === 400) throw await validationError(response)
+  if (response.status === 409) {
+    const conflict = await validationError(response)
+    if (conflict.fieldErrors.length) throw conflict
+  }
   if (token && (response.status === 401 || response.status === 403)) throw new ApiError('permission')
   throw new ApiError('server')
 }

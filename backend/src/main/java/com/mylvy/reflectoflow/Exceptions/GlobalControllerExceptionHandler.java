@@ -1,9 +1,11 @@
 package com.mylvy.reflectoflow.Exceptions;
 
+import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -49,6 +51,22 @@ public class GlobalControllerExceptionHandler {
     @ExceptionHandler(InvalidInputException.class)
     public HttpErrorInfo handleInvalidInputException(ServerHttpRequest request, Exception ex) {
         return createHttpErrorInfo(UNPROCESSABLE_ENTITY, request, ex);
+    }
+
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(DuplicateSubcontractorEmailException.class)
+    public ValidationErrorInfo handleDuplicateSubcontractorEmail(ServerWebExchange exchange) {
+        String code = "subcontractor.email.duplicate";
+        String message = translate(code, localeOf(exchange));
+        return new ValidationErrorInfo(CONFLICT, exchange.getRequest().getPath().value(), message,
+                List.of(new ValidationErrorInfo.FieldValidationError("email", message, code)));
+    }
+
+    @ResponseStatus(SERVICE_UNAVAILABLE)
+    @ExceptionHandler(SubcontractorEmailCheckUnavailableException.class)
+    public HttpErrorInfo handleSubcontractorEmailCheckUnavailable(ServerWebExchange exchange) {
+        return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
+                translate("subcontractor.email.checkUnavailable", localeOf(exchange)));
     }
 
     // Missing or invalid fields: 400 with the list of invalid fields and one message for each

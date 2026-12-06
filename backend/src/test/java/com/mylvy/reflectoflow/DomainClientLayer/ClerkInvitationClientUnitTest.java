@@ -3,9 +3,12 @@ package com.mylvy.reflectoflow.DomainClientLayer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -20,7 +23,99 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class ClerkInvitationClientTest {
+class ClerkInvitationClientUnitTest {
+    @Test
+    void findsAnExistingAccountUsingTheCompleteEmail() {
+        var paths = new ArrayList<String>();
+        var client = WebClient.builder()
+                .exchangeFunction(request -> {
+                    paths.add(request.url().getRawPath() + "?" + request.url().getRawQuery());
+                    return Mono.just(json(HttpStatus.OK, """
+                            [{"id":"user_42"}]
+                            """));
+                })
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.hasEmailInUse("camille+crew@example.com"))
+                .expectNext(true)
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+        assertThat(paths).hasSize(1);
+        assertThat(paths.getFirst()).startsWith("/v1/users?email_address=camille%2Bcrew")
+                .endsWith("&limit=1");
+    }
+
+    @Test
+    void findsAPendingInvitationUsingTheCompleteEmail() {
+        var invitationQueries = new ArrayList<String>();
+        var client = WebClient.builder()
+                .exchangeFunction(request -> {
+                    if (request.url().getPath().equals("/v1/users")) {
+                        return Mono.just(json(HttpStatus.OK, "[]"));
+                    }
+                    invitationQueries.add(request.url().getRawQuery());
+                    return Mono.just(json(HttpStatus.OK, """
+                            [{"email_address":"CAMILLE+CREW@EXAMPLE.COM","status":"pending"}]
+                            """));
+                })
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.hasEmailInUse("camille+crew@example.com"))
+                .expectNext(true)
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+        assertThat(invitationQueries).hasSize(1).allSatisfy(query -> assertThat(query)
+                .contains("status=pending", "email_address=camille%2Bcrew", "limit=1"));
+    }
+
+    @Test
+    void ignoresInvitationsForOtherEmailsAndRevokedInvitations() {
+        var client = WebClient.builder()
+                .exchangeFunction(request -> Mono.just(request.url().getPath().equals("/v1/users")
+                        ? json(HttpStatus.OK, "[]") : json(HttpStatus.OK, """
+                                [{"email_address":"othercamille@example.com","status":"pending"},
+                                 {"email_address":"camille@example.com","status":"revoked"}]
+                                """)))
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.hasEmailInUse("camille@example.com"))
+                .expectNext(false)
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void reportsAnInvalidLookupResponseInsteadOfTreatingTheAddressAsAvailable() {
+        var client = WebClient.builder()
+                .exchangeFunction(request -> Mono.just(json(HttpStatus.OK,
+                        request.url().getPath().equals("/v1/users") ? "[]" : "{}")))
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.hasEmailInUse("camille@example.com"))
+                .expectError(ClerkInvitationException.class)
+                .verify(Duration.ofSeconds(5));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"400,duplicate_record", "422,form_identifier_exists"})
+    void reportsAConfirmedEmailConflictWhenClerkRejectsTheInvitation(int status, String code) {
+        var client = WebClient.builder()
+                .exchangeFunction(request -> Mono.just(json(HttpStatus.valueOf(status),
+                        """
+                        {"errors":[{"code":"%s","message":"private Clerk details"}]}
+                        """.formatted(code))))
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.send("camille@example.com", 42))
+                .expectError(ClerkEmailInUseException.class)
+                .verify(Duration.ofSeconds(5));
+    }
+
     @Test
     void pausesInvitationsAfterRepeatedServiceFailuresAndResumesAfterTheCooldown() {
         var calls = new AtomicInteger();
@@ -126,15 +221,20 @@ class ClerkInvitationClientTest {
         assertThat(sent.get().authorization()).isEqualTo("Bearer test-key");
         assertThat(sent.get().body()).contains(
                 "\"email_address\":\"camille@example.com\"",
+                "\"ignore_existing\":false",
                 "\"public_metadata\":{\"subcontractorId\":42}");
     }
 
     private static ClientResponse sentInvitation() {
-        return ClientResponse.create(HttpStatus.OK)
+        return json(HttpStatus.OK, """
+                {"id":"inv_42","object":"invitation","status":"pending"}
+                """);
+    }
+
+    private static ClientResponse json(HttpStatus status, String body) {
+        return ClientResponse.create(status)
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .body("""
-                        {"id":"inv_42","object":"invitation","status":"pending"}
-                        """)
+                .body(body)
                 .build();
     }
 

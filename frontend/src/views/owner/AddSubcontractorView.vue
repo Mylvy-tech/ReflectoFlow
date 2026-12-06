@@ -183,6 +183,7 @@ async function addAnother() {
 
 .contact-fields input {
   min-height: 51px;
+  color: var(--color-text-muted);
 }
 
 .reserve-hint {

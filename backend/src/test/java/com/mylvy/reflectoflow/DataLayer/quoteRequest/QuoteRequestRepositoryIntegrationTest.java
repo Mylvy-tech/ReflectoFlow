@@ -14,7 +14,7 @@ import reactor.test.StepVerifier;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class QuoteRequestRepositoryTest {
+class QuoteRequestRepositoryIntegrationTest {
 
     @Autowired
     private QuoteRequestRepository repository;
@@ -58,10 +58,10 @@ class QuoteRequestRepositoryTest {
     void findByPublicId_returnsTheMatchingRequest_orNothing() {
         repository.save(TestData.entity("public-1")).block();
 
-        StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("public-1"))
+        StepVerifier.create(repository.findByQuoteRequestIdentifier_QuoteRequestId("public-1"))
                 .assertNext(found -> assertThat(found.getName()).isEqualTo("Marie Tremblay"))
                 .verifyComplete();
-        StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("does-not-exist"))
+        StepVerifier.create(repository.findByQuoteRequestIdentifier_QuoteRequestId("does-not-exist"))
                 .verifyComplete();
     }
 

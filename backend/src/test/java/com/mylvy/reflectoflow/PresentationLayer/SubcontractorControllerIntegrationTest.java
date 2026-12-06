@@ -1,7 +1,10 @@
 package com.mylvy.reflectoflow.PresentationLayer;
 
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.support.SubcontractorTestConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -14,6 +17,10 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.OWNER_TOKEN;
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.SUBCONTRACTOR_TOKEN;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -21,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
                 + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE")
 @ActiveProfiles("test")
 @Import(SubcontractorTestConfiguration.class)
-class SubcontractorControllerTest {
+class SubcontractorControllerIntegrationTest {
     private static final String VALID_BODY = """
             {"fullName":"Camille Martin","email":"camille@example.com","phone":"5145550100"}
             """;
@@ -31,6 +38,9 @@ class SubcontractorControllerTest {
 
     @Autowired
     private DatabaseClient database;
+
+    @Autowired
+    private ClerkInvitationClient invitations;
 
     @Test
     void signedOutUserCannotCreateSubcontractor() {
@@ -82,6 +92,53 @@ class SubcontractorControllerTest {
     }
 
     @Test
+    void ownerCannotInviteAnEmailOnAnInactiveRosterRecord() {
+        database.sql("""
+                        INSERT INTO subcontractors (full_name, email, phone, active, invitation_status)
+                        VALUES ('Camille Martin', 'inactive@example.com', '5145550100', FALSE, 'FAILED')
+                        """)
+                .then().block();
+
+        post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", "\u00a0 INACTIVE@EXAMPLE.COM \ufeff"))
+                .expectStatus().isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.errors.length()").isEqualTo(1)
+                .jsonPath("$.errors[0].field").isEqualTo("email")
+                .jsonPath("$.errors[0].code").isEqualTo("subcontractor.email.duplicate");
+
+        var count = database.sql("""
+                        SELECT COUNT(*) FROM subcontractors WHERE email = 'inactive@example.com'
+                        """)
+                .map((row, metadata) -> row.get(0, Long.class)).one().block();
+        assertThat(count).isEqualTo(1L);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"camille@clerk-account.example.com", "camille@pending-invitation.example.com"})
+    void ownerCannotUseAnEmailAlreadyInClerk(String email) {
+        expectDuplicateEmail(email);
+        assertNoSavedSubcontractor(email);
+        verify(invitations, never()).send(eq(email), anyInt());
+    }
+
+    @Test
+    void ownerCannotAddAnEmailWhenClerkCannotCheckItsAvailability() {
+        String email = "camille@lookup-unavailable.example.com";
+        post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
+                .expectStatus().isEqualTo(503);
+
+        assertNoSavedSubcontractor(email);
+        verify(invitations, never()).send(eq(email), anyInt());
+    }
+
+    @Test
+    void confirmedClerkConflictDuringInvitationLeavesNoNewRosterRecord() {
+        String email = "camille@invited-during-save.example.com";
+        expectDuplicateEmail(email);
+        assertNoSavedSubcontractor(email);
+    }
+
+    @Test
     void invitationFailureLeavesTheSubcontractorActive() {
         String email = "camille@delivery-fails.example.com";
         post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
@@ -100,6 +157,21 @@ class SubcontractorControllerTest {
                 .containsEntry("active", true)
                 .containsEntry("invitation_status", "FAILED")
                 .containsEntry("clerk_invitation_id", null);
+    }
+
+    private void expectDuplicateEmail(String email) {
+        post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
+                .expectStatus().isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.errors.length()").isEqualTo(1)
+                .jsonPath("$.errors[0].field").isEqualTo("email")
+                .jsonPath("$.errors[0].code").isEqualTo("subcontractor.email.duplicate");
+    }
+
+    private void assertNoSavedSubcontractor(String email) {
+        assertThat(database.sql("SELECT id FROM subcontractors WHERE email = :email")
+                .bind("email", email)
+                .fetch().first().block()).isNull();
     }
 
     private WebTestClient.ResponseSpec post(String token, String body) {

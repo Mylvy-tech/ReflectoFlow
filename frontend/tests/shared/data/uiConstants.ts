@@ -8,6 +8,7 @@ export const subcontractorFormLabels = {
     heading: 'Ajouter un sous-traitant',
     fullName: 'Nom complet',
     email: 'Courriel',
+    duplicateEmail: 'Cette adresse est déjà utilisée ou invitée.',
     phone: 'Téléphone',
     submit: 'Ajouter et inviter',
     switchLanguage: 'Passer à l’anglais',
@@ -17,6 +18,7 @@ export const subcontractorFormLabels = {
   en: {
     fullName: 'Full name',
     email: 'Email',
+    duplicateEmail: 'This email is already in use or invited.',
     phone: 'Phone number',
     submit: 'Add and invite',
     added: 'Subcontractor added',
