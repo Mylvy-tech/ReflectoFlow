@@ -1,9 +1,9 @@
 package com.mylvy.reflectoflow.PresentationLayer.Subcontractor;
 
+import com.mylvy.reflectoflow.util.EntityModelUtil;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.util.Locale;
 
 public record SubcontractorRequestDTO(
         @NotBlank(message = "subcontractor.fullName.required")
@@ -21,15 +21,9 @@ public record SubcontractorRequestDTO(
     private static final String EMAIL_PATTERN =
             "(?=[^@]{1,64}@)" + EMAIL_ATOM + "(?:\\." + EMAIL_ATOM
                     + ")*@(?:" + DOMAIN_LABEL + "\\.)+" + DOMAIN_LABEL;
-    private static final String OUTSIDE_WHITESPACE = "^[\\s\\p{Z}\\uFEFF]+|[\\s\\p{Z}\\uFEFF]+$";
-
     public SubcontractorRequestDTO {
-        fullName = trim(fullName);
-        email = trim(email).toLowerCase(Locale.ROOT);
-        phone = trim(phone).replaceAll("[ ().-]", "");
-    }
-
-    private static String trim(String value) {
-        return value == null ? "" : value.replaceAll(OUTSIDE_WHITESPACE, "");
+        fullName = EntityModelUtil.trimContactText(fullName);
+        email = EntityModelUtil.normalizeEmail(email);
+        phone = EntityModelUtil.trimContactText(phone).replaceAll("[ ().-]", "");
     }
 }

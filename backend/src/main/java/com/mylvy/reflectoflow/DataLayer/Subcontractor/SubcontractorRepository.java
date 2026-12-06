@@ -10,8 +10,10 @@ import reactor.core.publisher.Mono;
 public interface SubcontractorRepository extends ReactiveCrudRepository<Subcontractor, Integer> {
     Mono<Boolean> existsByEmail(String email);
 
+    Mono<Subcontractor> findByClerkUserId(String clerkUserId);
+
     Flux<Subcontractor> findByActiveTrueAndInvitationStatusInOrderByIdDesc(Collection<InvitationStatus> statuses);
 
     @Lock(LockMode.PESSIMISTIC_WRITE)
-    Mono<Subcontractor> findForInvitationUpdateById(int id);
+    Mono<Subcontractor> findForUpdateById(int id);
 }

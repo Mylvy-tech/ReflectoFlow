@@ -22,21 +22,25 @@ import static org.mockito.Mockito.when;
 public class SubcontractorTestConfiguration {
     public static final String OWNER_TOKEN = "rfs72-test-owner";
     public static final String SUBCONTRACTOR_TOKEN = "rfs72-test-subcontractor";
+    public static final String SUBCONTRACTOR_CLERK_USER_ID = "user_rfs72_test_subcontractor";
 
     @Bean
     WebFilter testAccounts() {
         return (exchange, chain) -> {
             String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
             String role;
+            String userId;
             if (("Bearer " + OWNER_TOKEN).equals(authorization)) {
                 role = "ROLE_OWNER";
+                userId = "user_rfs72_test_owner";
             } else if (("Bearer " + SUBCONTRACTOR_TOKEN).equals(authorization)) {
                 role = "ROLE_SUBCONTRACTOR";
+                userId = SUBCONTRACTOR_CLERK_USER_ID;
             } else {
                 return chain.filter(exchange);
             }
             var user = UsernamePasswordAuthenticationToken.authenticated(
-                    "test-account", null, List.of(new SimpleGrantedAuthority(role)));
+                    userId, null, List.of(new SimpleGrantedAuthority(role)));
             return chain.filter(exchange.mutate().principal(Mono.just(user)).build());
         };
     }
@@ -47,6 +51,7 @@ public class SubcontractorTestConfiguration {
         var invitations = mock(ClerkInvitationClient.class);
         var delivered = new ConcurrentHashMap<String, TestInvitation>();
         var failedFirstDelivery = ConcurrentHashMap.<Integer>newKeySet();
+        when(invitations.findSubcontractorIdentity(anyString())).thenReturn(Mono.empty());
         when(invitations.hasEmailInUse(anyString())).thenAnswer(call -> {
             String email = call.getArgument(0);
             if (email.endsWith("@lookup-unavailable.example.com")) {

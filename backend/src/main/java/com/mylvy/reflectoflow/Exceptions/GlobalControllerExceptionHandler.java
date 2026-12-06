@@ -5,6 +5,8 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -67,6 +69,20 @@ public class GlobalControllerExceptionHandler {
     public HttpErrorInfo handleSubcontractorEmailCheckUnavailable(ServerWebExchange exchange) {
         return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
                 translate("subcontractor.email.checkUnavailable", localeOf(exchange)));
+    }
+
+    @ResponseStatus(FORBIDDEN)
+    @ExceptionHandler(SubcontractorAccountLinkDeniedException.class)
+    public HttpErrorInfo handleSubcontractorAccountLinkDenied(ServerWebExchange exchange) {
+        return new HttpErrorInfo(FORBIDDEN, exchange.getRequest().getPath().value(),
+                translate("subcontractor.account.linkDenied", localeOf(exchange)));
+    }
+
+    @ResponseStatus(SERVICE_UNAVAILABLE)
+    @ExceptionHandler(SubcontractorAccountCheckUnavailableException.class)
+    public HttpErrorInfo handleSubcontractorAccountCheckUnavailable(ServerWebExchange exchange) {
+        return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
+                translate("subcontractor.account.checkUnavailable", localeOf(exchange)));
     }
 
     // Missing or invalid fields: 400 with the list of invalid fields and one message for each

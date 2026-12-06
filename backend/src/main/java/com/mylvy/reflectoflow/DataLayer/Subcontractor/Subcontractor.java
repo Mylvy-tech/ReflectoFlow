@@ -21,4 +21,8 @@ public record Subcontractor(
     public Subcontractor withInvitation(InvitationStatus status, String invitationId) {
         return new Subcontractor(id, fullName, email, phone, active, clerkUserId, status, invitationId);
     }
+
+    public Subcontractor withClerkUserId(String userId) {
+        return new Subcontractor(id, fullName, email, phone, active, userId, invitationStatus, clerkInvitationId);
+    }
 }

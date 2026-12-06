@@ -13,5 +13,7 @@ public interface SubcontractorService {
 
     Mono<Subcontractor> retryInvitation(int id);
 
+    Mono<Subcontractor> linkAccount(String clerkUserId);
+
     Mono<String> send(String email, int subcontractorId);
 }

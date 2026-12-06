@@ -22,6 +22,9 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api/subcontractors")
 public class SubcontractorController {
+    private static final String OWNER_ROLE = "ROLE_OWNER";
+    private static final String SUBCONTRACTOR_ROLE = "ROLE_SUBCONTRACTOR";
+
     private final SubcontractorService service;
     private final SubcontractorRequestMapper requestMapper;
     private final SubcontractorResponseMapper responseMapper;
@@ -38,7 +41,7 @@ public class SubcontractorController {
     @ResponseStatus(HttpStatus.CREATED)
     public Mono<SubcontractorResponseDTO> createSubcontractor(
             ServerWebExchange exchange, @Valid @RequestBody Mono<SubcontractorRequestDTO> request) {
-        return requireOwner(exchange).then(request)
+        return requireRole(exchange, OWNER_ROLE).then(request)
                 .map(requestMapper::toEntity)
                 .flatMap(service::addSubcontractor)
                 .map(responseMapper::toResponse);
@@ -46,32 +49,39 @@ public class SubcontractorController {
 
     @GetMapping("/{id}")
     public Mono<SubcontractorResponseDTO> getSubcontractor(ServerWebExchange exchange, @PathVariable int id) {
-        return requireOwner(exchange)
+        return requireRole(exchange, OWNER_ROLE)
                 .flatMap(owner -> service.getSubcontractor(id))
                 .map(responseMapper::toResponse);
     }
 
     @GetMapping("/invitations/to-retry")
     public Flux<SubcontractorResponseDTO> listInvitationsToRetry(ServerWebExchange exchange) {
-        return requireOwner(exchange)
+        return requireRole(exchange, OWNER_ROLE)
                 .thenMany(service.listInvitationsToRetry())
                 .map(responseMapper::toResponse);
     }
 
     @PostMapping("/{id}/invitation/retry")
     public Mono<SubcontractorResponseDTO> retryInvitation(ServerWebExchange exchange, @PathVariable int id) {
-        return requireOwner(exchange)
+        return requireRole(exchange, OWNER_ROLE)
                 .flatMap(owner -> service.retryInvitation(id))
                 .map(responseMapper::toResponse);
     }
 
-    private Mono<Authentication> requireOwner(ServerWebExchange exchange) {
+    @PostMapping("/me/account-link")
+    public Mono<SubcontractorResponseDTO> linkAccount(ServerWebExchange exchange) {
+        return requireRole(exchange, SUBCONTRACTOR_ROLE)
+                .flatMap(account -> service.linkAccount(account.getName()))
+                .map(responseMapper::toResponse);
+    }
+
+    private Mono<Authentication> requireRole(ServerWebExchange exchange, String role) {
         return exchange.getPrincipal()
                 .ofType(Authentication.class)
                 .filter(user -> user.isAuthenticated() && !(user instanceof AnonymousAuthenticationToken))
                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.UNAUTHORIZED)))
                 .filter(user -> user.getAuthorities().stream()
-                        .anyMatch(authority -> "ROLE_OWNER".equals(authority.getAuthority())))
+                        .anyMatch(authority -> role.equals(authority.getAuthority())))
                 .switchIfEmpty(Mono.error(new ResponseStatusException(HttpStatus.FORBIDDEN)));
     }
 }

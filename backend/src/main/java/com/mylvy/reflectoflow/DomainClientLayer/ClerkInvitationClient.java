@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,7 @@ public class ClerkInvitationClient {
     private final String secretKey;
     private final CircuitBreaker sendCircuitBreaker;
     private final CircuitBreaker lookupCircuitBreaker;
+    private final CircuitBreaker accountLookupCircuitBreaker;
 
     @Autowired
     public ClerkInvitationClient(@Value("${CLERK_SECRET_KEY:}") String secretKey) {
@@ -53,6 +55,7 @@ public class ClerkInvitationClient {
         this.secretKey = secretKey;
         this.sendCircuitBreaker = circuitBreaker("clerkInvitations", clock);
         this.lookupCircuitBreaker = circuitBreaker("clerkEmailLookups", clock);
+        this.accountLookupCircuitBreaker = circuitBreaker("clerkAccountLookups", clock);
     }
 
     private static CircuitBreaker circuitBreaker(String name, Clock clock) {
@@ -98,6 +101,26 @@ public class ClerkInvitationClient {
         return protect(findInvitationPage(email, subcontractorId, 0), lookupCircuitBreaker, "email lookup");
     }
 
+    public Mono<ClerkSubcontractorIdentity> findSubcontractorIdentity(String clerkUserId) {
+        if (secretKey.isBlank()) {
+            return Mono.error(ClerkInvitationException.permanent("Clerk account lookup credentials are missing"));
+        }
+
+        var lookup = client.get()
+                .uri("/v1/users/{userId}", clerkUserId)
+                .header("Clerk-API-Version", "2021-02-05")
+                .headers(headers -> headers.setBearerAuth(secretKey))
+                .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful() && !status.isSameCodeAs(HttpStatus.NOT_FOUND),
+                        response -> Mono.just(rejected(response.statusCode(), "account lookup")))
+                .bodyToMono(ClerkAccountProfile.class)
+                .switchIfEmpty(Mono.error(ClerkInvitationException.temporary("Clerk returned no account profile")))
+                .filter(profile -> clerkUserId.equals(profile.id()))
+                .flatMap(profile -> Mono.justOrEmpty(profile.subcontractorIdentity()))
+                .onErrorResume(WebClientResponseException.NotFound.class, error -> Mono.empty());
+        return protect(lookup, accountLookupCircuitBreaker, "account lookup");
+    }
+
     private Mono<String> findInvitationPage(String email, int subcontractorId, int offset) {
         return listInvitations("/v1/invitations?email_address={email}&limit={limit}&offset={offset}",
                 email, INVITATION_PAGE_SIZE, offset)
@@ -141,7 +164,7 @@ public class ClerkInvitationClient {
                 .bodyValue(Map.of(
                         "email_address", email,
                         "ignore_existing", false,
-                        "public_metadata", Map.of("subcontractorId", subcontractorId)))
+                        "public_metadata", Map.of("subcontractorId", subcontractorId, "role", "SUBCONTRACTOR")))
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(), ClerkInvitationClient::invitationRejected)
                 .bodyToMono(ClerkInvitation.class)
@@ -193,6 +216,35 @@ public class ClerkInvitationClient {
     }
 
     private record ClerkUser(String id) {
+    }
+
+    private record ClerkAccountProfile(String id,
+                                       @JsonProperty("email_addresses") List<ClerkEmailAddress> emailAddresses,
+                                       @JsonProperty("public_metadata") Map<String, Object> metadata) {
+        Optional<ClerkSubcontractorIdentity> subcontractorIdentity() {
+            if (metadata == null || emailAddresses == null
+                    || !(metadata.get("subcontractorId") instanceof Integer subcontractorId) || subcontractorId <= 0) {
+                return Optional.empty();
+            }
+            var verifiedEmails = emailAddresses.stream()
+                    .filter(Objects::nonNull)
+                    .filter(ClerkEmailAddress::isVerified)
+                    .map(ClerkEmailAddress::emailAddress)
+                    .toList();
+            return verifiedEmails.isEmpty() ? Optional.empty()
+                    : Optional.of(new ClerkSubcontractorIdentity(subcontractorId, verifiedEmails));
+        }
+    }
+
+    private record ClerkEmailAddress(@JsonProperty("email_address") String emailAddress,
+                                     ClerkVerification verification) {
+        boolean isVerified() {
+            return emailAddress != null && !emailAddress.isBlank()
+                    && verification != null && "verified".equals(verification.status());
+        }
+    }
+
+    private record ClerkVerification(String status) {
     }
 
     private record ClerkInvitation(String id, @JsonProperty("email_address") String emailAddress, String status,

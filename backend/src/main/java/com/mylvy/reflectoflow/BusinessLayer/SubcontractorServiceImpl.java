@@ -5,9 +5,13 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
+import com.mylvy.reflectoflow.util.EntityModelUtil;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +26,7 @@ import reactor.core.publisher.Mono;
 @Service
 public class SubcontractorServiceImpl implements SubcontractorService {
     private static final Logger log = LoggerFactory.getLogger(SubcontractorServiceImpl.class);
+    private static final int MAX_CLERK_USER_ID_LENGTH = 64;
 
     private final SubcontractorRepository repository;
     private final ClerkInvitationClient invitations;
@@ -66,9 +71,43 @@ public class SubcontractorServiceImpl implements SubcontractorService {
 
     @Override
     public Mono<Subcontractor> retryInvitation(int id) {
-        var retry = requireActive(repository.findForInvitationUpdateById(id))
+        var retry = requireActive(repository.findForUpdateById(id))
                 .flatMap(this::recoverOrSendInvitation);
         return transactions.transactional(retry).cache();
+    }
+
+    @Override
+    public Mono<Subcontractor> linkAccount(String clerkUserId) {
+        if (clerkUserId == null || clerkUserId.isBlank() || clerkUserId.length() > MAX_CLERK_USER_ID_LENGTH) {
+            return Mono.error(new SubcontractorAccountLinkDeniedException());
+        }
+
+        return repository.findByClerkUserId(clerkUserId)
+                .switchIfEmpty(Mono.defer(() -> linkInvitedAccount(clerkUserId)))
+                .filter(Subcontractor::active)
+                .switchIfEmpty(Mono.error(new SubcontractorAccountLinkDeniedException()))
+                .onErrorMap(DuplicateKeyException.class, error -> new SubcontractorAccountLinkDeniedException());
+    }
+
+    private Mono<Subcontractor> linkInvitedAccount(String clerkUserId) {
+        return invitations.findSubcontractorIdentity(clerkUserId)
+                .onErrorMap(ClerkInvitationException.class, SubcontractorAccountCheckUnavailableException::new)
+                .flatMap(identity -> {
+                    var link = repository.findForUpdateById(identity.subcontractorId())
+                            .filter(Subcontractor::active)
+                            .filter(record -> identity.verifiedEmails().stream()
+                                    .map(EntityModelUtil::normalizeEmail)
+                                    .anyMatch(record.email()::equals))
+                            .flatMap(record -> linkIfAvailable(record, clerkUserId));
+                    return transactions.transactional(link);
+                });
+    }
+
+    private Mono<Subcontractor> linkIfAvailable(Subcontractor record, String clerkUserId) {
+        if (record.clerkUserId() == null) {
+            return repository.save(record.withClerkUserId(clerkUserId));
+        }
+        return clerkUserId.equals(record.clerkUserId()) ? Mono.just(record) : Mono.empty();
     }
 
     @Override
@@ -113,7 +152,7 @@ public class SubcontractorServiceImpl implements SubcontractorService {
     }
 
     private Mono<Subcontractor> saveInitialInvitationOutcome(Subcontractor outcome) {
-        var update = repository.findForInvitationUpdateById(outcome.id())
+        var update = repository.findForUpdateById(outcome.id())
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Subcontractor not found")))
                 .flatMap(current -> current.invitationStatus() == InvitationStatus.PENDING
                         ? repository.save(current.withInvitation(outcome.invitationStatus(), outcome.clerkInvitationId()))

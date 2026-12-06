@@ -5,7 +5,9 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,6 +51,33 @@ class SubcontractorServiceUnitTest {
     private SubcontractorServiceImpl service;
 
     @Test
+    void repeatSignInUsesTheExistingLinkWithoutLookingUpClerk() {
+        var linked = new Subcontractor(42, REQUEST.fullName(), REQUEST.email(), REQUEST.phone(),
+                true, "user_42", InvitationStatus.SENT, "inv_42");
+        when(repository.findByClerkUserId(linked.clerkUserId())).thenReturn(Mono.just(linked));
+
+        StepVerifier.create(service.linkAccount(linked.clerkUserId()))
+                .expectNext(linked)
+                .verifyComplete();
+
+        verify(invitations, never()).findSubcontractorIdentity(anyString());
+    }
+
+    @Test
+    void unavailableClerkProfileLookupLeavesTheAccountUnlinked() {
+        String clerkUserId = "user_42";
+        when(repository.findByClerkUserId(clerkUserId)).thenReturn(Mono.empty());
+        when(invitations.findSubcontractorIdentity(clerkUserId))
+                .thenReturn(Mono.error(ClerkInvitationException.temporary("Clerk is unavailable")));
+
+        StepVerifier.create(service.linkAccount(clerkUserId))
+                .expectError(SubcontractorAccountCheckUnavailableException.class)
+                .verify();
+
+        verify(repository, never()).save(any(Subcontractor.class));
+    }
+
+    @Test
     void aFailedRosterSaveDoesNotSendAnInvitation() {
         wrapTheOperationWithoutADatabaseTransaction();
         var failure = new DataAccessResourceFailureException("Roster is unavailable");
@@ -74,7 +103,7 @@ class SubcontractorServiceUnitTest {
         when(invitations.hasEmailInUse(REQUEST.email())).thenReturn(Mono.just(false));
         when(repository.save(REQUEST.asNewActiveRecord())).thenReturn(Mono.just(saved));
         when(invitations.send(REQUEST.email(), saved.id())).thenReturn(clerkResult.asMono());
-        when(repository.findForInvitationUpdateById(saved.id())).thenReturn(Mono.just(saved));
+        when(repository.findForUpdateById(saved.id())).thenReturn(Mono.just(saved));
         when(repository.save(sent)).thenReturn(statusWrite.mono());
         var request = service.addSubcontractor(REQUEST).subscribe();
         request.dispose();
@@ -96,7 +125,7 @@ class SubcontractorServiceUnitTest {
             Subcontractor record = call.getArgument(0);
             return Mono.just(record.id() == null ? savedRecord : record);
         });
-        when(repository.findForInvitationUpdateById(savedRecord.id())).thenReturn(Mono.just(savedRecord));
+        when(repository.findForUpdateById(savedRecord.id())).thenReturn(Mono.just(savedRecord));
         when(invitations.send(REQUEST.email(), 42)).thenReturn(invitationId != null
                 ? Mono.just(invitationId)
                 : Mono.error(new IllegalStateException("Clerk is unavailable")));
@@ -141,7 +170,7 @@ class SubcontractorServiceUnitTest {
         var failed = new Subcontractor(42, REQUEST.fullName(), REQUEST.email(), REQUEST.phone(),
                 true, null, InvitationStatus.FAILED, null);
         var sent = failed.withInvitation(InvitationStatus.SENT, "inv_42");
-        when(repository.findForInvitationUpdateById(failed.id())).thenReturn(Mono.just(failed));
+        when(repository.findForUpdateById(failed.id())).thenReturn(Mono.just(failed));
         when(invitations.findInvitationForSubcontractor(failed.email(), failed.id()))
                 .thenReturn(Mono.empty())
                 .thenReturn(Mono.just(sent.clerkInvitationId()));

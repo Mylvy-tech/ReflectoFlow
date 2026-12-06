@@ -11,4 +11,5 @@ export interface SavedSubcontractor extends SubcontractorContact {
   id: number
   status: 'ACTIVE'
   invitationStatus: 'PENDING' | 'SENT' | 'FAILED'
+  accountLinked: boolean
 }

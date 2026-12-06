@@ -24,6 +24,7 @@ describe('createSubcontractor', () => {
       id: 42,
       status: 'ACTIVE',
       invitationStatus: 'SENT',
+      accountLinked: false,
     }
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved, { status: 201 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -74,7 +75,9 @@ describe('createSubcontractor', () => {
 })
 
 describe('saved invitations', () => {
-  const failed: SavedSubcontractor = { ...contact, id: 42, status: 'ACTIVE', invitationStatus: 'FAILED' }
+  const failed: SavedSubcontractor = {
+    ...contact, id: 42, status: 'ACTIVE', invitationStatus: 'FAILED', accountLinked: false,
+  }
   const headers = { 'Accept-Language': 'fr', Authorization: 'Bearer owner-token' }
 
   it('reopens a record by ID without using a cached response', async () => {

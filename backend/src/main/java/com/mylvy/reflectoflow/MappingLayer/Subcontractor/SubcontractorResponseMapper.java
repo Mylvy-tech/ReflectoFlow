@@ -15,7 +15,8 @@ public interface SubcontractorResponseMapper {
             @Mapping(source = "email", target = "email"),
             @Mapping(source = "phone", target = "phone"),
             @Mapping(source = "active", target = "status", qualifiedByName = "subcontractorStatus"),
-            @Mapping(source = "invitationStatus", target = "invitationStatus")
+            @Mapping(source = "invitationStatus", target = "invitationStatus"),
+            @Mapping(target = "accountLinked", expression = "java(subcontractor.clerkUserId() != null)")
     })
     SubcontractorResponseDTO toResponse(Subcontractor subcontractor);
 }

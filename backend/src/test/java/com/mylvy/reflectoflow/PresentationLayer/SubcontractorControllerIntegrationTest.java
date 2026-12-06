@@ -1,8 +1,12 @@
 package com.mylvy.reflectoflow.PresentationLayer;
 
+import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
+import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkSubcontractorIdentity;
 import com.mylvy.reflectoflow.PresentationLayer.Subcontractor.SubcontractorResponseDTO;
 import com.mylvy.reflectoflow.support.SubcontractorTestConfiguration;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -10,27 +14,33 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.OWNER_TOKEN;
+import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.SUBCONTRACTOR_CLERK_USER_ID;
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.SUBCONTRACTOR_TOKEN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = "spring.r2dbc.url=r2dbc:h2:mem:///subcontractor_test;DB_CLOSE_DELAY=-1;"
-                + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE")
+        properties = "spring.r2dbc.url=${RFS72_TEST_R2DBC_URL:r2dbc:h2:mem:///subcontractor_test;DB_CLOSE_DELAY=-1;"
+                + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE}")
 @ActiveProfiles("test")
 @Import(SubcontractorTestConfiguration.class)
 class SubcontractorControllerIntegrationTest {
+    private static final String ACCOUNT_LINK_PATH = "/api/subcontractors/me/account-link";
     private static final String VALID_BODY = """
             {"fullName":"Camille Martin","email":"camille@example.com","phone":"5145550100"}
             """;
@@ -44,6 +54,9 @@ class SubcontractorControllerIntegrationTest {
     @Autowired
     private ClerkInvitationClient invitations;
 
+    @Autowired
+    private SubcontractorRepository subcontractors;
+
     @Test
     void signedOutUserCannotCreateSubcontractor() {
         post(null, VALID_BODY).expectStatus().isUnauthorized();
@@ -52,6 +65,91 @@ class SubcontractorControllerIntegrationTest {
     @Test
     void signedInSubcontractorCannotCreateAnotherSubcontractor() {
         post(SUBCONTRACTOR_TOKEN, VALID_BODY).expectStatus().isForbidden();
+    }
+
+    @Test
+    void signedOutUserCannotLinkAnAccount() {
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, null).expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void theOwnerCannotLinkASubcontractorAccount() {
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, OWNER_TOKEN).expectStatus().isForbidden();
+    }
+
+    @Test
+    void firstSignInLinksTheMatchingActiveSubcontractorAndRepeatSignInUsesTheLink() {
+        var saved = addAsOwner("first-sign-in@example.com");
+        assertThat(saved.accountLinked()).isFalse();
+
+        try {
+            stubClerkIdentity(saved.id(), " FIRST-SIGN-IN@example.com ");
+            expectLinkedOnSignIn(saved.id());
+            expectRosterLink(saved.id(), true);
+
+            when(invitations.findSubcontractorIdentity(SUBCONTRACTOR_CLERK_USER_ID)).thenReturn(Mono.empty());
+            expectLinkedOnSignIn(saved.id());
+        } finally {
+            subcontractors.deleteById(saved.id()).block();
+        }
+    }
+
+    @Test
+    void linkDeniesAnInvitationWhenTheVerifiedEmailDoesNotMatch() {
+        var saved = addAsOwner("email-mismatch@example.com");
+        stubClerkIdentity(saved.id(), "another-account@example.com");
+
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+        expectRosterLink(saved.id(), false);
+    }
+
+    @Test
+    void linkDeniesAnInvitationWhenTheSubcontractorIdDoesNotMatch() {
+        var invited = addAsOwner("id-mismatch-invited@example.com");
+        var other = addAsOwner("id-mismatch-other@example.com");
+        stubClerkIdentity(other.id(), invited.email());
+
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+        expectRosterLink(invited.id(), false);
+        expectRosterLink(other.id(), false);
+    }
+
+    @Test
+    void linkDeniesAnAccountWithoutVerifiedInvitationDetails() {
+        var saved = addAsOwner("missing-invitation-details@example.com");
+        when(invitations.findSubcontractorIdentity(SUBCONTRACTOR_CLERK_USER_ID)).thenReturn(Mono.empty());
+
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+        expectRosterLink(saved.id(), false);
+    }
+
+    @Test
+    void linkNeverReplacesAnotherClerkAccountOnTheRecord() {
+        var saved = addAsOwner("already-linked@example.com");
+        var record = subcontractors.findById(saved.id()).block();
+        assertThat(record).isNotNull();
+        subcontractors.save(record.withClerkUserId("user_other_linked_subcontractor")).block();
+        stubClerkIdentity(saved.id(), saved.email());
+
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+        assertThat(subcontractors.findById(saved.id()).block())
+                .extracting(Subcontractor::clerkUserId).isEqualTo("user_other_linked_subcontractor");
+    }
+
+    @Test
+    void databaseRejectsLinkingTheSameClerkUserIdToTwoRecords() {
+        var first = addAsOwner("first-link@example.com");
+        var second = addAsOwner("second-link@example.com");
+        String clerkUserId = "user_unique_link_test";
+        var linked = subcontractors.findById(first.id())
+                .flatMap(record -> subcontractors.save(record.withClerkUserId(clerkUserId))).block();
+        assertThat(linked).isNotNull();
+
+        StepVerifier.create(subcontractors.findById(second.id())
+                        .flatMap(record -> subcontractors.save(record.withClerkUserId(clerkUserId))))
+                .expectError(DuplicateKeyException.class)
+                .verify();
+        expectRosterLink(second.id(), false);
     }
 
     @Test
@@ -247,6 +345,29 @@ class SubcontractorControllerIntegrationTest {
                 .expectBody(SubcontractorResponseDTO.class).returnResult().getResponseBody();
         assertThat(saved).isNotNull();
         return saved;
+    }
+
+    private void stubClerkIdentity(int subcontractorId, String verifiedEmail) {
+        when(invitations.findSubcontractorIdentity(SUBCONTRACTOR_CLERK_USER_ID))
+                .thenReturn(Mono.just(new ClerkSubcontractorIdentity(subcontractorId, List.of(verifiedEmail))));
+    }
+
+    private void expectLinkedOnSignIn(int id) {
+        request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.id").isEqualTo(id)
+                .jsonPath("$.status").isEqualTo("ACTIVE")
+                .jsonPath("$.accountLinked").isEqualTo(true)
+                .jsonPath("$.clerkUserId").doesNotExist();
+    }
+
+    private void expectRosterLink(int id, boolean accountLinked) {
+        request(HttpMethod.GET, "/api/subcontractors/" + id, OWNER_TOKEN)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("ACTIVE")
+                .jsonPath("$.accountLinked").isEqualTo(accountLinked);
     }
 
     private void expectDuplicateEmail(String email) {
