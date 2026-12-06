@@ -20,8 +20,7 @@ services:
     build: ./backend
     image: ${REFLECTOFLOW_API_IMAGE:-reflectoflow-api:local}
     container_name: reflectoflow-api
-    # Only started with: docker compose --profile app up --build
-    # (without the profile, Spring Boot's auto start from IntelliJ would also try to start this container)
+    # Enable the app profile to start the API with Compose.
     profiles: ["app"]
     environment:
       # Inside Docker the database host is "db", not localhost

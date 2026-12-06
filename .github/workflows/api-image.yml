@@ -16,9 +16,10 @@ jobs:
 
   playwright:
     uses: ./.github/workflows/playwright.yml
+    with:
+      archive_image: true
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [frontend, backend, playwright]
     runs-on: ubuntu-latest
     permissions:
@@ -27,15 +28,17 @@ jobs:
       - name: Download the tested API image
         uses: actions/download-artifact@v8
         with:
-          name: reflectoflow-api-${{ github.sha }}
+          artifact-ids: ${{ needs.playwright.outputs.artifact_id }}
           path: ${{ runner.temp }}
 
       - name: Publish the tested image to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCHIVE_FILE: ${{ needs.playwright.outputs.archive_file }}
+          IMAGE_REF: ${{ needs.playwright.outputs.image_ref }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}-api:$GITHUB_SHA"
-          docker image load --input "$RUNNER_TEMP/reflectoflow-api.tar"
-          docker image tag "reflectoflow-api:$GITHUB_SHA" "$image"
+          docker image load --input "$RUNNER_TEMP/$ARCHIVE_FILE"
+          docker image tag "$IMAGE_REF" "$image"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker image push "$image"

@@ -49,7 +49,7 @@ For a private image, authenticate with `docker login ghcr.io` using a GitHub cla
 
 ## How we work
 
-- `main` is protected: every change goes through a pull request with 1 approval and passing checks.
+- Every change to `main` goes through a pull request with two approvals and passing checks.
 - One branch per Jira story: `feature/RFS-24-quote-request`, `fix/RFS-41-token-expiry`.
 - Commit messages start with the story key: `RFS-24 add quote request form`.
 
