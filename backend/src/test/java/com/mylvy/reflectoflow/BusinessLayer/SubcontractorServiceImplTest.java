@@ -1,9 +1,9 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
-import com.mylvy.reflectoflow.Clerk.ClerkInvitationClient;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +21,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class SubcontractorServiceImplTest {
+    private static final Subcontractor REQUEST = new Subcontractor(
+            null, "Camille Martin", "camille@example.com", "5145550100", false, null, null, null);
+
     @Mock
     private SubcontractorRepository repository;
 
@@ -33,7 +36,7 @@ class SubcontractorServiceImplTest {
         when(repository.save(any(Subcontractor.class))).thenReturn(Mono.error(failure));
         SubcontractorService service = new SubcontractorServiceImpl(repository, invitations);
 
-        StepVerifier.create(service.addSubcontractor("Camille Martin", "camille@example.com", "5145550100"))
+        StepVerifier.create(service.addSubcontractor(REQUEST))
                 .expectErrorMatches(error -> error == failure)
                 .verify();
 
@@ -43,7 +46,6 @@ class SubcontractorServiceImplTest {
     @ParameterizedTest
     @EnumSource(value = InvitationStatus.class, names = { "SENT", "FAILED" })
     void aSavedSubcontractorStaysActiveRegardlessOfInvitationResult(InvitationStatus status) {
-        String email = "camille@example.com";
         String invitationId = status == InvitationStatus.SENT ? "inv_42" : null;
         when(repository.save(any(Subcontractor.class))).thenAnswer(call -> {
             Subcontractor record = call.getArgument(0);
@@ -52,12 +54,12 @@ class SubcontractorServiceImplTest {
                             record.active(), null, record.invitationStatus(), null)
                     : record);
         });
-        when(invitations.send(email, 42)).thenReturn(invitationId != null
+        when(invitations.send(REQUEST.email(), 42)).thenReturn(invitationId != null
                 ? Mono.just(invitationId)
                 : Mono.error(new IllegalStateException("Clerk is unavailable")));
         var service = new SubcontractorServiceImpl(repository, invitations);
 
-        StepVerifier.create(service.addSubcontractor("Camille Martin", email, "5145550100"))
+        StepVerifier.create(service.addSubcontractor(REQUEST))
                 .assertNext(saved -> {
                     assertThat(saved.id()).isEqualTo(42);
                     assertThat(saved.active()).isTrue();

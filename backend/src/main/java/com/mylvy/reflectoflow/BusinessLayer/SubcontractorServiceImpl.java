@@ -1,9 +1,9 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
-import com.mylvy.reflectoflow.Clerk.ClerkInvitationClient;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,8 @@ public class SubcontractorServiceImpl implements SubcontractorService {
     }
 
     @Override
-    public Mono<Subcontractor> addSubcontractor(String fullName, String email, String phone) {
-        return repository.save(Subcontractor.active(fullName, email, phone))
+    public Mono<Subcontractor> addSubcontractor(Subcontractor details) {
+        return repository.save(details.asNewActiveRecord())
                 .flatMap(this::sendInvitation);
     }
 

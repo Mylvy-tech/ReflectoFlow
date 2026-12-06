@@ -1,7 +1,8 @@
 package com.mylvy.reflectoflow.PresentationLayer.Subcontractor;
 
 import com.mylvy.reflectoflow.BusinessLayer.SubcontractorService;
-import com.mylvy.reflectoflow.util.EntityModelUtil;
+import com.mylvy.reflectoflow.MappingLayer.Subcontractor.SubcontractorRequestMapper;
+import com.mylvy.reflectoflow.MappingLayer.Subcontractor.SubcontractorResponseMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -19,9 +20,15 @@ import reactor.core.publisher.Mono;
 @RequestMapping("/api/subcontractors")
 public class SubcontractorController {
     private final SubcontractorService service;
+    private final SubcontractorRequestMapper requestMapper;
+    private final SubcontractorResponseMapper responseMapper;
 
-    public SubcontractorController(SubcontractorService service) {
+    public SubcontractorController(SubcontractorService service,
+                                   SubcontractorRequestMapper requestMapper,
+                                   SubcontractorResponseMapper responseMapper) {
         this.service = service;
+        this.requestMapper = requestMapper;
+        this.responseMapper = responseMapper;
     }
 
     @PostMapping
@@ -29,8 +36,9 @@ public class SubcontractorController {
     public Mono<SubcontractorResponseDTO> createSubcontractor(
             ServerWebExchange exchange, @Valid @RequestBody Mono<SubcontractorRequestDTO> request) {
         return requireOwner(exchange).then(request)
-                .flatMap(body -> service.addSubcontractor(body.fullName(), body.email(), body.phone()))
-                .map(EntityModelUtil::toSubcontractorResponse);
+                .map(requestMapper::toEntity)
+                .flatMap(service::addSubcontractor)
+                .map(responseMapper::toResponse);
     }
 
     private Mono<Authentication> requireOwner(ServerWebExchange exchange) {

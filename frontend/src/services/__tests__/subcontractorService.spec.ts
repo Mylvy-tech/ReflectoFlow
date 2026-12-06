@@ -1,0 +1,45 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SavedSubcontractor, SubcontractorContact } from '@/types/subcontractor'
+import { createSubcontractor } from '../subcontractorService'
+
+const contact: SubcontractorContact = {
+  fullName: 'Camille Martin',
+  email: 'camille@example.com',
+  phone: '5145550100',
+}
+
+describe('createSubcontractor', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('sends the contact details with the Owner token and language', async () => {
+    const saved: SavedSubcontractor = {
+      ...contact,
+      id: 42,
+      status: 'ACTIVE',
+      invitationStatus: 'SENT',
+    }
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved, { status: 201 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(createSubcontractor(contact, 'owner-token', 'fr')).resolves.toEqual(saved)
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://localhost:8080/api/subcontractors', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'fr',
+        Authorization: 'Bearer owner-token',
+      },
+      body: JSON.stringify(contact),
+    })
+  })
+
+  it('reports a permission error when the API rejects the Owner token', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 403 })))
+
+    await expect(createSubcontractor(contact, 'owner-token', 'en')).rejects.toMatchObject({
+      kind: 'permission',
+    })
+  })
+})

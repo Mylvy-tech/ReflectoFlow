@@ -1,6 +1,6 @@
 package com.mylvy.reflectoflow.support;
 
-import com.mylvy.reflectoflow.Clerk.ClerkInvitationClient;
+import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import java.util.List;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;

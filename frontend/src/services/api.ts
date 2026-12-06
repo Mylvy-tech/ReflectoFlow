@@ -8,7 +8,7 @@ interface FieldError {
 
 export class ApiError extends Error {
   constructor(
-    readonly kind: string,
+    readonly kind: 'network' | 'validation' | 'permission' | 'server',
     readonly fieldErrors: FieldError[] = [],
   ) {
     super(kind)

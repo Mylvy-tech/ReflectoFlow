@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, nextTick, reactive, ref } from 'vue'
+import { inject, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
@@ -28,6 +28,8 @@ const fields = [
   { name: 'email', type: 'email', autocomplete: 'email' },
   { name: 'phone', type: 'tel', autocomplete: 'tel' },
 ] as const
+
+onMounted(() => heading.value?.focus({ preventScroll: true }))
 
 function fieldHint(field: SubcontractorField) {
   return field === 'fullName' || errors.value[field] ? undefined : t('owner.add.' + field + 'Hint')

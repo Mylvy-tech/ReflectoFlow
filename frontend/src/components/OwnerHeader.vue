@@ -47,11 +47,10 @@ function changeLanguage() {
     <button
       class="owner-language"
       type="button"
-      :lang="otherLanguage"
       :aria-label="t('owner.changeLanguage')"
       @click="changeLanguage"
     >
-      {{ otherLanguage.toUpperCase() }}
+      <span :lang="otherLanguage">{{ otherLanguage.toUpperCase() }}</span>
     </button>
   </header>
 </template>
@@ -129,7 +128,7 @@ function changeLanguage() {
 .owner-account span {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .owner-account {
@@ -151,7 +150,7 @@ function changeLanguage() {
   width: 80px;
   min-height: 44px;
   border-color: var(--color-border-hover);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-heading);
 }

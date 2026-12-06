@@ -39,6 +39,7 @@
   /* Shape */
   --radius-control: 8px;
   --radius-card: 16px;
+  --radius-pill: 999px;
 
   /* Typography */
   --font-family:

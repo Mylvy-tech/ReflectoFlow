@@ -17,12 +17,37 @@ function signInAsOwner(page: Page) {
 test('an Owner opens a blank Add Subcontractor form from the dashboard', async ({ page }) => {
   await signInAsOwner(page)
   await page.goto(ownerPaths.dashboard)
+  const reviewRequests = page.getByRole('button', { name: 'Examiner les demandes' })
+  await expect(reviewRequests).toBeDisabled()
+  await expect(reviewRequests).toHaveAccessibleDescription('Indisponible')
+  await expect(reviewRequests).toHaveCSS('background-color', 'rgb(47, 51, 55)')
+  await expect(reviewRequests).toHaveCSS('height', '43px')
   await page.getByRole('link', { name: fr.heading }).click({ timeout: 5_000 })
 
   await expect(page.getByRole('heading', { name: fr.heading })).toBeVisible()
   await expect(page.getByLabel(fr.fullName)).toBeEmpty()
   await expect(page.getByLabel(fr.email)).toBeEmpty()
   await expect(page.getByLabel(fr.phone)).toBeEmpty()
+})
+
+test('the Owner can open, navigate and validate the form with the keyboard', async ({ page }) => {
+  await signInAsOwner(page)
+  await page.goto(ownerPaths.dashboard)
+
+  await page.getByRole('link', { name: fr.heading }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: fr.heading })).toBeFocused()
+
+  for (const field of [fr.fullName, fr.email, fr.phone]) {
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel(field)).toBeFocused()
+  }
+
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: fr.submit })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Entrez le nom complet.')).toBeVisible()
+  await expect(page.getByLabel(fr.fullName)).toBeFocused()
 })
 
 test('the Owner can correct each field error in either language', async ({ page }) => {
@@ -37,9 +62,16 @@ test('the Owner can correct each field error in either language', async ({ page 
   await expect(page.getByLabel(fr.fullName)).toBeFocused()
   await expect(page.getByLabel(fr.phone)).toHaveAttribute('aria-invalid', 'true')
 
-  await page.getByRole('button', { name: fr.switchLanguage }).click()
+  const languageSwitch = page.getByRole('button', { name: fr.switchLanguage })
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(languageSwitch).not.toHaveAttribute('lang')
+  await expect(languageSwitch.getByText('EN', { exact: true })).toHaveAttribute('lang', 'en')
+  await languageSwitch.click()
   await expect(page.getByText('Enter a valid email address.')).toBeVisible()
   await expect(page.getByLabel(en.email)).toHaveValue('camille@')
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'Reflecto Prestige' })).toHaveCSS('font-weight', '600')
 })
 
 test('the Owner saves an active Subcontractor and sees the invitation confirmation', async ({ page }) => {
@@ -52,7 +84,14 @@ test('the Owner saves an active Subcontractor and sees the invitation confirmati
     await page.getByLabel(en.fullName).fill(testSubcontractor.fullName)
     await page.getByLabel(en.email).fill(email)
     await page.getByLabel(en.phone).fill(testSubcontractor.formattedPhone)
-    await page.getByRole('button', { name: en.submit }).click()
+    const [created] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' && response.url().endsWith('/api/subcontractors'),
+      ),
+      page.getByRole('button', { name: en.submit }).click(),
+    ])
+    expect(created.status()).toBe(201)
 
     const heading = page.getByRole('heading', { name: en.added })
     await expect(heading).toBeVisible()

@@ -9,11 +9,19 @@ const { t } = useI18n()
     <h1>{{ t('owner.workspace') }}</h1>
 
     <section class="owner-card incoming">
-      <div>
+      <div class="incoming-summary">
+        <p id="incoming-review-availability" class="incoming-availability">
+          {{ t('owner.requestsUnavailable') }}
+        </p>
         <h2>{{ t('owner.incoming') }}</h2>
-        <p>{{ t('owner.incomingHelp') }}</p>
+        <p class="incoming-help">{{ t('owner.incomingHelp') }}</p>
       </div>
-      <button class="owner-button review-requests" disabled type="button">
+      <button
+        class="owner-button review-requests"
+        type="button"
+        aria-describedby="incoming-review-availability"
+        disabled
+      >
         {{ t('owner.reviewRequests') }}
       </button>
     </section>
@@ -44,25 +52,53 @@ const { t } = useI18n()
 .owner-dashboard h2 {
   font-size: 20px;
   line-height: 1.25;
-  letter-spacing: normal;
+  letter-spacing: -0.1px;
 }
 
 .incoming {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-24);
+  gap: 20px;
   min-height: 200px;
   border-color: var(--color-border);
 }
 
-.incoming p {
-  margin-top: var(--space-8);
+.incoming-summary {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+.incoming-summary::before {
+  content: '';
+  width: 96px;
+  height: 1px;
+  background: var(--color-gold);
+}
+
+.incoming-availability {
+  width: min(184px, 100%);
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--color-background-mute);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.incoming-help {
   color: var(--color-text-muted);
 }
 
-.review-requests {
+.review-requests:disabled {
+  flex-shrink: 0;
   width: min(380px, 100%);
+  min-height: 43px;
+  padding-block: var(--space-8);
+  background: var(--color-brand);
+  color: var(--color-text-inverse);
 }
 
 .subcontractors,

@@ -62,7 +62,7 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
 .active-status {
   width: min(184px, 100%);
   padding: var(--space-4) var(--space-12);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-success-background);
   color: var(--color-success);
   font-size: 14px;

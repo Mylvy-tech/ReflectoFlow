@@ -56,7 +56,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
         </nav>
 
         <div class="footer-contact">
-          <h2>{{ t('Nous joindre', 'Contact us') }}</h2>
+          <h2>{{ t('Nous joindre', ownerWorkspace ? 'Contact' : 'Contact us') }}</h2>
 
           <a :href="site.phoneHref">{{ site.phone }}</a>
           <a :href="site.emailHref">{{ site.email }}</a>
@@ -150,16 +150,9 @@ a:hover {
   gap: var(--space-32);
 }
 
-.owner-footer h2,
-.owner-footer .footer-brand-name,
-.owner-footer nav,
-.owner-footer .footer-contact {
-  font-size: 16px;
-  font-weight: 400;
-}
-
-.owner-footer h2 {
-  font-weight: 600;
+.owner-footer .footer-brand p {
+  margin-top: var(--space-8);
+  line-height: 1.5;
 }
 
 @media (max-width: 700px) {

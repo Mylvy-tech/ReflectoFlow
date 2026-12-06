@@ -12,6 +12,7 @@
     "incoming": "Incoming requests",
     "mobileIncoming": "Requests",
     "incomingHelp": "Focus on requests to review and work to assign.",
+    "requestsUnavailable": "Unavailable",
     "reviewRequests": "Review incoming requests",
     "subcontractors": "Subcontractors",
     "otherTools": "Other tools",
