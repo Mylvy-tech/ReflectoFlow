@@ -79,6 +79,23 @@ class ClerkInvitationClientTest {
     }
 
     @Test
+    void reportsAnInvalidResponseWhenClerkReturnsHtml() {
+        var client = WebClient.builder()
+                .exchangeFunction(request -> Mono.just(ClientResponse.create(HttpStatus.OK)
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.TEXT_HTML_VALUE)
+                        .body("<html>Upstream error page</html>")
+                        .build()))
+                .build();
+        var sender = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(sender.send("camille@example.com", 42))
+                .expectErrorSatisfies(error -> assertThat(error)
+                        .isInstanceOf(ClerkInvitationException.class)
+                        .hasMessage("Clerk returned an invalid invitation response"))
+                .verify(Duration.ofSeconds(5));
+    }
+
+    @Test
     void sendsTheSavedSubcontractorIdInInvitationMetadata() {
         var sent = new AtomicReference<InvitationRequest>();
         WebClient client = WebClient.builder()

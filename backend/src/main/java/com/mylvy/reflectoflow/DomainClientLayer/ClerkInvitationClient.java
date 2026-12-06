@@ -17,6 +17,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
 @Component
@@ -55,7 +56,7 @@ public class ClerkInvitationClient {
 
     public Mono<String> send(String email, int subcontractorId) {
         if (secretKey.isBlank()) {
-            return Mono.error(new ClerkInvitationException("Clerk invitation credentials are missing", false));
+            return Mono.error(ClerkInvitationException.permanent("Clerk invitation credentials are missing"));
         }
 
         return client.post()
@@ -71,25 +72,29 @@ public class ClerkInvitationClient {
                 .bodyToMono(ClerkInvitation.class)
                 .filter(invitation -> invitation.id() != null && !invitation.id().isBlank())
                 .map(ClerkInvitation::id)
-                .switchIfEmpty(Mono.error(new ClerkInvitationException("Clerk returned no invitation ID", true)))
+                .switchIfEmpty(Mono.error(ClerkInvitationException.temporary("Clerk returned no invitation ID")))
                 .timeout(REQUEST_TIMEOUT)
                 .onErrorMap(TimeoutException.class,
-                        error -> new ClerkInvitationException("Clerk did not respond in time", error))
+                        error -> ClerkInvitationException.temporary("Clerk did not respond in time", error))
                 .onErrorMap(WebClientRequestException.class,
-                        error -> new ClerkInvitationException("Clerk could not be reached", error))
-                .onErrorMap(CodecException.class,
-                        error -> new ClerkInvitationException("Clerk returned an invalid invitation response", error))
+                        error -> ClerkInvitationException.temporary("Clerk could not be reached", error))
+                .onErrorMap(error -> error instanceof CodecException || error instanceof WebClientResponseException,
+                        error -> ClerkInvitationException.temporary(
+                                "Clerk returned an invalid invitation response", error))
                 .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
                 .onErrorMap(CallNotPermittedException.class,
-                        error -> new ClerkInvitationException("Clerk invitations are temporarily unavailable", error));
+                        error -> ClerkInvitationException.temporary(
+                                "Clerk invitations are temporarily unavailable", error));
     }
 
     private static ClerkInvitationException invitationRejected(HttpStatusCode status) {
         boolean temporaryFailure = status.is5xxServerError()
                 || status.isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)
                 || status.isSameCodeAs(HttpStatus.REQUEST_TIMEOUT);
-        return new ClerkInvitationException(
-                "Clerk rejected the invitation (HTTP %d)".formatted(status.value()), temporaryFailure);
+        String message = "Clerk rejected the invitation (HTTP %d)".formatted(status.value());
+        return temporaryFailure
+                ? ClerkInvitationException.temporary(message)
+                : ClerkInvitationException.permanent(message);
     }
 
     private record ClerkInvitation(String id) {
