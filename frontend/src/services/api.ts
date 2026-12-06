@@ -15,24 +15,34 @@ export class ApiError extends Error {
   }
 }
 
-export async function postJson<ResponseBody>(
+export function postJson<ResponseBody>(
   path: string,
   payload: unknown,
   language: string,
   token?: string,
 ): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getJson<ResponseBody>(path: string, language: string, token: string): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, { method: 'GET', cache: 'no-store' })
+}
+
+async function requestJson<ResponseBody>(
+  path: string,
+  language: string,
+  token: string | undefined,
+  request: RequestInit,
+): Promise<ResponseBody> {
   let response: Response
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    'Accept-Language': language,
-  }
+  const headers: Record<string, string> = { 'Accept-Language': language }
+  if (request.method === 'POST') headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
   try {
-    response = await fetch(API_URL + path, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-    })
+    response = await fetch(API_URL + path, { ...request, headers })
   } catch {
     throw new ApiError('network')
   }

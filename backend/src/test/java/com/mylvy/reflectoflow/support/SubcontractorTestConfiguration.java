@@ -3,6 +3,7 @@ package com.mylvy.reflectoflow.support;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
@@ -44,25 +45,47 @@ public class SubcontractorTestConfiguration {
     @Primary
     ClerkInvitationClient testInvitations() {
         var invitations = mock(ClerkInvitationClient.class);
+        var delivered = new ConcurrentHashMap<String, TestInvitation>();
+        var failedFirstDelivery = ConcurrentHashMap.<Integer>newKeySet();
         when(invitations.hasEmailInUse(anyString())).thenAnswer(call -> {
             String email = call.getArgument(0);
             if (email.endsWith("@lookup-unavailable.example.com")) {
                 return Mono.error(new IllegalStateException("Clerk is unavailable"));
             }
             return Mono.just(email.endsWith("@clerk-account.example.com")
-                    || email.endsWith("@pending-invitation.example.com"));
+                    || email.endsWith("@pending-invitation.example.com") || delivered.containsKey(email));
+        });
+        when(invitations.findInvitationForSubcontractor(anyString(), anyInt())).thenAnswer(call -> {
+            String email = call.getArgument(0);
+            int subcontractorId = call.getArgument(1);
+            return Mono.justOrEmpty(delivered.get(email))
+                    .filter(invitation -> invitation.subcontractorId() == subcontractorId)
+                    .map(TestInvitation::id);
         });
         when(invitations.send(anyString(), anyInt())).thenAnswer(call -> {
             String email = call.getArgument(0);
             int subcontractorId = call.getArgument(1);
-            if (email.endsWith("@delivery-fails.example.com")) {
-                return Mono.error(new IllegalStateException("Clerk is unavailable"));
-            }
-            if (email.endsWith("@invited-during-save.example.com")) {
-                return Mono.error(new ClerkEmailInUseException());
-            }
-            return Mono.just("inv_" + subcontractorId);
+            return Mono.defer(() -> {
+                if (email.endsWith("@delivery-fails.example.com")
+                        || (email.endsWith("@retry-succeeds.example.com") && failedFirstDelivery.add(subcontractorId))) {
+                    return Mono.error(new IllegalStateException("Clerk is unavailable"));
+                }
+                if (email.endsWith("@invited-during-save.example.com")) {
+                    return Mono.error(new ClerkEmailInUseException());
+                }
+
+                boolean responseLost = email.endsWith("@response-lost.example.com");
+                String id = (responseLost ? "inv_lost_" : "inv_") + subcontractorId;
+                var existing = delivered.putIfAbsent(email, new TestInvitation(subcontractorId, id));
+                if (existing != null) {
+                    return Mono.error(new ClerkEmailInUseException());
+                }
+                return responseLost ? Mono.error(new IllegalStateException("Clerk response lost")) : Mono.just(id);
+            });
         });
         return invitations;
+    }
+
+    private record TestInvitation(int subcontractorId, String id) {
     }
 }

@@ -1,7 +1,25 @@
 <script setup lang="ts">
+import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { accountSessionKey } from '@/auth/accountSession'
+import { ApiError } from '@/services/api'
+import { listInvitationsToRetry } from '@/services/subcontractorService'
+import type { SavedSubcontractor } from '@/types/subcontractor'
 
-const { t } = useI18n()
+const session = inject(accountSessionKey, null)
+const { t, locale } = useI18n()
+const invitationsToRetry = ref<SavedSubcontractor[]>([])
+const invitationListFailed = ref(false)
+
+onMounted(async () => {
+  try {
+    const token = await session?.getToken()
+    if (!token) throw new ApiError('permission')
+    invitationsToRetry.value = await listInvitationsToRetry(token, locale.value)
+  } catch {
+    invitationListFailed.value = true
+  }
+})
 </script>
 
 <template>
@@ -31,6 +49,20 @@ const { t } = useI18n()
       <RouterLink :to="{ name: 'owner-add-subcontractor' }" class="owner-button">
         {{ t('owner.add.title') }}
       </RouterLink>
+      <div v-for="record in invitationsToRetry" :key="record.id" class="owner-notice owner-notice--warning">
+        <p :id="'subcontractor-name-' + record.id">{{ record.fullName }}</p>
+        <p class="owner-badge owner-badge--warning">{{ t('owner.add.invitationFailed') }}</p>
+        <RouterLink
+          :to="{ name: 'owner-subcontractor-record', params: { id: record.id } }"
+          class="owner-button owner-button--secondary"
+          :aria-describedby="'subcontractor-name-' + record.id"
+        >
+          {{ t('owner.viewSubcontractor') }}
+        </RouterLink>
+      </div>
+      <p v-if="invitationListFailed" class="owner-request-error" role="alert">
+        {{ t('owner.invitationListError') }}
+      </p>
     </section>
 
     <section class="other-tools">

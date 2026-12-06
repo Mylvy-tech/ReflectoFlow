@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @RestController
@@ -38,6 +41,27 @@ public class SubcontractorController {
         return requireOwner(exchange).then(request)
                 .map(requestMapper::toEntity)
                 .flatMap(service::addSubcontractor)
+                .map(responseMapper::toResponse);
+    }
+
+    @GetMapping("/{id}")
+    public Mono<SubcontractorResponseDTO> getSubcontractor(ServerWebExchange exchange, @PathVariable int id) {
+        return requireOwner(exchange)
+                .flatMap(owner -> service.getSubcontractor(id))
+                .map(responseMapper::toResponse);
+    }
+
+    @GetMapping("/invitations/to-retry")
+    public Flux<SubcontractorResponseDTO> listInvitationsToRetry(ServerWebExchange exchange) {
+        return requireOwner(exchange)
+                .thenMany(service.listInvitationsToRetry())
+                .map(responseMapper::toResponse);
+    }
+
+    @PostMapping("/{id}/invitation/retry")
+    public Mono<SubcontractorResponseDTO> retryInvitation(ServerWebExchange exchange, @PathVariable int id) {
+        return requireOwner(exchange)
+                .flatMap(owner -> service.retryInvitation(id))
                 .map(responseMapper::toResponse);
     }
 

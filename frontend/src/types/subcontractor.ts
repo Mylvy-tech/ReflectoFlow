@@ -10,5 +10,5 @@ export type SubcontractorFieldErrors = Partial<Record<SubcontractorField, string
 export interface SavedSubcontractor extends SubcontractorContact {
   id: number
   status: 'ACTIVE'
-  invitationStatus: 'SENT' | 'FAILED'
+  invitationStatus: 'PENDING' | 'SENT' | 'FAILED'
 }

@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.PresentationLayer;
 
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
+import com.mylvy.reflectoflow.PresentationLayer.Subcontractor.SubcontractorResponseDTO;
 import com.mylvy.reflectoflow.support.SubcontractorTestConfiguration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.ActiveProfiles;
@@ -183,6 +185,70 @@ class SubcontractorControllerIntegrationTest {
         }
     }
 
+    @Test
+    void ownerCanReopenAFailedInvitationFromTheRetryList() {
+        String email = "reopen@delivery-fails.example.com";
+        var saved = addAsOwner(email);
+
+        request(HttpMethod.GET, "/api/subcontractors/invitations/to-retry", OWNER_TOKEN)
+                .expectStatus().isOk()
+                .expectBodyList(SubcontractorResponseDTO.class).contains(saved);
+
+        request(HttpMethod.GET, "/api/subcontractors/" + saved.id(), OWNER_TOKEN)
+                .expectStatus().isOk()
+                .expectBody(SubcontractorResponseDTO.class).isEqualTo(saved);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/subcontractors/invitations/to-retry", "/api/subcontractors/42"})
+    void onlyTheOwnerCanViewInvitationStatus(String path) {
+        request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
+        request(HttpMethod.GET, path, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+    }
+
+    @Test
+    void retryingAnInvitationAlreadySentReturnsTheSameRecord() {
+        String email = "already-sent@example.com";
+        var saved = addAsOwner(email);
+        String retryPath = "/api/subcontractors/" + saved.id() + "/invitation/retry";
+
+        request(HttpMethod.POST, retryPath, OWNER_TOKEN)
+                .expectStatus().isOk()
+                .expectBody(SubcontractorResponseDTO.class).isEqualTo(saved);
+        verify(invitations).send(email, saved.id());
+    }
+
+    @Test
+    void onlyTheOwnerCanRetryAnInvitation() {
+        String retryPath = "/api/subcontractors/42/invitation/retry";
+        request(HttpMethod.POST, retryPath, null).expectStatus().isUnauthorized();
+        request(HttpMethod.POST, retryPath, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
+    }
+
+    @Test
+    void retryRecoversTheInvitationThatClerkCreatedBeforeLosingItsResponse() {
+        String email = "recover@response-lost.example.com";
+        var saved = addAsOwner(email);
+        assertThat(saved.invitationStatus()).hasToString("FAILED");
+
+        request(HttpMethod.POST, "/api/subcontractors/" + saved.id() + "/invitation/retry", OWNER_TOKEN)
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.id").isEqualTo(saved.id())
+                .jsonPath("$.status").isEqualTo("ACTIVE")
+                .jsonPath("$.invitationStatus").isEqualTo("SENT");
+
+        verify(invitations).send(email, saved.id());
+    }
+
+    private SubcontractorResponseDTO addAsOwner(String email) {
+        var saved = post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
+                .expectStatus().isCreated()
+                .expectBody(SubcontractorResponseDTO.class).returnResult().getResponseBody();
+        assertThat(saved).isNotNull();
+        return saved;
+    }
+
     private void expectDuplicateEmail(String email) {
         post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", email))
                 .expectStatus().isEqualTo(409)
@@ -199,18 +265,23 @@ class SubcontractorControllerIntegrationTest {
     }
 
     private WebTestClient.ResponseSpec post(String token, String body) {
-        return WebTestClient.bindToServer()
-                .baseUrl("http://127.0.0.1:" + port)
-                .build()
-                .post()
-                .uri("/api/subcontractors")
+        return authorizedRequest(HttpMethod.POST, "/api/subcontractors", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(body)
+                .exchange();
+    }
+
+    private WebTestClient.ResponseSpec request(HttpMethod method, String path, String token) {
+        return authorizedRequest(method, path, token).exchange();
+    }
+
+    private WebTestClient.RequestBodySpec authorizedRequest(HttpMethod method, String path, String token) {
+        return WebTestClient.bindToServer().baseUrl("http://127.0.0.1:" + port).build()
+                .method(method).uri(path)
                 .headers(headers -> {
                     if (token != null) {
                         headers.setBearerAuth(token);
                     }
-                })
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
-                .exchange();
+                });
     }
 }

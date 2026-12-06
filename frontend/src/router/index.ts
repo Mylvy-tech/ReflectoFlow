@@ -34,6 +34,12 @@ const router = createRouter({
           name: 'owner-add-subcontractor',
           component: () => import('../views/owner/AddSubcontractorView.vue'),
         },
+        {
+          path: 'subcontractors/:id(\\d+)',
+          name: 'owner-subcontractor-record',
+          component: () => import('../views/owner/SubcontractorRecordView.vue'),
+          props: (route) => ({ id: Number(route.params.id) }),
+        },
       ],
     },
   ],

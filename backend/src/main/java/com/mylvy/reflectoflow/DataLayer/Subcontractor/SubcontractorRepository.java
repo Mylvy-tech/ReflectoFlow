@@ -1,12 +1,16 @@
 package com.mylvy.reflectoflow.DataLayer.Subcontractor;
 
+import java.util.Collection;
 import org.springframework.data.relational.core.sql.LockMode;
 import org.springframework.data.relational.repository.Lock;
 import org.springframework.data.repository.reactive.ReactiveCrudRepository;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface SubcontractorRepository extends ReactiveCrudRepository<Subcontractor, Integer> {
     Mono<Boolean> existsByEmail(String email);
+
+    Flux<Subcontractor> findByActiveTrueAndInvitationStatusInOrderByIdDesc(Collection<InvitationStatus> statuses);
 
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Mono<Subcontractor> findForInvitationUpdateById(int id);

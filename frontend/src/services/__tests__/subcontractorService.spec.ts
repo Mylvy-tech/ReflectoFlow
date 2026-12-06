@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SavedSubcontractor, SubcontractorContact } from '@/types/subcontractor'
-import { createSubcontractor } from '../subcontractorService'
+import {
+  createSubcontractor,
+  getSubcontractor,
+  listInvitationsToRetry,
+  retrySubcontractorInvitation,
+} from '../subcontractorService'
 
 const contact: SubcontractorContact = {
   fullName: 'Camille Martin',
@@ -8,11 +13,11 @@ const contact: SubcontractorContact = {
   phone: '5145550100',
 }
 
-describe('createSubcontractor', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
+describe('createSubcontractor', () => {
   it('sends the contact details with the Owner token and language', async () => {
     const saved: SavedSubcontractor = {
       ...contact,
@@ -64,6 +69,45 @@ describe('createSubcontractor', () => {
     await expect(createSubcontractor(contact, 'owner-token', 'en')).rejects.toMatchObject({
       kind: 'server',
       fieldErrors: [],
+    })
+  })
+})
+
+describe('saved invitations', () => {
+  const failed: SavedSubcontractor = { ...contact, id: 42, status: 'ACTIVE', invitationStatus: 'FAILED' }
+  const headers = { 'Accept-Language': 'fr', Authorization: 'Bearer owner-token' }
+
+  it('reopens a record by ID without using a cached response', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(failed))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getSubcontractor(42, 'owner-token', 'fr')).resolves.toEqual(failed)
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://localhost:8080/api/subcontractors/42', {
+      method: 'GET', headers, cache: 'no-store',
+    })
+  })
+
+  it('loads the saved invitations that need a retry', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([failed]))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(listInvitationsToRetry('owner-token', 'fr')).resolves.toEqual([failed])
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:8080/api/subcontractors/invitations/to-retry',
+      { method: 'GET', headers, cache: 'no-store' },
+    )
+  })
+
+  it('retries an invitation on the existing record', async () => {
+    const sent: SavedSubcontractor = { ...failed, invitationStatus: 'SENT' }
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(sent))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(retrySubcontractorInvitation(42, 'owner-token', 'fr')).resolves.toEqual(sent)
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://localhost:8080/api/subcontractors/42/invitation/retry', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{}',
     })
   })
 })

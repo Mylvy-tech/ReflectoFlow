@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { inject, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
-import SubcontractorResult from '@/components/SubcontractorResult.vue'
 import { ApiError } from '@/services/api'
 import { createSubcontractor } from '@/services/subcontractorService'
 import type {
-  SavedSubcontractor,
   SubcontractorContact,
   SubcontractorField,
   SubcontractorFieldErrors,
@@ -16,12 +15,12 @@ import { normalizeSubcontractor, validateSubcontractor } from '@/utils/validateS
 
 const session = inject(accountSessionKey, null)
 const { t, te, locale } = useI18n()
+const router = useRouter()
 const form = ref<HTMLFormElement | null>(null)
 const heading = ref<HTMLHeadingElement | null>(null)
 const contact = reactive<SubcontractorContact>({ fullName: '', email: '', phone: '' })
 const errors = ref<SubcontractorFieldErrors>({})
 const saving = ref(false)
-const saved = ref<SavedSubcontractor | null>(null)
 const requestError = ref<string | null>(null)
 const fields = [
   { name: 'fullName', type: 'text', autocomplete: 'name' },
@@ -66,19 +65,17 @@ async function submit() {
   try {
     const token = await session?.getToken()
     if (!token) throw new ApiError('permission')
-    saved.value = await createSubcontractor(details, token, locale.value)
+    const saved = await createSubcontractor(details, token, locale.value)
+    if (form.value) {
+      await router.replace({ name: 'owner-subcontractor-record', params: { id: saved.id } })
+    }
+    return
   } catch (error) {
     showRequestError(error)
   } finally {
     saving.value = false
   }
-
-  if (saved.value) {
-    await nextTick()
-    heading.value?.focus()
-  } else {
-    await focusFirstError()
-  }
+  await focusFirstError()
 }
 
 function showRequestError(error: unknown) {
@@ -98,24 +95,16 @@ function showRequestError(error: unknown) {
     requestError.value = 'owner.add.saveError'
   }
 }
-
-async function addAnother() {
-  saved.value = null
-  Object.assign(contact, { fullName: '', email: '', phone: '' })
-  await nextTick()
-  heading.value?.focus()
-}
 </script>
 
 <template>
   <main class="owner-main">
-    <div class="page-heading">
+    <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
-      <h1 ref="heading" tabindex="-1">{{ t(saved ? 'owner.add.added' : 'owner.add.title') }}</h1>
+      <h1 ref="heading" tabindex="-1">{{ t('owner.add.title') }}</h1>
     </div>
 
-    <SubcontractorResult v-if="saved" :record="saved" @add-another="addAnother" />
-    <form v-else ref="form" class="subcontractor-flow" novalidate @submit.prevent="submit">
+    <form ref="form" class="subcontractor-flow" novalidate @submit.prevent="submit">
       <p class="instructions">{{ t('owner.add.intro') }}</p>
       <div class="owner-card contact-fields">
         <FormField
@@ -141,7 +130,7 @@ async function addAnother() {
           />
         </FormField>
       </div>
-      <p v-if="requestError" class="request-error" role="alert">{{ t(requestError) }}</p>
+      <p v-if="requestError" class="owner-request-error" role="alert">{{ t(requestError) }}</p>
       <div class="form-actions">
         <button type="submit" class="owner-button" :disabled="saving" :aria-busy="saving">
           {{ t(saving ? 'owner.add.saving' : 'owner.add.submit') }}
@@ -155,19 +144,8 @@ async function addAnother() {
 </template>
 
 <style scoped>
-.page-heading {
-  display: grid;
-  gap: var(--space-8);
-}
-
-.page-heading p,
 .instructions {
   color: var(--color-text-muted);
-}
-
-.page-heading p {
-  font-size: 14px;
-  line-height: 1.5;
 }
 
 .subcontractor-flow {
@@ -198,16 +176,6 @@ async function addAnother() {
 .form-actions {
   display: flex;
   gap: var(--space-8);
-}
-
-.request-error {
-  color: var(--color-error);
-}
-
-.owner-button[aria-busy='true'] {
-  background: var(--color-brand);
-  box-shadow: none;
-  color: var(--color-text-inverse);
 }
 
 @media (min-width: 701px) {

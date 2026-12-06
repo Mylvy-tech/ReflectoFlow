@@ -4,11 +4,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -56,7 +58,8 @@ class ClerkInvitationClientUnitTest {
                     }
                     invitationQueries.add(request.url().getRawQuery());
                     return Mono.just(json(HttpStatus.OK, """
-                            [{"email_address":"CAMILLE+CREW@EXAMPLE.COM","status":"pending"}]
+                            [{"email_address":"CAMILLE+CREW@EXAMPLE.COM","status":"pending",
+                              "public_metadata":{"subcontractorId":"external-hire"}}]
                             """));
                 })
                 .build();
@@ -85,6 +88,63 @@ class ClerkInvitationClientUnitTest {
                 .expectNext(false)
                 .expectComplete()
                 .verify(Duration.ofSeconds(5));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"pending", "accepted"})
+    void findsAUsableInvitationTiedToTheSavedSubcontractor(String status) {
+        var client = WebClient.builder()
+                .exchangeFunction(request -> Mono.just(json(HttpStatus.OK, """
+                        [{"id":"inv_other","email_address":"camille@example.com","status":"pending",
+                          "public_metadata":{"subcontractorId":18}},
+                         {"id":"inv_external","email_address":"camille@example.com","status":"pending",
+                          "public_metadata":{"subcontractorId":"external-hire"}},
+                         {"id":"inv_text_id","email_address":"camille@example.com","status":"pending",
+                          "public_metadata":{"subcontractorId":"42"}},
+                         {"id":"inv_fractional_id","email_address":"camille@example.com","status":"pending",
+                          "public_metadata":{"subcontractorId":42.5}},
+                         {"id":"inv_revoked","email_address":"camille@example.com","status":"revoked",
+                          "public_metadata":{"subcontractorId":42}},
+                         {"id":"inv_other_address","email_address":"other@example.com","status":"pending",
+                          "public_metadata":{"subcontractorId":42}},
+                         {"id":"inv_saved","email_address":"CAMILLE@EXAMPLE.COM","status":"%s",
+                          "public_metadata":{"subcontractorId":42}}]
+                        """.formatted(status))))
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.findInvitationForSubcontractor("camille@example.com", 42))
+                .expectNext("inv_saved")
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    @Test
+    void findsTheSavedInvitationOnALaterPageOfTheSameEmail() {
+        var expired = """
+                {"id":"inv_expired","email_address":"camille@example.com","status":"expired"}
+                """;
+        var firstPage = "[" + String.join(",", Collections.nCopies(100, expired)) + "]";
+        var queries = new ArrayList<String>();
+        var client = WebClient.builder()
+                .exchangeFunction(request -> {
+                    var query = request.url().getQuery();
+                    queries.add(query);
+                    return Mono.just(json(HttpStatus.OK, query.contains("offset=100") ? """
+                            [{"id":"inv_saved","email_address":"camille@example.com","status":"pending",
+                              "public_metadata":{"subcontractorId":42}}]
+                            """ : firstPage));
+                })
+                .build();
+        var invitations = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(invitations.findInvitationForSubcontractor("camille@example.com", 42))
+                .expectNext("inv_saved")
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+        assertThat(queries).containsExactly(
+                "email_address=camille@example.com&limit=100&offset=0",
+                "email_address=camille@example.com&limit=100&offset=100");
     }
 
     @Test

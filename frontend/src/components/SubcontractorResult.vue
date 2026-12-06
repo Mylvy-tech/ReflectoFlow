@@ -3,8 +3,12 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SavedSubcontractor } from '@/types/subcontractor'
 
-const props = defineProps<{ record: SavedSubcontractor }>()
-defineEmits<{ addAnother: [] }>()
+const props = defineProps<{
+  record: SavedSubcontractor
+  retrying: boolean
+  retryFailed: boolean
+}>()
+defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 
 const sent = computed(() => props.record.invitationStatus === 'SENT')
@@ -14,7 +18,7 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
 <template>
   <div class="subcontractor-result">
     <section class="owner-card saved-contact" :aria-label="t('owner.add.savedContact')">
-      <p class="active-status">{{ t('owner.add.active') }}</p>
+      <p class="owner-badge">{{ t('owner.add.active') }}</p>
       <div class="contact-details">
         <h2>{{ record.fullName }}</h2>
         <p>{{ record.email }}</p>
@@ -22,16 +26,32 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
       </div>
     </section>
 
-    <section class="invitation-notice" :class="{ 'invitation-failed': !sent }" aria-labelledby="invitation-status">
-      <h2 id="invitation-status">
+    <section
+      class="owner-notice"
+      :class="{ 'owner-notice--warning': !sent }"
+      aria-labelledby="invitation-status"
+      aria-live="polite"
+    >
+      <h2 id="invitation-status" class="owner-badge" :class="{ 'owner-badge--warning': !sent }">
         {{ t(sent ? 'owner.add.invitationSent' : 'owner.add.invitationFailed') }}
       </h2>
       <p>{{ t(sent ? 'owner.add.invitationSentDetail' : 'owner.add.invitationFailedDetail') }}</p>
     </section>
 
     <div class="result-actions">
-      <button v-if="sent" type="button" class="owner-button" @click="$emit('addAnother')">
+      <p v-if="retryFailed" class="owner-request-error" role="alert">{{ t('owner.add.retryError') }}</p>
+      <RouterLink v-if="sent" :to="{ name: 'owner-add-subcontractor' }" class="owner-button">
         {{ t('owner.add.addAnother') }}
+      </RouterLink>
+      <button
+        v-else
+        type="button"
+        class="owner-button"
+        :aria-disabled="retrying"
+        :aria-busy="retrying"
+        @click="$emit('retry')"
+      >
+        {{ t(retrying ? 'owner.add.retrying' : 'owner.add.retry') }}
       </button>
       <RouterLink :to="{ name: 'owner-dashboard' }" class="owner-button owner-button--secondary">
         {{ t('owner.add.back') }}
@@ -50,23 +70,12 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
 
 .saved-contact,
 .contact-details,
-.invitation-notice,
 .result-actions {
   display: grid;
 }
 
 .saved-contact {
   gap: var(--space-12);
-}
-
-.active-status {
-  width: min(184px, 100%);
-  padding: var(--space-4) var(--space-12);
-  border-radius: var(--radius-pill);
-  background: var(--color-success-background);
-  color: var(--color-success);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .contact-details {
@@ -78,30 +87,6 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
   font-size: 20px;
   line-height: 1.25;
   letter-spacing: normal;
-}
-
-.invitation-notice {
-  gap: var(--space-8);
-  padding: var(--space-16);
-  border-radius: var(--radius-control);
-  background: var(--color-success-background);
-}
-
-.invitation-notice h2 {
-  padding: var(--space-4) var(--space-12);
-  color: var(--color-success);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: normal;
-}
-
-.invitation-failed {
-  background: var(--color-warning-background);
-}
-
-.invitation-failed h2 {
-  color: var(--color-warning);
 }
 
 .result-actions {

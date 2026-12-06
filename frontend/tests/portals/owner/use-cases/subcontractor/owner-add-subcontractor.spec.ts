@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { testSubcontractor } from '../../../../shared/data/accountDetails'
 import { testCredentials } from '../../../../shared/data/credentials'
 import { buildQuoteRequest } from '../../../../shared/data/quote-request.data'
-import { ownerPaths, subcontractorFormLabels } from '../../../../shared/data/uiConstants'
+import { subcontractorFormLabels, subcontractorSubmitShadow } from '../../../../shared/data/uiConstants'
 import {
   deleteQuoteRequests,
   deleteSubcontractor,
@@ -12,70 +11,60 @@ import {
   insertInactiveSubcontractor,
   preventSubcontractorDeletion,
 } from '../../../../shared/utils/database'
+import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
+import { test as guestTest } from '../../fixtures/base-pages'
+import { postSubcontractor } from '../../fixtures/subcontractor-api'
 
 const { fr, en } = subcontractorFormLabels
 
-function signInAsOwner(page: Page) {
-  return page.addInitScript(({ key, role }) => sessionStorage.setItem(key, role), {
-    key: testCredentials.roleKey,
-    role: testCredentials.ownerRole,
-  })
+function formContact(email: string) {
+  return { fullName: testSubcontractor.fullName, email, phone: testSubcontractor.formattedPhone }
 }
 
-function postSubcontractor(request: APIRequestContext, email: string) {
-  return request.post(process.env.REFLECTOFLOW_TEST_API_URL + '/api/subcontractors', {
-    headers: { Authorization: 'Bearer ' + testCredentials.ownerToken, 'Accept-Language': 'en' },
-    data: { fullName: testSubcontractor.fullName, email, phone: testSubcontractor.phone },
-  })
-}
-
-test('an Owner opens a blank Add Subcontractor form from the dashboard', async ({ page }) => {
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.dashboard)
-  const reviewRequests = page.getByRole('button', { name: 'Examiner les demandes' })
+test('an Owner opens a blank Add Subcontractor form from the dashboard', async ({ dashboardPage, addSubcontractorPage }) => {
+  await dashboardPage.goto()
+  const reviewRequests = dashboardPage.reviewRequests
   await expect(reviewRequests).toBeDisabled()
   await expect(reviewRequests).toHaveAccessibleDescription('Indisponible')
   await expect(reviewRequests).toHaveCSS('background-color', 'rgb(47, 51, 55)')
   await expect(reviewRequests).toHaveCSS('height', '43px')
-  await page.getByRole('link', { name: fr.heading }).click({ timeout: 5_000 })
+  await dashboardPage.addSubcontractorLink.click({ timeout: 5_000 })
 
-  await expect(page.getByRole('heading', { name: fr.heading })).toBeVisible()
-  await expect(page.getByLabel(fr.fullName)).toBeEmpty()
-  await expect(page.getByLabel(fr.email)).toBeEmpty()
-  await expect(page.getByLabel(fr.phone)).toBeEmpty()
+  await expect(addSubcontractorPage.heading()).toBeVisible()
+  await expect(addSubcontractorPage.field('fullName')).toBeEmpty()
+  await expect(addSubcontractorPage.field('email')).toBeEmpty()
+  await expect(addSubcontractorPage.field('phone')).toBeEmpty()
 })
 
-test('the Owner can open, navigate and validate the form with the keyboard', async ({ page }) => {
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.dashboard)
+test('the Owner can open, navigate and validate the form with the keyboard', async ({ page, dashboardPage, addSubcontractorPage }) => {
+  await dashboardPage.goto()
 
-  await page.getByRole('link', { name: fr.heading }).focus()
+  await dashboardPage.addSubcontractorLink.focus()
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('heading', { name: fr.heading })).toBeFocused()
+  await expect(addSubcontractorPage.heading()).toBeFocused()
 
-  for (const field of [fr.fullName, fr.email, fr.phone]) {
+  for (const field of ['fullName', 'email', 'phone'] as const) {
     await page.keyboard.press('Tab')
-    await expect(page.getByLabel(field)).toBeFocused()
+    await expect(addSubcontractorPage.field(field)).toBeFocused()
   }
 
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('button', { name: fr.submit })).toBeFocused()
+  await expect(addSubcontractorPage.submitButton()).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByText('Entrez le nom complet.')).toBeVisible()
-  await expect(page.getByLabel(fr.fullName)).toBeFocused()
+  await expect(addSubcontractorPage.field('fullName')).toBeFocused()
 })
 
-test('the Owner can correct each field error in either language', async ({ page }) => {
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.addSubcontractor)
-  await page.getByLabel(fr.email).fill('camille@')
-  await page.getByLabel(fr.phone).fill('514 55')
-  await page.getByRole('button', { name: fr.submit }).click()
+test('the Owner can correct each field error in either language', async ({ page, addSubcontractorPage }) => {
+  await addSubcontractorPage.goto()
+  await addSubcontractorPage.field('email').fill('camille@')
+  await addSubcontractorPage.field('phone').fill('514 55')
+  await addSubcontractorPage.submit()
 
   await expect(page.getByText('Entrez le nom complet.')).toBeVisible()
   await expect(page.getByText('Entrez une adresse courriel valide.')).toBeVisible()
-  await expect(page.getByLabel(fr.fullName)).toBeFocused()
-  await expect(page.getByLabel(fr.phone)).toHaveAttribute('aria-invalid', 'true')
+  await expect(addSubcontractorPage.field('fullName')).toBeFocused()
+  await expect(addSubcontractorPage.field('phone')).toHaveAttribute('aria-invalid', 'true')
 
   const languageSwitch = page.getByRole('button', { name: fr.switchLanguage })
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
@@ -83,44 +72,41 @@ test('the Owner can correct each field error in either language', async ({ page 
   await expect(languageSwitch.getByText('EN', { exact: true })).toHaveAttribute('lang', 'en')
   await languageSwitch.click()
   await expect(page.getByText('Enter a valid email address.')).toBeVisible()
-  await expect(page.getByLabel(en.email)).toHaveValue('camille@')
+  await expect(addSubcontractorPage.field('email', 'en')).toHaveValue('camille@')
   const footer = page.getByRole('contentinfo')
   await expect(footer.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible()
   await expect(footer.getByRole('link', { name: 'Reflecto Prestige' })).toHaveCSS('font-weight', '600')
 })
 
-test('the Owner saves an active Subcontractor and sees the invitation confirmation', async ({ page }) => {
+test('the Owner saves an active Subcontractor and sees the invitation confirmation', async ({
+  page, addSubcontractorPage, subcontractorRecordPage,
+}) => {
   const email = `camille.${randomUUID()}@example.com`
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.addSubcontractor)
+  await addSubcontractorPage.goto()
   await page.getByRole('button', { name: fr.switchLanguage }).click()
 
   try {
-    await page.getByLabel(en.fullName).fill(testSubcontractor.fullName)
-    await page.getByLabel(en.email).fill(email)
-    await page.getByLabel(en.phone).fill(testSubcontractor.formattedPhone)
-    const [created] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.request().method() === 'POST' && response.url().endsWith('/api/subcontractors'),
-      ),
-      page.getByRole('button', { name: en.submit }).click(),
-    ])
+    await addSubcontractorPage.fillIn(formContact(email), 'en')
+    const created = await addSubcontractorPage.submitAndWaitForResponse('en')
     expect(created.status()).toBe(201)
+    const { id } = await created.json() as { id: number }
+    await subcontractorRecordPage.waitForRecord(id)
 
-    const heading = page.getByRole('heading', { name: en.added })
+    const heading = subcontractorRecordPage.heading('en')
     await expect(heading).toBeVisible()
     await expect(heading).toBeFocused()
-    await expect(page.getByText(en.invitationSent, { exact: true })).toBeVisible()
+    await expect(subcontractorRecordPage.invitationStatus('invitationSent', 'en')).toBeVisible()
     await expect(page.getByText(email)).toBeVisible()
     const saved = await findSubcontractors(email)
     expect(saved).toEqual([
       {
+        id,
         email,
         full_name: testSubcontractor.fullName,
         phone: testSubcontractor.phone,
         active: true,
         clerk_user_id: null,
+        clerk_invitation_id: `inv_${id}`,
         invitation_status: 'SENT',
       },
     ])
@@ -129,26 +115,25 @@ test('the Owner saves an active Subcontractor and sees the invitation confirmati
   }
 })
 
-test('a signed-out visitor cannot open the Add Subcontractor form', async ({ page }) => {
-  await page.goto(ownerPaths.addSubcontractor)
+guestTest('a signed-out visitor cannot open the Add Subcontractor form', async ({ page, addSubcontractorPage }) => {
+  await addSubcontractorPage.goto()
   await expect(page).toHaveURL('/quote-request')
-  await expect(page.getByRole('heading', { name: fr.heading })).toBeHidden()
+  await expect(addSubcontractorPage.heading()).toBeHidden()
 })
 
-test('the Owner sees that the Subcontractor was added when email delivery fails', async ({ page }) => {
+test('the Owner sees that the Subcontractor was added when email delivery fails', async ({
+  addSubcontractorPage, subcontractorRecordPage,
+}) => {
   const email = `camille.${randomUUID()}@delivery-fails.example.com`
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.addSubcontractor)
+  await addSubcontractorPage.goto()
 
   try {
-    await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
-    await page.getByLabel(fr.email).fill(email)
-    await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
-    await page.getByRole('button', { name: fr.submit }).click()
+    await addSubcontractorPage.fillIn(formContact(email))
+    await addSubcontractorPage.submit()
 
-    await expect(page.getByRole('heading', { name: fr.added })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Invitation à réessayer' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: fr.invitationSent })).toBeHidden()
+    await expect(subcontractorRecordPage.heading()).toBeVisible()
+    await expect(subcontractorRecordPage.invitationStatus('invitationNeedsRetry')).toBeVisible()
+    await expect(subcontractorRecordPage.invitationStatus('invitationSent')).toBeHidden()
     const saved = await findSubcontractors(email)
     expect(saved).toMatchObject([{ active: true, invitation_status: 'FAILED' }])
   } finally {
@@ -156,47 +141,39 @@ test('the Owner sees that the Subcontractor was added when email delivery fails'
   }
 })
 
-test('the Owner keeps their entries and can correct a duplicate email', async ({ page }, testInfo) => {
+test('the Owner keeps their entries and can correct a duplicate email', async ({
+  page, addSubcontractorPage, subcontractorRecordPage,
+}, testInfo) => {
   const duplicate = `camille.${randomUUID()}@pending-invitation.example.com`
   const replacement = `camille.${randomUUID()}@example.com`
-  if (testInfo.project.name === 'chromium') await page.setViewportSize({ width: 1440, height: 1000 })
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.addSubcontractor)
+  await addSubcontractorPage.goto()
 
   try {
-    await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
-    await page.getByLabel(fr.email).fill(duplicate)
-    await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
-    const [conflict] = await Promise.all([
-      page.waitForResponse((response) =>
-        response.request().method() === 'POST' && response.url().endsWith('/api/subcontractors'),
-      ),
-      page.getByRole('button', { name: fr.submit }).click(),
-    ])
+    await addSubcontractorPage.fillIn(formContact(duplicate))
+    const conflict = await addSubcontractorPage.submitAndWaitForResponse()
     expect(conflict.status()).toBe(409)
 
-    await expect(page.getByLabel(fr.email)).toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByLabel(fr.email)).toHaveAccessibleDescription(fr.duplicateEmail)
-    await expect(page.getByLabel(fr.email)).toHaveCSS('border-top-color', 'rgb(158, 48, 52)')
-    await expect(page.getByLabel(fr.email)).toHaveCSS('color', 'rgb(81, 97, 109)')
-    if (testInfo.project.name === 'chromium') {
-      await expect(page.getByRole('button', { name: fr.submit })).toHaveCSS('box-shadow', 'none')
-    }
+    const emailField = addSubcontractorPage.field('email')
+    await expect(emailField).toHaveAttribute('aria-invalid', 'true')
+    await expect(emailField).toHaveAccessibleDescription(fr.duplicateEmail)
+    await expect(emailField).toHaveCSS('border-top-color', 'rgb(158, 48, 52)')
+    await expect(emailField).toHaveCSS('color', 'rgb(81, 97, 109)')
+    await expect(addSubcontractorPage.submitButton()).toHaveCSS('box-shadow', subcontractorSubmitShadow[testInfo.project.name])
     await expect(page.getByText(fr.duplicateEmail)).toBeVisible()
-    await expect(page.getByLabel(fr.email)).toBeFocused()
+    await expect(emailField).toBeFocused()
     expect(await findSubcontractors(duplicate)).toEqual([])
 
     await page.getByRole('button', { name: fr.switchLanguage }).click()
-    await expect(page.getByLabel(en.email)).toHaveAccessibleDescription(en.duplicateEmail)
+    await expect(addSubcontractorPage.field('email', 'en')).toHaveAccessibleDescription(en.duplicateEmail)
     await expect(page.getByText(en.duplicateEmail)).toBeVisible()
-    await expect(page.getByLabel(en.email)).toHaveValue(duplicate)
-    await expect(page.getByLabel(en.fullName)).toHaveValue(testSubcontractor.fullName)
-    await expect(page.getByLabel(en.phone)).toHaveValue(testSubcontractor.formattedPhone)
-    await page.getByLabel(en.email).fill(replacement)
-    await page.getByRole('button', { name: en.submit }).click()
+    await expect(addSubcontractorPage.field('email', 'en')).toHaveValue(duplicate)
+    await expect(addSubcontractorPage.field('fullName', 'en')).toHaveValue(testSubcontractor.fullName)
+    await expect(addSubcontractorPage.field('phone', 'en')).toHaveValue(testSubcontractor.formattedPhone)
+    await addSubcontractorPage.field('email', 'en').fill(replacement)
+    await addSubcontractorPage.submit('en')
 
-    await expect(page.getByRole('heading', { name: en.added })).toBeFocused()
-    await expect(page.getByText(en.invitationSent, { exact: true })).toBeVisible()
+    await expect(subcontractorRecordPage.heading('en')).toBeFocused()
+    await expect(subcontractorRecordPage.invitationStatus('invitationSent', 'en')).toBeVisible()
     expect(await findSubcontractors(replacement)).toMatchObject([{ active: true, invitation_status: 'SENT' }])
   } finally {
     await deleteSubcontractor(duplicate)
@@ -204,9 +181,8 @@ test('the Owner keeps their entries and can correct a duplicate email', async ({
   }
 })
 
-test('the form shows its fallback when a conflict has an unrecognized field error', async ({ page }) => {
-  await signInAsOwner(page)
-  await page.goto(ownerPaths.addSubcontractor)
+test('the form shows its fallback when a conflict has an unrecognized field error', async ({ page, addSubcontractorPage }) => {
+  await addSubcontractorPage.goto()
   await page.route('**/api/subcontractors', (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     return route.fulfill({
@@ -216,15 +192,13 @@ test('the form shows its fallback when a conflict has an unrecognized field erro
     })
   })
 
-  await page.getByLabel(fr.fullName).fill(testSubcontractor.fullName)
-  await page.getByLabel(fr.email).fill('unrecognized-error@example.com')
-  await page.getByLabel(fr.phone).fill(testSubcontractor.formattedPhone)
-  await page.getByRole('button', { name: fr.submit }).click()
+  await addSubcontractorPage.fillIn(formContact('unrecognized-error@example.com'))
+  await addSubcontractorPage.submit()
 
   await expect(page.getByRole('alert')).toHaveText(
     'L’ajout n’a pas pu être confirmé. Vérifiez les coordonnées avant de réessayer.',
   )
-  await expect(page.getByLabel(fr.email)).toHaveValue('unrecognized-error@example.com')
+  await expect(addSubcontractorPage.field('email')).toHaveValue('unrecognized-error@example.com')
 })
 
 test('two simultaneous requests with the same normalized email create one Subcontractor', async ({ request }) => {

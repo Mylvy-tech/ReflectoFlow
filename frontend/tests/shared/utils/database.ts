@@ -19,11 +19,13 @@ export interface SavedQuoteRequest {
 }
 
 export interface SavedSubcontractor {
+  id: number
   email: string
   full_name: string
   phone: string
   active: boolean
   clerk_user_id: string | null
+  clerk_invitation_id: string | null
   invitation_status: 'PENDING' | 'SENT' | 'FAILED'
 }
 
@@ -71,7 +73,7 @@ export async function deleteQuoteRequests(emails: string[]): Promise<void> {
 
 export function findSubcontractors(email: string): Promise<SavedSubcontractor[]> {
   return query<SavedSubcontractor>(
-    `SELECT email, full_name, phone, active, clerk_user_id, invitation_status
+    `SELECT id, email, full_name, phone, active, clerk_user_id, clerk_invitation_id, invitation_status
        FROM subcontractors
       WHERE email = $1`,
     [email],

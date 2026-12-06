@@ -10,6 +10,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.TimeoutException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ import reactor.core.publisher.Mono;
 @Component
 public class ClerkInvitationClient {
     private static final int FAILURE_LIMIT = 3;
+    private static final int INVITATION_PAGE_SIZE = 100;
     private static final Duration OUTAGE_COOLDOWN = Duration.ofSeconds(30);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
 
@@ -82,16 +84,43 @@ public class ClerkInvitationClient {
     }
 
     private Mono<Boolean> hasPendingInvitation(String email) {
+        return listInvitations("/v1/invitations?status=pending&email_address={email}&limit=1", email)
+                .map(invitations -> Arrays.stream(invitations).anyMatch(invitation -> invitation.isPendingFor(email)));
+    }
+
+    public Mono<String> findInvitationForSubcontractor(String email, int subcontractorId) {
+        if (secretKey.isBlank()) {
+            return Mono.error(ClerkInvitationException.permanent("Clerk email lookup credentials are missing"));
+        }
+
+        return protect(findInvitationPage(email, subcontractorId, 0), lookupCircuitBreaker, "email lookup");
+    }
+
+    private Mono<String> findInvitationPage(String email, int subcontractorId, int offset) {
+        return listInvitations("/v1/invitations?email_address={email}&limit={limit}&offset={offset}",
+                email, INVITATION_PAGE_SIZE, offset)
+                .flatMap(invitations -> {
+                    var matchingInvitation = Arrays.stream(invitations)
+                            .filter(invitation -> invitation.isRecoverableFor(email, subcontractorId))
+                            .findFirst();
+                    if (matchingInvitation.isPresent()) {
+                        return Mono.just(matchingInvitation.get().requireId());
+                    }
+                    return invitations.length < INVITATION_PAGE_SIZE
+                            ? Mono.empty() : findInvitationPage(email, subcontractorId, offset + INVITATION_PAGE_SIZE);
+                });
+    }
+
+    private Mono<ClerkInvitation[]> listInvitations(String path, Object... uriVariables) {
         return client.get()
-                .uri("/v1/invitations?status=pending&email_address={email}&limit=1", email)
+                .uri(path, uriVariables)
                 .header("Clerk-API-Version", "2021-02-05")
                 .headers(headers -> headers.setBearerAuth(secretKey))
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
                         response -> Mono.just(rejected(response.statusCode(), "email lookup")))
                 .bodyToMono(ClerkInvitation[].class)
-                .switchIfEmpty(Mono.error(invalidLookupResponse()))
-                .map(invitations -> Arrays.stream(invitations).anyMatch(invitation -> invitation.isPendingFor(email)));
+                .switchIfEmpty(Mono.error(invalidLookupResponse()));
     }
 
     private static ClerkInvitationException invalidLookupResponse() {
@@ -114,8 +143,7 @@ public class ClerkInvitationClient {
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(), ClerkInvitationClient::invitationRejected)
                 .bodyToMono(ClerkInvitation.class)
-                .filter(invitation -> invitation.id() != null && !invitation.id().isBlank())
-                .map(ClerkInvitation::id)
+                .map(ClerkInvitation::requireId)
                 .switchIfEmpty(Mono.error(ClerkInvitationException.temporary("Clerk returned no invitation ID")));
         return protect(request, sendCircuitBreaker, "invitation");
     }
@@ -165,12 +193,29 @@ public class ClerkInvitationClient {
     private record ClerkUser(String id) {
     }
 
-    private record ClerkInvitation(String id, @JsonProperty("email_address") String emailAddress, String status) {
+    private record ClerkInvitation(String id, @JsonProperty("email_address") String emailAddress, String status,
+                                   @JsonProperty("public_metadata") Map<String, Object> metadata) {
         boolean isPendingFor(String email) {
+            return matchesEmail(email) && "pending".equals(status);
+        }
+
+        boolean isRecoverableFor(String email, int subcontractorId) {
+            return matchesEmail(email) && ("pending".equals(status) || "accepted".equals(status))
+                    && metadata != null && Objects.equals(metadata.get("subcontractorId"), subcontractorId);
+        }
+
+        private boolean matchesEmail(String email) {
             if (emailAddress == null || status == null) {
                 throw invalidLookupResponse();
             }
-            return "pending".equals(status) && email.equalsIgnoreCase(emailAddress.strip());
+            return email.equalsIgnoreCase(emailAddress.strip());
+        }
+
+        String requireId() {
+            if (id == null || id.isBlank()) {
+                throw ClerkInvitationException.temporary("Clerk returned no invitation ID");
+            }
+            return id;
         }
     }
 
