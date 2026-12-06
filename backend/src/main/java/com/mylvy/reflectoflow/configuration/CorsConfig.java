@@ -21,7 +21,8 @@ public class CorsConfig implements WebFluxConfigurer {
 
         registry.addMapping("/api/**")
                 .allowedOrigins(origins)
-                .allowedMethods("POST", "OPTIONS")
+                // GET: the tracking page reads GET /api/tracking/{token} (US-27)
+                .allowedMethods("GET", "POST", "OPTIONS")
                 .allowedHeaders("*");
     }
 }

@@ -22,28 +22,35 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
     private final QuoteRequestRepository repository;
     private final QuoteReqRequestMapper requestMapper;
     private final QuoteReqResponseMapper responseMapper;
+    private final TrackingLinkService trackingLinkService;
 
     public QuoteRequestServiceImpl(QuoteRequestRepository repository,
                                    QuoteReqRequestMapper requestMapper,
-                                   QuoteReqResponseMapper responseMapper) {
+                                   QuoteReqResponseMapper responseMapper,
+                                   TrackingLinkService trackingLinkService) {
         this.repository = repository;
         this.requestMapper = requestMapper;
         this.responseMapper = responseMapper;
+        this.trackingLinkService = trackingLinkService;
     }
 
 
 
     @Override
-    public Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel) {
+    public Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel, String language) {
         return requestModel
                 .map(this::cleanUp)
                 .map(request -> {
                     QuoteRequest quoteRequest = requestMapper.toEntity(request, new QuoteRequestIdentifier());
                     quoteRequest.setStatus(QuoteRequestStatus.SUBMITTED);
                     quoteRequest.setRequestedAt(Instant.now());
+                    quoteRequest.setLanguage(language);
                     return quoteRequest;
                 })
                 .flatMap(repository::save)
+                // US-27: email a tracking link. This step never fails (see TrackingLinkService),
+                // so the saved request is always returned.
+                .flatMap(saved -> trackingLinkService.createAndSendLink(saved).thenReturn(saved))
                 .map(responseMapper::toRespondModel);
     }
 

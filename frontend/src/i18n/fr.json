@@ -106,10 +106,38 @@
     "title": "Merci, votre demande a été envoyée",
     "message": "Nous avons bien reçu votre demande de soumission et nous vous contacterons bientôt.",
     "reference": "Votre numéro de référence :",
-    "newRequest": "Envoyer une autre demande"
+    "newRequest": "Envoyer une autre demande",
+    "trackingEmail": "Nous vous avons envoyé un courriel avec un lien privé pour suivre votre demande. Vérifiez vos courriels indésirables si vous ne le voyez pas."
   },
   "errors": {
     "server": "Votre demande n'a pas pu être enregistrée. Veuillez réessayer.",
     "network": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez."
+  },
+  "tracking": {
+    "loading": "Chargement de votre demande...",
+    "title": "Votre demande de soumission",
+    "reference": "Numéro de référence",
+    "requestedOn": "Envoyée le",
+    "projectType": "Type de projet",
+    "status": "État",
+    "statuses": {
+      "SUBMITTED": "Reçue",
+      "UNDER_REVIEW": "En cours d'analyse",
+      "QUOTED": "Soumission prête",
+      "CANCELLED": "Annulée"
+    },
+    "expired": {
+      "title": "Ce lien a expiré",
+      "message": "Pour votre sécurité, les liens de suivi fonctionnent pendant une durée limitée."
+    },
+    "invalid": {
+      "title": "Ce lien n'est pas valide",
+      "message": "Nous n'avons trouvé aucune demande pour ce lien. Vérifiez que vous avez copié le lien complet du courriel."
+    },
+    "error": {
+      "title": "Votre demande n'a pas pu être chargée",
+      "message": "Veuillez réessayer dans quelques minutes."
+    },
+    "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   }
 }
