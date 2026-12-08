@@ -4,7 +4,7 @@ import { clerk, setupClerkTestingToken } from '@clerk/testing/playwright'
 type Role = 'OWNER' | 'CLIENT' | 'SUBCONTRACTOR'
 
 const API_BASE_URL =
-  process.env.VITE_API_BASE_URL || 'http://localhost:8080'
+  process.env.VITE_API_URL || 'http://localhost:8080'
 
 test.beforeEach(async ({ page }) => {
   await setupClerkTestingToken({ page })
