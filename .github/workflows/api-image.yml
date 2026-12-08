@@ -16,6 +16,7 @@ jobs:
 
   playwright:
     uses: ./.github/workflows/playwright.yml
+    secrets: inherit
     with:
       archive_image: true
 
