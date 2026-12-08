@@ -13,7 +13,14 @@ interface ErrorBody {
 
 export class ApiError extends Error {
   constructor(
-    readonly kind: 'network' | 'validation' | 'permission' | 'not-found' | 'server',
+    readonly kind:
+      | 'network'
+      | 'validation'
+      | 'permission'
+      | 'not-found'
+      | 'invalid'
+      | 'expired'
+      | 'server',
     readonly fieldErrors: FieldError[] = [],
     readonly code?: string,
   ) {
