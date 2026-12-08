@@ -21,8 +21,6 @@ import com.mylvy.reflectoflow.MappingLayer.Tracking.TrackingResponseMapper;
 import com.mylvy.reflectoflow.TestData;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,7 +36,6 @@ import reactor.test.StepVerifier;
 class TrackingLinkServiceImplTest {
 
     private static final int VALIDITY_DAYS = 90;
-    private static final Pattern LINK = Pattern.compile("http://localhost:5173/track/([A-Za-z0-9_-]{43})");
 
     @Mock
     private TrackingLinkRepository trackingLinkRepository;
@@ -90,39 +87,30 @@ class TrackingLinkServiceImplTest {
         return captor.getValue();
     }
 
-    private static String tokenIn(EmailMessage email) {
-        Matcher matcher = LINK.matcher(email.text());
-        assertThat(matcher.find()).as("the email contains the tracking link").isTrue();
-        return matcher.group(1);
-    }
+    // ---------- createLink ----------
 
-    // ---------- createAndSendLink ----------
-
-    // AC 1 and AC 5. Fails if: no email, wrong address, the token is stored instead of its hash,
-    // or the stored hash does not belong to the token in the email (the link would not work).
+    // AC 5. Fails if the token is stored instead of its hash, if the stored hash does not belong to
+    // the returned token (the emailed link would not work), or if the link is for another request.
     @Test
-    void createAndSendLink_emailsTheToken_andSavesOnlyItsHash() {
+    void createLink_savesOnlyTheHash_andReturnsTheToken() {
         saveWorks();
-        when(emailSender.send(any(EmailMessage.class))).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.createAndSendLink(TestData.entity("public-1"))).verifyComplete();
-
-        EmailMessage email = sentEmail();
-        String token = tokenIn(email);
-        TrackingLink link = savedLink();
-        assertThat(email.to()).isEqualTo("marie@example.com");
-        assertThat(link.getQuoteRequestId()).isEqualTo("public-1");
-        assertThat(link.getTokenHash()).isEqualTo(tokenService.hash(token)).isNotEqualTo(token);
+        StepVerifier.create(service.createLink(TestData.entity("public-1")))
+                .assertNext(token -> {
+                    TrackingLink link = savedLink();
+                    assertThat(link.getQuoteRequestId()).isEqualTo("public-1");
+                    assertThat(link.getTokenHash()).isEqualTo(tokenService.hash(token)).isNotEqualTo(token);
+                })
+                .verifyComplete();
     }
 
     // Fails if the link does not last the configured number of days
     @Test
-    void createAndSendLink_expiresAfterTheConfiguredDays() {
+    void createLink_expiresAfterTheConfiguredDays() {
         saveWorks();
-        when(emailSender.send(any(EmailMessage.class))).thenReturn(Mono.empty());
         Instant before = Instant.now();
 
-        StepVerifier.create(service.createAndSendLink(TestData.entity("public-1"))).verifyComplete();
+        StepVerifier.create(service.createLink(TestData.entity("public-1"))).expectNextCount(1).verifyComplete();
 
         Instant after = Instant.now();
         TrackingLink link = savedLink();
@@ -131,17 +119,44 @@ class TrackingLinkServiceImplTest {
         assertThat(link.getCreatedAt()).isBetween(before, after);
     }
 
+    // Review of PR #8. Fails if a database error is hidden: the caller must get it, so the
+    // transaction cancels the request too and no email is sent with a link that does not work.
+    @Test
+    void createLink_fails_whenTheLinkCannotBeSaved() {
+        when(trackingLinkRepository.save(any(TrackingLink.class))).thenReturn(Mono.error(new RuntimeException("db")));
+
+        StepVerifier.create(service.createLink(TestData.entity("public-1")))
+                .expectErrorMessage("db")
+                .verify();
+
+        verify(emailSender, never()).send(any());
+    }
+
+    // ---------- sendLink ----------
+
+    // AC 1. Fails if no email is sent, if it goes to the wrong address, or if its link does not
+    // carry the token (the Visitor could not open the request).
+    @Test
+    void sendLink_emailsTheLinkWithTheToken_toTheVisitor() {
+        when(emailSender.send(any(EmailMessage.class))).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.sendLink(TestData.entity("public-1"), "the-token")).verifyComplete();
+
+        EmailMessage email = sentEmail();
+        assertThat(email.to()).isEqualTo("marie@example.com");
+        assertThat(email.text()).contains("http://localhost:5173/track/the-token");
+    }
+
     // DoD: emails in the Client's language. Fails if the language is ignored. The French check of
     // "l'a" also fails if the apostrophes in messages_fr.properties are not doubled.
     @Test
-    void createAndSendLink_writesTheEmailInTheVisitorsLanguage() {
-        saveWorks();
+    void sendLink_writesTheEmailInTheVisitorsLanguage() {
         when(emailSender.send(any(EmailMessage.class))).thenReturn(Mono.empty());
         QuoteRequest english = TestData.entity("public-en");
         english.setLanguage("en");
 
-        StepVerifier.create(service.createAndSendLink(english)).verifyComplete();
-        StepVerifier.create(service.createAndSendLink(TestData.entity("public-fr"))).verifyComplete();
+        StepVerifier.create(service.sendLink(english, "token-en")).verifyComplete();
+        StepVerifier.create(service.sendLink(TestData.entity("public-fr"), "token-fr")).verifyComplete();
 
         ArgumentCaptor<EmailMessage> captor = ArgumentCaptor.forClass(EmailMessage.class);
         verify(emailSender, times(2)).send(captor.capture());
@@ -154,25 +169,12 @@ class TrackingLinkServiceImplTest {
     }
 
     // DoD: a failed email is logged and does not cancel the action. Fails if the error escapes
-    // (the Visitor would get an error although the request is saved).
+    // (the Visitor would get an error although the request and its link are saved).
     @Test
-    void createAndSendLink_completesWithoutError_whenTheEmailFails() {
-        saveWorks();
+    void sendLink_completesWithoutError_whenTheEmailFails() {
         when(emailSender.send(any(EmailMessage.class))).thenReturn(Mono.error(new RuntimeException("Resend is down")));
 
-        StepVerifier.create(service.createAndSendLink(TestData.entity("public-1"))).verifyComplete();
-
-        savedLink();   // the link was still saved
-    }
-
-    // Fails if an email is sent with a link that is not in the database (it would never work)
-    @Test
-    void createAndSendLink_sendsNoEmail_whenTheLinkCannotBeSaved() {
-        when(trackingLinkRepository.save(any(TrackingLink.class))).thenReturn(Mono.error(new RuntimeException("db")));
-
-        StepVerifier.create(service.createAndSendLink(TestData.entity("public-1"))).verifyComplete();
-
-        verify(emailSender, never()).send(any());
+        StepVerifier.create(service.sendLink(TestData.entity("public-1"), "the-token")).verifyComplete();
     }
 
     // ---------- getTrackedRequest ----------

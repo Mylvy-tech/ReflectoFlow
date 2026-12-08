@@ -52,22 +52,27 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
     }
 
     @Override
-    public Mono<Void> createAndSendLink(QuoteRequest quoteRequest) {
-        String requestId = quoteRequest.getQuoteRequestIdentifier().getQuoteRequestId();
+    public Mono<String> createLink(QuoteRequest quoteRequest) {
         String token = tokenService.newToken();
 
         Instant now = Instant.now();
         TrackingLink link = new TrackingLink(
                 null,
-                requestId,
+                quoteRequest.getQuoteRequestIdentifier().getQuoteRequestId(),
                 tokenService.hash(token),          // only the hash is saved
                 now.plus(Duration.ofDays(validityDays)),
                 now);
 
-        return trackingLinkRepository.save(link)
-                // defer: the email is written only after the link is saved, and any error
-                // while writing it also reaches onErrorResume below
-                .then(Mono.defer(() -> emailSender.send(trackingEmail(quoteRequest, token))))
+        // No onErrorResume here: if the save fails, the caller must know (review of PR #8)
+        return trackingLinkRepository.save(link).thenReturn(token);
+    }
+
+    @Override
+    public Mono<Void> sendLink(QuoteRequest quoteRequest, String token) {
+        String requestId = quoteRequest.getQuoteRequestIdentifier().getQuoteRequestId();
+
+        // defer: any error while writing the email also reaches onErrorResume below
+        return Mono.defer(() -> emailSender.send(trackingEmail(quoteRequest, token)))
                 // DoD: a failed email is logged and does not cancel the request.
                 // The log has the request id, not the email address or the token.
                 .onErrorResume(error -> {
