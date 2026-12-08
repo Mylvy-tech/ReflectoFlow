@@ -3,6 +3,7 @@ package com.mylvy.reflectoflow.PresentationLayer.QuoteRequest;
 import com.mylvy.reflectoflow.BusinessLayer.QuoteRequestService;
 import com.mylvy.reflectoflow.Validation.RequestValidator;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -18,6 +19,7 @@ public class QuoteRequestController {
     }
 
 
+    @PreAuthorize("hasRole('CLIENT') or isAnonymous()")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public Mono<QuoteRequResponseModel> createQuoteRequest(

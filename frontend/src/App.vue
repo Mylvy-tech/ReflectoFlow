@@ -1,12 +1,30 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { computed, watch, watchEffect } from 'vue'
+import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuth, UserButton } from '@clerk/vue'
+import { useAccount } from './composables/useAccount'
 
 const { t, locale } = useI18n()
+const { isLoaded, isSignedIn } = useAuth()
+const { account, loadAccount, clearAccount } = useAccount()
+const router = useRouter()
+const route = useRoute()
 
-const { isLoaded, isSignedIn, getToken } = useAuth()
+const canAccessRoute = computed(() => {
+  const allowedRoles = route.meta.allowedRoles as string[] | undefined
+
+  if (!allowedRoles) return true
+
+  if (!isLoaded.value) return false
+
+  if (!isSignedIn.value) {
+    return route.meta.allowAnonymous === true
+  }
+
+  return account.value !== null &&
+    allowedRoles.includes(account.value.role)
+})
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -16,31 +34,52 @@ function setLanguage(language: 'fr' | 'en') {
   locale.value = language
 }
 
-async function testAuthentication() {
-  const token = await getToken.value()
+watch(
+  [isLoaded, isSignedIn],
+  async ([loaded, signedIn]) => {
+    if (!loaded) return
 
-  if (!token) {
-    console.log('No JWT received')
-    return
-  }
-
-  try {
-    const response = await fetch(
-      `${import.meta.env.VITE_API_BASE_URL}/api/auth/me`,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+    if (signedIn) {
+      try {
+        await loadAccount()
+        console.log('Account:', account.value)
+        console.log('Role:', account.value?.role)
+      } catch (error) {
+        console.error('Failed to load account:', error)
       }
-    )
+    } else {
+      clearAccount()
+      console.log('Account cleared')
+    }
+  },
+  { immediate: true }
+)
 
-    console.log('HTTP status:', response.status)
-    console.log('Response:', await response.text())
-  } catch (error) {
-    console.error('API request failed:', error)
-  }
-}
+watch(
+  [isLoaded, isSignedIn, account, () => route.fullPath],
+  async () => {
+    if (!isLoaded.value) return
+
+    const allowedRoles = route.meta.allowedRoles as string[] | undefined
+
+    if (!allowedRoles) return
+
+    if (!isSignedIn.value) {
+      if (route.meta.allowAnonymous !== true) {
+        await router.replace('/sign-in')
+      }
+
+      return
+    }
+
+    if (!account.value) return
+
+    if (!allowedRoles.includes(account.value.role)) {
+      await router.replace('/forbidden')
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -48,7 +87,6 @@ async function testAuthentication() {
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>
-
     <nav
       class="language-switch"
       :aria-label="t('app.language')"
@@ -81,13 +119,9 @@ async function testAuthentication() {
       </RouterLink>
     </template>
 
-    <button v-if="isSignedIn" @click="testAuthentication">
-      Test Authentication
-    </button>
-
   </header>
 
-  <RouterView />
+  <RouterView v-if="canAccessRoute"/>
 </template>
 
 <style scoped>

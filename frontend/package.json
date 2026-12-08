@@ -24,6 +24,7 @@
     "vue-router": "^5.3.1"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.3.15",
     "@playwright/test": "^1.65.1",
     "@tsconfig/node24": "^24.0.5",
     "@types/jsdom": "^30.0.0",
@@ -34,6 +35,7 @@
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/test-utils": "^2.5.0",
     "@vue/tsconfig": "^0.9.1",
+    "dotenv": "^18.0.10",
     "eslint": "^10.10.0",
     "eslint-plugin-oxlint": "~1.82.0",
     "eslint-plugin-playwright": "^2.12.2",

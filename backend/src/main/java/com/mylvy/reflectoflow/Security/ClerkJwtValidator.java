@@ -7,6 +7,8 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+
 import static org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.failure;
 import static org.springframework.security.oauth2.core.OAuth2TokenValidatorResult.success;
 
@@ -14,7 +16,7 @@ import static org.springframework.security.oauth2.core.OAuth2TokenValidatorResul
 public class ClerkJwtValidator implements OAuth2TokenValidator<Jwt> {
 
     @Value("${clerk.authorized-origin}")
-    private String authorizedOrigin;
+    private String authorizedOrigins;
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt jwt){
@@ -22,7 +24,11 @@ public class ClerkJwtValidator implements OAuth2TokenValidator<Jwt> {
         // Frontend origin
         String origin = jwt.getClaimAsString("azp");
 
-        if(!authorizedOrigin.equals(origin)) {
+        boolean validOrigin = Arrays.stream(authorizedOrigins.split(","))
+                .map(String::trim)
+                .anyMatch(allowedOrigins -> allowedOrigins.equals(origin));
+
+        if (!validOrigin) {
             return failure(
                     new OAuth2Error(
                             "invalid_token",

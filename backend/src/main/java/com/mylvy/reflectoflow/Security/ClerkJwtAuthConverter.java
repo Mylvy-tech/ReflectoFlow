@@ -21,7 +21,7 @@ public class ClerkJwtAuthConverter implements Converter<Jwt, Mono<AbstractAuthen
 
         String role = jwt.getClaimAsString("role");
 
-        if(role != null || !role.isBlank()){
+        if(role != null && !role.isBlank()){
             authorities.add(
                     new SimpleGrantedAuthority("ROLE_" + role)
             );

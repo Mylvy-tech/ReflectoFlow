@@ -12,12 +12,21 @@ const router = createRouter({
       path: '/quote-request',
       name: 'quote-request',
       component: () => import('../views/QuoteRequestView.vue'),
+      meta: {
+        allowAnonymous: true,
+        allowedRoles: ['CLIENT'],
+      }
     },
     {
       path: '/sign-in',
       name: 'sign-in',
       component: () => import('../views/SignInView.vue'),
-    }
+    },
+    {
+      path: '/forbidden',
+      name: 'forbidden',
+      component: () => import('../views/ForbiddenView.vue'),
+    },
   ],
 
   scrollBehavior(_to, _from, savedPosition) {
