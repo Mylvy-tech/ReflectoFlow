@@ -1,9 +1,13 @@
 package com.mylvy.reflectoflow.Exceptions;
 
+import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -16,8 +20,10 @@ import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.context.MessageSource;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.ServerWebInputException;
+import org.springframework.web.bind.support.WebExchangeBindException;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -49,6 +55,37 @@ public class GlobalControllerExceptionHandler {
         return createHttpErrorInfo(UNPROCESSABLE_ENTITY, request, ex);
     }
 
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(DuplicateSubcontractorEmailException.class)
+    public ValidationErrorInfo handleDuplicateSubcontractorEmail(ServerWebExchange exchange) {
+        String code = "subcontractor.email.duplicate";
+        String message = translate(code, localeOf(exchange));
+        return new ValidationErrorInfo(CONFLICT, exchange.getRequest().getPath().value(), message,
+                List.of(new ValidationErrorInfo.FieldValidationError("email", message, code)));
+    }
+
+    @ResponseStatus(SERVICE_UNAVAILABLE)
+    @ExceptionHandler(SubcontractorEmailCheckUnavailableException.class)
+    public HttpErrorInfo handleSubcontractorEmailCheckUnavailable(ServerWebExchange exchange) {
+        String code = "subcontractor.email.checkUnavailable";
+        return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
+                translate(code, localeOf(exchange)), code);
+    }
+
+    @ResponseStatus(FORBIDDEN)
+    @ExceptionHandler(SubcontractorAccountLinkDeniedException.class)
+    public HttpErrorInfo handleSubcontractorAccountLinkDenied(ServerWebExchange exchange) {
+        return new HttpErrorInfo(FORBIDDEN, exchange.getRequest().getPath().value(),
+                translate("subcontractor.account.linkDenied", localeOf(exchange)));
+    }
+
+    @ResponseStatus(SERVICE_UNAVAILABLE)
+    @ExceptionHandler(SubcontractorAccountCheckUnavailableException.class)
+    public HttpErrorInfo handleSubcontractorAccountCheckUnavailable(ServerWebExchange exchange) {
+        return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
+                translate("subcontractor.account.checkUnavailable", localeOf(exchange)));
+    }
+
     // Missing or invalid fields: 400 with the list of invalid fields and one message for each
     @ResponseStatus(BAD_REQUEST)
     @ExceptionHandler(RequestValidationException.class)
@@ -64,6 +101,23 @@ public class GlobalControllerExceptionHandler {
                 exchange.getRequest().getPath().value(),
                 translate("quoteRequest.body.invalid", locale),
                 errors);
+    }
+
+    @ResponseStatus(BAD_REQUEST)
+    @ExceptionHandler(WebExchangeBindException.class)
+    public ValidationErrorInfo handleFieldValidation(ServerWebExchange exchange, WebExchangeBindException ex) {
+        Locale locale = localeOf(exchange);
+        var errors = new LinkedHashMap<String, ValidationErrorInfo.FieldValidationError>();
+        ex.getFieldErrors().forEach(error -> {
+            String code = error.getDefaultMessage();
+            errors.putIfAbsent(error.getField(), new ValidationErrorInfo.FieldValidationError(
+                    error.getField(), translate(code, locale), code));
+        });
+        return new ValidationErrorInfo(
+                BAD_REQUEST,
+                exchange.getRequest().getPath().value(),
+                translate("quoteRequest.body.invalid", locale),
+                List.copyOf(errors.values()));
     }
 
     // Body missing, not valid JSON, or a value that does not exist (for example a project type "HOUSE")

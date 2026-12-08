@@ -3,8 +3,19 @@ name: Playwright Tests
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      archive_image:
+        description: Save the tested API image for publishing
+        type: boolean
+        default: false
+    outputs:
+      artifact_id:
+        value: ${{ jobs.playwright.outputs.artifact_id }}
+      archive_file:
+        value: ${{ jobs.playwright.outputs.archive_file }}
+      image_ref:
+        value: ${{ jobs.playwright.outputs.image_ref }}
 
 permissions:
   contents: read
@@ -13,16 +24,20 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      artifact_id: ${{ steps.upload_image.outputs.artifact-id }}
+      archive_file: ${{ steps.save_image.outputs.archive_file }}
+      image_ref: ${{ steps.save_image.outputs.image_ref }}
     env:
       POSTGRES_DB: reflectoflow
       E2E_JWKS_PORT: 4180
       CLERK_ISSUER: http://e2e.reflectoflow.test
       CLERK_JWKS_URL: http://host.docker.internal:4180/.well-known/jwks.json
       POSTGRES_USER: reflectoflow
+      POSTGRES_PORT: 55432
+      REFLECTOFLOW_API_IMAGE: reflectoflow-api:${{ github.sha }}
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174
-      # Where the page sends its requests (read by the Vite dev server)
-      VITE_API_URL: http://127.0.0.1:8080
     defaults:
       run:
         working-directory: frontend
@@ -42,30 +57,58 @@ jobs:
         working-directory: .
         run: docker compose --profile app up --build -d
 
-      - name: Wait for the API
+      - name: Smoke test the API image with PostgreSQL
         working-directory: .
-        run: |
-          for attempt in $(seq 1 60); do
-            # Any answer (even "405 Method Not Allowed") means the API is up
-            if curl -s -o /dev/null http://127.0.0.1:8080/api/quote-requests; then
-              exit 0
-            fi
-            sleep 3
-          done
-          docker compose --profile app logs api
-          exit 1
+        run: bash .github/scripts/smoke-api.sh http://127.0.0.1:8080
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Test Subcontractor API with PostgreSQL
+        working-directory: .
+        env:
+          POSTGRES_DB: reflectoflow_subcontractor_test
+          SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_SQL_INIT_MODE: never
+        run: |
+          docker compose exec -T db createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
+          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          export SPRING_R2DBC_USERNAME="$POSTGRES_USER"
+          export SPRING_R2DBC_PASSWORD="$POSTGRES_PASSWORD"
+          ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest'
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browsers and system dependencies
         run: npx playwright install --with-deps chromium webkit
       - name: Run Playwright tests
         run: npm run test:e2e
+
+      - name: Save the tested API image
+        id: save_image
+        if: inputs.archive_image
+        run: |
+          archive=reflectoflow-api.tar
+          docker image save --output "$RUNNER_TEMP/$archive" "$REFLECTOFLOW_API_IMAGE"
+          printf 'archive_file=%s\nimage_ref=%s\n' "$archive" "$REFLECTOFLOW_API_IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the tested API image
+        id: upload_image
+        if: inputs.archive_image
+        uses: actions/upload-artifact@v7
+        with:
+          name: reflectoflow-api-${{ github.sha }}
+          path: ${{ runner.temp }}/${{ steps.save_image.outputs.archive_file }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
       - name: Show the API logs
         if: ${{ failure() }}

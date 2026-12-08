@@ -9,6 +9,11 @@ import { i18n } from './i18n'
 
 const app = createApp(App)
 
+if (import.meta.env.DEV && import.meta.env.MODE === 'e2e') {
+  const { installTestAccount } = await import('../tests/portals/owner/fixtures/test-account')
+  installTestAccount(app)
+}
+
 app.use(createPinia())
 app.use(router)
 app.use(i18n)

@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.Exceptions;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,10 @@ public class ValidationErrorInfo extends HttpErrorInfo {
     }
 
     /** One invalid field and the message to show for it. */
-    public record FieldValidationError(String field, String message) {
+    public record FieldValidationError(
+            String field, String message, @JsonInclude(JsonInclude.Include.NON_NULL) String code) {
+        public FieldValidationError(String field, String message) {
+            this(field, message, null);
+        }
     }
 }

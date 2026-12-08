@@ -12,7 +12,7 @@ import com.mylvy.reflectoflow.TestData;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
-class QuoteReqRequestMapperTest {
+class QuoteReqRequestMapperUnitTest {
 
     private final QuoteReqRequestMapper mapper = Mappers.getMapper(QuoteReqRequestMapper.class);
 

@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { Client } from 'pg'
+import { Client, escapeIdentifier, escapeLiteral } from 'pg'
+import { testSubcontractor } from '../data/accountDetails'
 
 try {
   process.loadEnvFile(fileURLToPath(new URL('../../../../.env', import.meta.url)))
@@ -14,6 +16,17 @@ export interface SavedQuoteRequest {
   postal_code: string
   project_type: string
   requested_window_count: number
+}
+
+export interface SavedSubcontractor {
+  id: number
+  email: string
+  full_name: string
+  phone: string
+  active: boolean
+  clerk_user_id: string | null
+  clerk_invitation_id: string | null
+  invitation_status: 'PENDING' | 'SENT' | 'FAILED'
 }
 
 function requireEnv(name: string): string {
@@ -56,4 +69,56 @@ export async function deleteQuoteRequests(emails: string[]): Promise<void> {
   for (const email of emails) {
     await query('DELETE FROM quote_requests WHERE email = $1', [email])
   }
+}
+
+export function findSubcontractors(email: string): Promise<SavedSubcontractor[]> {
+  return query<SavedSubcontractor>(
+    `SELECT id, email, full_name, phone, active, clerk_user_id,
+            clerk_invitation_id, invitation_status
+       FROM subcontractors
+      WHERE email = $1`,
+    [email],
+  )
+}
+
+export async function deleteSubcontractor(email: string): Promise<void> {
+  await query('DELETE FROM subcontractors WHERE email = $1', [email])
+}
+
+export async function preventSubcontractorDeletion(email: string): Promise<() => Promise<void>> {
+  const ruleName = escapeIdentifier(`prevent_deletion_${randomUUID().replaceAll('-', '')}`)
+  await query(
+    `CREATE RULE ${ruleName} AS ON DELETE TO subcontractors
+     WHERE OLD.email = ${escapeLiteral(email)} DO INSTEAD NOTHING`,
+    [],
+  )
+  return async () => {
+    await query(`DROP RULE ${ruleName} ON subcontractors`, [])
+  }
+}
+
+export async function rejectSubcontractorAtCommit(email: string): Promise<() => Promise<void>> {
+  const name = escapeIdentifier(`reject_subcontractor_${randomUUID().replaceAll('-', '')}`)
+  await query(
+    `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN
+         RAISE EXCEPTION 'Test-only failure at commit';
+       END;
+     $$;
+     CREATE CONSTRAINT TRIGGER ${name}
+       AFTER INSERT ON subcontractors DEFERRABLE INITIALLY DEFERRED
+       FOR EACH ROW WHEN (NEW.email = ${escapeLiteral(email)}) EXECUTE FUNCTION ${name}()`,
+    [],
+  )
+  return async () => {
+    await query(`DROP TRIGGER ${name} ON subcontractors; DROP FUNCTION ${name}()`, [])
+  }
+}
+
+export async function insertInactiveSubcontractor(email: string): Promise<void> {
+  await query(
+    `INSERT INTO subcontractors (full_name, email, phone, active, invitation_status)
+     VALUES ($1, $2, $3, FALSE, 'FAILED')`,
+    [testSubcontractor.fullName, email, testSubcontractor.phone],
+  )
 }
