@@ -9,6 +9,11 @@ const router = createRouter({
       redirect: '/quote-request',
     },
     {
+      path: '/owner/quote-requests',
+      name: 'owner-new-quote-requests',
+      component: () => import('../views/owner/NewQuoteRequestsView.vue'),
+    },
+    {
       path: '/quote-request',
       name: 'quote-request',
       component: () => import('../views/QuoteRequestView.vue'),

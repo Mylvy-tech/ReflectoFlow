@@ -111,5 +111,34 @@
   "errors": {
     "server": "Your request could not be saved. Please try again.",
     "network": "We could not reach the server. Check your connection and try again."
+  },
+  "ownerDashboard": {
+    "title": "Owner space",
+    "newRequests": {
+      "title": "New requests",
+      "loading": "Loading the new requests…",
+      "address": "{street}, {city}, {province} {postalCode}",
+      "submittedAt": "Received on {date}",
+      "status": "New · To review",
+      "empty": {
+        "title": "No new requests",
+        "message": "New quote requests will appear here as soon as a client sends one."
+      },
+      "errors": {
+        "unauthorized": {
+          "title": "Owner access only",
+          "message": "Sign in with an owner account to see the requests."
+        },
+        "network": {
+          "title": "Server unreachable",
+          "message": "Check your connection, then try again."
+        },
+        "server": {
+          "title": "The requests could not be loaded",
+          "message": "Try again in a few moments."
+        }
+      },
+      "retry": "Try again"
+    }
   }
 }
