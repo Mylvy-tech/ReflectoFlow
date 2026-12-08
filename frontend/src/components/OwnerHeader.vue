@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AccountSession } from '@/auth/accountSession'
 import { site } from '@/content/landing'
 
 const props = defineProps<{ session: AccountSession }>()
 const { t, locale } = useI18n()
+const signingOut = ref(false)
+const signOutFailed = ref(false)
 const name = computed(() => props.session.account.value?.name)
 const initials = computed(() =>
   name.value?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
@@ -14,6 +16,19 @@ const otherLanguage = computed(() => (locale.value === 'fr' ? 'en' : 'fr'))
 
 function changeLanguage() {
   locale.value = otherLanguage.value
+}
+
+async function signOut() {
+  if (signingOut.value) return
+  signingOut.value = true
+  signOutFailed.value = false
+  try {
+    await props.session.signOut()
+  } catch {
+    signOutFailed.value = true
+  } finally {
+    signingOut.value = false
+  }
 }
 </script>
 
@@ -41,7 +56,9 @@ function changeLanguage() {
         <span aria-hidden="true">{{ initials }}</span>
         {{ name }}
       </span>
-      <button type="button" @click="session.signOut()">{{ t('owner.signOut') }}</button>
+      <button type="button" :aria-disabled="signingOut" :aria-busy="signingOut" @click="signOut">
+        {{ t('owner.signOut') }}
+      </button>
     </nav>
 
     <button
@@ -53,6 +70,9 @@ function changeLanguage() {
       <span :lang="otherLanguage">{{ otherLanguage.toUpperCase() }}</span>
     </button>
   </header>
+  <p v-if="signOutFailed" class="owner-request-error sign-out-error" role="alert">
+    {{ t('owner.signOutError') }}
+  </p>
 </template>
 
 <style scoped>
@@ -64,6 +84,11 @@ function changeLanguage() {
   padding: var(--space-24) var(--owner-gutter);
   background: var(--color-surface);
   box-shadow: var(--shadow-owner-header);
+}
+
+.sign-out-error {
+  padding: var(--space-12) var(--owner-gutter);
+  background: var(--color-error-background);
 }
 
 .owner-brand {
@@ -112,7 +137,7 @@ function changeLanguage() {
   border-radius: var(--radius-control);
   background: transparent;
   color: var(--color-heading);
-  font-size: 16px;
+  font-size: var(--font-size-button);
   font-weight: 600;
   text-decoration: none;
 }
@@ -143,7 +168,7 @@ function changeLanguage() {
   width: 30px;
   height: 30px;
   background: var(--color-gold);
-  font-size: 14px;
+  font-size: var(--font-size-label);
 }
 
 .owner-language {

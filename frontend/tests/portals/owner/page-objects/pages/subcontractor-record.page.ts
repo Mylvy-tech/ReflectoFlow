@@ -23,11 +23,13 @@ export class SubcontractorRecordPage {
   }
 
   retryButton(language: Language = 'fr') {
-    return this.page.getByRole('button', { name: subcontractorFormLabels[language].retryInvitation })
+    const name = subcontractorFormLabels[language].retryInvitation
+    return this.page.getByRole('button', { name })
   }
 
   sendingButton(language: Language = 'fr') {
-    return this.page.getByRole('button', { name: subcontractorFormLabels[language].sendingInvitation })
+    const name = subcontractorFormLabels[language].sendingInvitation
+    return this.page.getByRole('button', { name })
   }
 
   errorMessage() {
@@ -35,6 +37,7 @@ export class SubcontractorRecordPage {
   }
 
   async returnToDashboard(language: Language = 'fr') {
-    await this.page.getByRole('link', { name: subcontractorFormLabels[language].backToDashboard }).click()
+    const name = subcontractorFormLabels[language].backToDashboard
+    await this.page.getByRole('link', { name }).click()
   }
 }

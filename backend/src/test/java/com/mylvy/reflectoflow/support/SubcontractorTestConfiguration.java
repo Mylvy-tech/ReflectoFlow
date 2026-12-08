@@ -3,6 +3,7 @@ package com.mylvy.reflectoflow.support;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +16,8 @@ import reactor.core.publisher.Mono;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -67,9 +70,12 @@ public class SubcontractorTestConfiguration {
                     .filter(invitation -> invitation.subcontractorId() == subcontractorId)
                     .map(TestInvitation::id);
         });
-        when(invitations.send(anyString(), anyInt())).thenAnswer(call -> {
+        when(invitations.send(anyString(), anyInt())).thenAnswer(call ->
+                invitations.send(call.getArgument(0), call.getArgument(1), UUID.randomUUID()));
+        when(invitations.send(anyString(), anyInt(), any(UUID.class))).thenAnswer(call -> {
             String email = call.getArgument(0);
             int subcontractorId = call.getArgument(1);
+            UUID attemptId = call.getArgument(2);
             return Mono.defer(() -> {
                 if (email.endsWith("@delivery-fails.example.com")
                         || (email.endsWith("@retry-succeeds.example.com") && failedFirstDelivery.add(subcontractorId))) {
@@ -81,16 +87,30 @@ public class SubcontractorTestConfiguration {
 
                 boolean responseLost = email.endsWith("@response-lost.example.com");
                 String id = (responseLost ? "inv_lost_" : "inv_") + subcontractorId;
-                var existing = delivered.putIfAbsent(email, new TestInvitation(subcontractorId, id));
+                var existing = delivered.putIfAbsent(email, new TestInvitation(subcontractorId, id, attemptId));
                 if (existing != null) {
                     return Mono.error(new ClerkEmailInUseException());
                 }
                 return responseLost ? Mono.error(new IllegalStateException("Clerk response lost")) : Mono.just(id);
             });
         });
+        when(invitations.revokePendingInvitation(anyString(), anyInt(), any(UUID.class), nullable(String.class)))
+                .thenAnswer(call -> {
+                    String email = call.getArgument(0);
+                    int subcontractorId = call.getArgument(1);
+                    UUID attemptId = call.getArgument(2);
+                    String expectedId = call.getArgument(3);
+                    return Mono.fromSupplier(() -> {
+                        var invitation = delivered.get(email);
+                        return invitation != null && invitation.subcontractorId() == subcontractorId
+                                && invitation.attemptId().equals(attemptId)
+                                && (expectedId == null || expectedId.equals(invitation.id()))
+                                && delivered.remove(email, invitation);
+                    });
+                });
         return invitations;
     }
 
-    private record TestInvitation(int subcontractorId, String id) {
+    private record TestInvitation(int subcontractorId, String id, UUID attemptId) {
     }
 }

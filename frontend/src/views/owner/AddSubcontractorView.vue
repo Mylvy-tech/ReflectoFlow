@@ -99,6 +99,8 @@ function showRequestError(error: unknown) {
     requestError.value = 'owner.add.permissionError'
   } else if (error instanceof ApiError && error.kind === 'network') {
     requestError.value = 'owner.add.networkError'
+  } else if (error instanceof ApiError && error.code === 'subcontractor.email.checkUnavailable') {
+    requestError.value = error.code
   } else {
     requestError.value = 'owner.add.saveError'
   }

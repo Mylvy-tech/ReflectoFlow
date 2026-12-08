@@ -1,6 +1,4 @@
-import { inject } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
-import { accountSessionKey } from '@/auth/accountSession'
 
 const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
 
@@ -20,10 +18,6 @@ const router = createRouter({
     {
       path: '/owner',
       meta: { ownerOnly: true },
-      beforeEnter: () =>
-        inject(accountSessionKey, null)?.account.value?.role === 'OWNER' || {
-          name: 'quote-request',
-        },
       component: () => import('../views/owner/OwnerLayout.vue'),
       children: [
         {

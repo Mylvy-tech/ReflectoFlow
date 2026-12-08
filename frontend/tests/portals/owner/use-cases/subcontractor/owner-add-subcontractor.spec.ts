@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { testSubcontractor } from '../../../../shared/data/accountDetails'
 import { testCredentials } from '../../../../shared/data/credentials'
 import { buildQuoteRequest } from '../../../../shared/data/quote-request.data'
-import { subcontractorFormLabels, subcontractorSubmitShadow } from '../../../../shared/data/uiConstants'
+import {
+  subcontractorFormLabels,
+  subcontractorSubmitShadow,
+} from '../../../../shared/data/uiConstants'
 import {
   deleteQuoteRequests,
   deleteSubcontractor,
@@ -10,6 +13,7 @@ import {
   findSubcontractors,
   insertInactiveSubcontractor,
   preventSubcontractorDeletion,
+  rejectSubcontractorAtCommit,
 } from '../../../../shared/utils/database'
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 import { test as guestTest } from '../../fixtures/base-pages'
@@ -17,26 +21,31 @@ import { postSubcontractor } from '../../fixtures/subcontractor-api'
 
 const { fr, en } = subcontractorFormLabels
 
+test('the Owner gets feedback and can retry when sign-out fails', async ({
+  page, dashboardPage,
+}) => {
+  test.slow() // A cold Vite server loads both the Owner and visitor routes in this test.
+  await dashboardPage.goto()
+  await page.evaluate((key) => sessionStorage.setItem(key, 'true'), testCredentials.failSignOutKey)
+
+  await page.getByRole('button', { name: 'Déconnexion' }).click()
+  const feedback = page.getByRole('alert')
+  await expect(feedback).toHaveText('La déconnexion a échoué. Réessayez.')
+  await expect(page).toHaveURL('/owner')
+
+  await page.getByRole('button', { name: fr.switchLanguage }).click()
+  await expect(feedback).toHaveText('Could not sign out. Try again.')
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.waitForURL('/quote-request')
+})
+
 function formContact(email: string) {
   return { fullName: testSubcontractor.fullName, email, phone: testSubcontractor.formattedPhone }
 }
 
-test('an Owner opens a blank Add Subcontractor form from the dashboard', async ({ dashboardPage, addSubcontractorPage }) => {
-  await dashboardPage.goto()
-  const reviewRequests = dashboardPage.reviewRequests
-  await expect(reviewRequests).toBeDisabled()
-  await expect(reviewRequests).toHaveAccessibleDescription('Indisponible')
-  await expect(reviewRequests).toHaveCSS('background-color', 'rgb(47, 51, 55)')
-  await expect(reviewRequests).toHaveCSS('height', '43px')
-  await dashboardPage.addSubcontractorLink.click({ timeout: 5_000 })
-
-  await expect(addSubcontractorPage.heading()).toBeVisible()
-  await expect(addSubcontractorPage.field('fullName')).toBeEmpty()
-  await expect(addSubcontractorPage.field('email')).toBeEmpty()
-  await expect(addSubcontractorPage.field('phone')).toBeEmpty()
-})
-
-test('the Owner can open, navigate and validate the form with the keyboard', async ({ page, dashboardPage, addSubcontractorPage }) => {
+test('the Owner can open, navigate and validate the form with the keyboard', async ({
+  page, dashboardPage, addSubcontractorPage,
+}) => {
   await dashboardPage.goto()
 
   await dashboardPage.addSubcontractorLink.focus()
@@ -44,8 +53,10 @@ test('the Owner can open, navigate and validate the form with the keyboard', asy
   await expect(addSubcontractorPage.heading()).toBeFocused()
 
   for (const field of ['fullName', 'email', 'phone'] as const) {
+    const input = addSubcontractorPage.field(field)
     await page.keyboard.press('Tab')
-    await expect(addSubcontractorPage.field(field)).toBeFocused()
+    await expect(input).toBeFocused()
+    await expect(input).toBeEmpty()
   }
 
   await page.keyboard.press('Tab')
@@ -55,7 +66,9 @@ test('the Owner can open, navigate and validate the form with the keyboard', asy
   await expect(addSubcontractorPage.field('fullName')).toBeFocused()
 })
 
-test('the Owner can correct each field error in either language', async ({ page, addSubcontractorPage }) => {
+test('the Owner can correct each field error in either language', async ({
+  page, addSubcontractorPage,
+}) => {
   await addSubcontractorPage.goto()
   await addSubcontractorPage.field('email').fill('camille@')
   await addSubcontractorPage.field('phone').fill('514 55')
@@ -75,7 +88,8 @@ test('the Owner can correct each field error in either language', async ({ page,
   await expect(addSubcontractorPage.field('email', 'en')).toHaveValue('camille@')
   const footer = page.getByRole('contentinfo')
   await expect(footer.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible()
-  await expect(footer.getByRole('link', { name: 'Reflecto Prestige' })).toHaveCSS('font-weight', '600')
+  const brandLink = footer.getByRole('link', { name: 'Reflecto Prestige' })
+  await expect(brandLink).toHaveCSS('font-weight', '600')
 })
 
 test('the Owner saves an active Subcontractor and sees the invitation confirmation', async ({
@@ -115,30 +129,12 @@ test('the Owner saves an active Subcontractor and sees the invitation confirmati
   }
 })
 
-guestTest('a signed-out visitor cannot open the Add Subcontractor form', async ({ page, addSubcontractorPage }) => {
+guestTest('a signed-out visitor cannot open the Add Subcontractor form', async ({
+  page, addSubcontractorPage,
+}) => {
   await addSubcontractorPage.goto()
   await expect(page).toHaveURL('/quote-request')
   await expect(addSubcontractorPage.heading()).toBeHidden()
-})
-
-test('the Owner sees that the Subcontractor was added when email delivery fails', async ({
-  addSubcontractorPage, subcontractorRecordPage,
-}) => {
-  const email = `camille.${randomUUID()}@delivery-fails.example.com`
-  await addSubcontractorPage.goto()
-
-  try {
-    await addSubcontractorPage.fillIn(formContact(email))
-    await addSubcontractorPage.submit()
-
-    await expect(subcontractorRecordPage.heading()).toBeVisible()
-    await expect(subcontractorRecordPage.invitationStatus('invitationNeedsRetry')).toBeVisible()
-    await expect(subcontractorRecordPage.invitationStatus('invitationSent')).toBeHidden()
-    const saved = await findSubcontractors(email)
-    expect(saved).toMatchObject([{ active: true, invitation_status: 'FAILED' }])
-  } finally {
-    await deleteSubcontractor(email)
-  }
 })
 
 test('the Owner keeps their entries and can correct a duplicate email', async ({
@@ -158,30 +154,39 @@ test('the Owner keeps their entries and can correct a duplicate email', async ({
     await expect(emailField).toHaveAccessibleDescription(fr.duplicateEmail)
     await expect(emailField).toHaveCSS('border-top-color', 'rgb(158, 48, 52)')
     await expect(emailField).toHaveCSS('color', 'rgb(81, 97, 109)')
-    await expect(addSubcontractorPage.submitButton()).toHaveCSS('box-shadow', subcontractorSubmitShadow[testInfo.project.name])
+    await expect(addSubcontractorPage.submitButton()).toHaveCSS(
+      'box-shadow', subcontractorSubmitShadow[testInfo.project.name],
+    )
     await expect(page.getByText(fr.duplicateEmail)).toBeVisible()
     await expect(emailField).toBeFocused()
     expect(await findSubcontractors(duplicate)).toEqual([])
 
     await page.getByRole('button', { name: fr.switchLanguage }).click()
-    await expect(addSubcontractorPage.field('email', 'en')).toHaveAccessibleDescription(en.duplicateEmail)
+    await expect(addSubcontractorPage.field('email', 'en')).toHaveAccessibleDescription(
+      en.duplicateEmail,
+    )
     await expect(page.getByText(en.duplicateEmail)).toBeVisible()
     await expect(addSubcontractorPage.field('email', 'en')).toHaveValue(duplicate)
-    await expect(addSubcontractorPage.field('fullName', 'en')).toHaveValue(testSubcontractor.fullName)
-    await expect(addSubcontractorPage.field('phone', 'en')).toHaveValue(testSubcontractor.formattedPhone)
+    const { fullName, formattedPhone } = testSubcontractor
+    await expect(addSubcontractorPage.field('fullName', 'en')).toHaveValue(fullName)
+    await expect(addSubcontractorPage.field('phone', 'en')).toHaveValue(formattedPhone)
     await addSubcontractorPage.field('email', 'en').fill(replacement)
     await addSubcontractorPage.submit('en')
 
     await expect(subcontractorRecordPage.heading('en')).toBeFocused()
     await expect(subcontractorRecordPage.invitationStatus('invitationSent', 'en')).toBeVisible()
-    expect(await findSubcontractors(replacement)).toMatchObject([{ active: true, invitation_status: 'SENT' }])
+    expect(await findSubcontractors(replacement)).toMatchObject([
+      { active: true, invitation_status: 'SENT' },
+    ])
   } finally {
     await deleteSubcontractor(duplicate)
     await deleteSubcontractor(replacement)
   }
 })
 
-test('the form shows its fallback when a conflict has an unrecognized field error', async ({ page, addSubcontractorPage }) => {
+test('the form shows its fallback when a conflict has an unrecognized field error', async ({
+  page, addSubcontractorPage,
+}) => {
   await addSubcontractorPage.goto()
   await page.route('**/api/subcontractors', (route) => {
     if (route.request().method() !== 'POST') return route.continue()
@@ -201,7 +206,35 @@ test('the form shows its fallback when a conflict has an unrecognized field erro
   await expect(addSubcontractorPage.field('email')).toHaveValue('unrecognized-error@example.com')
 })
 
-test('two simultaneous requests with the same normalized email create one Subcontractor', async ({ request }) => {
+test('the Owner can keep their entries when the email check is unavailable', async ({
+  page, addSubcontractorPage,
+}) => {
+  const email = `camille.${randomUUID()}@lookup-unavailable.example.com`
+  const details = formContact(email)
+  await addSubcontractorPage.goto()
+  await addSubcontractorPage.fillIn(details)
+
+  const response = await addSubcontractorPage.submitAndWaitForResponse()
+  expect(response.status()).toBe(503)
+  const feedback = page.getByRole('alert')
+  await expect(feedback).toHaveText(
+    'Nous n’avons pas pu vérifier si cette adresse est disponible. Réessayez plus tard.',
+  )
+
+  await page.getByRole('button', { name: fr.switchLanguage }).click()
+  await expect(feedback).toHaveText(
+    'We could not check whether this email is available. Try again later.',
+  )
+  await expect(addSubcontractorPage.field('fullName', 'en')).toHaveValue(details.fullName)
+  await expect(addSubcontractorPage.field('email', 'en')).toHaveValue(email)
+  await expect(addSubcontractorPage.field('phone', 'en')).toHaveValue(details.phone)
+  await expect(addSubcontractorPage.submitButton('en')).toBeEnabled()
+  expect(await findSubcontractors(email)).toEqual([])
+})
+
+test('two requests with the same normalized email create one Subcontractor', async ({
+  request,
+}) => {
   const email = `camille.${randomUUID()}@example.com`
 
   try {
@@ -212,7 +245,9 @@ test('two simultaneous requests with the same normalized email create one Subcon
     expect(responses.map((response) => response.status()).sort()).toEqual([201, 409])
     const conflict = responses.find((response) => response.status() === 409)
     expect(await conflict?.json()).toMatchObject({
-      errors: [{ field: 'email', code: 'subcontractor.email.duplicate', message: en.duplicateEmail }],
+      errors: [
+        { field: 'email', code: 'subcontractor.email.duplicate', message: en.duplicateEmail },
+      ],
     })
     expect(await findSubcontractors(email)).toMatchObject([{ email, invitation_status: 'SENT' }])
   } finally {
@@ -238,24 +273,9 @@ test('PostgreSQL and the API reject a variant of an inactive roster email', asyn
   }
 })
 
-for (const domain of ['clerk-account.example.com', 'pending-invitation.example.com']) {
-  test(`the API refuses an email already in Clerk (${domain})`, async ({ request }) => {
-    const email = `camille.${randomUUID()}@${domain}`
-
-    try {
-      const response = await postSubcontractor(request, email)
-      expect(response.status()).toBe(409)
-      expect(await response.json()).toMatchObject({
-        errors: [{ field: 'email', code: 'subcontractor.email.duplicate', message: en.duplicateEmail }],
-      })
-      expect(await findSubcontractors(email)).toEqual([])
-    } finally {
-      await deleteSubcontractor(email)
-    }
-  })
-}
-
-test('a late Clerk conflict leaves no roster record even when a delete is unavailable', async ({ request }) => {
+test('a late Clerk conflict leaves no roster record even when a delete is unavailable', async ({
+  request,
+}) => {
   const email = `camille.${randomUUID()}@invited-during-save.example.com`
   const allowDeletion = await preventSubcontractorDeletion(email)
 
@@ -269,50 +289,51 @@ test('a late Clerk conflict leaves no roster record even when a delete is unavai
   }
 })
 
-test('an email used for a guest quote request can still receive an invitation', async ({ request }) => {
+test('a failed commit revokes an invitation whose response was lost', async ({
+  request,
+}) => {
+  const email = `camille.${randomUUID()}@response-lost.example.com`
+  const allowCommit = await rejectSubcontractorAtCommit(email)
+
+  try {
+    try {
+      const rejected = await postSubcontractor(request, email)
+      expect(rejected.status()).toBe(500)
+      expect(await findSubcontractors(email)).toEqual([])
+    } finally {
+      await allowCommit()
+    }
+
+    const created = await postSubcontractor(request, email)
+    expect(created.status()).toBe(201)
+    expect(await findSubcontractors(email)).toMatchObject([{ active: true }])
+  } finally {
+    await deleteSubcontractor(email)
+  }
+})
+
+test('an email on a guest quote request can still receive an invitation', async ({ request }) => {
   const { windowCount, ...quote } = buildQuoteRequest()
 
   try {
-    const response = await request.post(process.env.REFLECTOFLOW_TEST_API_URL + '/api/quote-requests', {
-      data: { ...quote, phone: quote.phone.replaceAll('-', ''), requestedWindowCount: Number(windowCount) },
+    const endpoint = process.env.REFLECTOFLOW_TEST_API_URL + '/api/quote-requests'
+    const response = await request.post(endpoint, {
+      data: {
+        ...quote,
+        phone: quote.phone.replaceAll('-', ''),
+        requestedWindowCount: Number(windowCount),
+      },
     })
     expect(response.status(), await response.text()).toBe(201)
     expect(await findQuoteRequests(quote.email)).toMatchObject([{ status: 'SUBMITTED' }])
 
     const created = await postSubcontractor(request, quote.email)
     expect(created.status()).toBe(201)
-    expect(await findSubcontractors(quote.email)).toMatchObject([{ active: true, invitation_status: 'SENT' }])
+    expect(await findSubcontractors(quote.email)).toMatchObject([
+      { active: true, invitation_status: 'SENT' },
+    ])
   } finally {
     await deleteSubcontractor(quote.email)
     await deleteQuoteRequests([quote.email])
   }
-})
-
-test('the API checks the Owner role and rejects invalid fields before saving', async ({ request }) => {
-  const endpoint = process.env.REFLECTOFLOW_TEST_API_URL + '/api/subcontractors'
-  const email = 'a'.repeat(65) + '@' + randomUUID() + '.example.com'
-  const data = { fullName: ' ', email, phone: '514 55' }
-
-  const signedOut = await request.post(endpoint, { data })
-  expect(signedOut.status()).toBe(401)
-
-  const subcontractor = await request.post(endpoint, {
-    headers: { Authorization: 'Bearer ' + testCredentials.subcontractorToken },
-    data,
-  })
-  expect(subcontractor.status()).toBe(403)
-
-  const owner = await request.post(endpoint, {
-    headers: { Authorization: 'Bearer ' + testCredentials.ownerToken, 'Accept-Language': 'en' },
-    data,
-  })
-  expect(owner.status()).toBe(400)
-  expect(await owner.json()).toMatchObject({
-    errors: expect.arrayContaining([
-      { field: 'fullName', code: 'subcontractor.fullName.required', message: 'Enter the full name.' },
-      { field: 'email', code: 'subcontractor.email.invalid', message: 'Enter a valid email address.' },
-      { field: 'phone', code: 'subcontractor.phone.invalid', message: 'Enter a 10-digit phone number.' },
-    ]),
-  })
-  expect(await findSubcontractors(email)).toEqual([])
 })

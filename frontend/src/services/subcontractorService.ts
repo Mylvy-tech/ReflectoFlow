@@ -11,12 +11,20 @@ export function createSubcontractor(
   return postJson<SavedSubcontractor>(subcontractorsPath, contact, language, token)
 }
 
-export function getSubcontractor(id: number, token: string, language: string): Promise<SavedSubcontractor> {
+export function getSubcontractor(
+  id: number,
+  token: string,
+  language: string,
+): Promise<SavedSubcontractor> {
   return getJson<SavedSubcontractor>(`${subcontractorsPath}/${id}`, language, token)
 }
 
-export function listInvitationsToRetry(token: string, language: string): Promise<SavedSubcontractor[]> {
-  return getJson<SavedSubcontractor[]>(`${subcontractorsPath}/invitations/to-retry`, language, token)
+export function listInvitationsToRetry(
+  token: string,
+  language: string,
+): Promise<SavedSubcontractor[]> {
+  const path = `${subcontractorsPath}/invitations/to-retry`
+  return getJson<SavedSubcontractor[]>(path, language, token)
 }
 
 export function retrySubcontractorInvitation(
@@ -24,5 +32,6 @@ export function retrySubcontractorInvitation(
   token: string,
   language: string,
 ): Promise<SavedSubcontractor> {
-  return postJson<SavedSubcontractor>(`${subcontractorsPath}/${id}/invitation/retry`, {}, language, token)
+  const path = `${subcontractorsPath}/${id}/invitation/retry`
+  return postJson<SavedSubcontractor>(path, {}, language, token)
 }

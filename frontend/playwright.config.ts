@@ -14,7 +14,10 @@ const baseURL = `http://${host}:${port}`
 const apiPort = 8081
 const apiBaseURL = 'http://127.0.0.1:' + apiPort
 process.env.REFLECTOFLOW_TEST_API_URL = apiBaseURL
-const database = `${process.env.POSTGRES_HOST ?? '127.0.0.1'}:${process.env.POSTGRES_PORT ?? '5432'}/${process.env.POSTGRES_DB ?? 'reflectoflow'}`
+const databaseHost = process.env.POSTGRES_HOST ?? '127.0.0.1'
+const databasePort = process.env.POSTGRES_PORT ?? '5432'
+const databaseName = process.env.POSTGRES_DB ?? 'reflectoflow'
+const database = `${databaseHost}:${databasePort}/${databaseName}`
 const databaseUser = process.env.POSTGRES_USER ?? 'reflectoflow'
 const databasePassword = process.env.POSTGRES_PASSWORD ?? ''
 const gradle = process.platform === 'win32' ? 'gradlew.bat' : './gradlew'

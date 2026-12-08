@@ -6,7 +6,7 @@ import { deleteSubcontractor, findSubcontractors } from '../../../../shared/util
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 import { postSubcontractor, retrySubcontractorInvitation } from '../../fixtures/subcontractor-api'
 
-test('the Owner sees the confirmed save when follow-up reads fail and retries after reload', async ({
+test('the Owner sees the saved record when reads fail and can retry after reload', async ({
   page, dashboardPage, addSubcontractorPage, subcontractorRecordPage,
 }) => {
   const email = `camille.${randomUUID()}@retry-succeeds.example.com`
@@ -14,7 +14,8 @@ test('the Owner sees the confirmed save when follow-up reads fail and retries af
   try {
     await dashboardPage.goto()
     await dashboardPage.addSubcontractorLink.click()
-    await addSubcontractorPage.fillIn({ fullName: testSubcontractor.fullName, email, phone: testSubcontractor.formattedPhone })
+    const { fullName, formattedPhone } = testSubcontractor
+    await addSubcontractorPage.fillIn({ fullName, email, phone: formattedPhone })
     await page.route('**/*', (route) =>
       route.request().method() === 'GET' ? route.abort() : route.continue())
     const created = await addSubcontractorPage.submitAndWaitForResponse()
@@ -36,7 +37,8 @@ test('the Owner sees the confirmed save when follow-up reads fail and retries af
     await expect(subcontractorRecordPage.retryButton()).toBeVisible()
     await expect(page.getByText(email, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: subcontractorFormLabels.fr.switchLanguage }).click()
-    await expect(subcontractorRecordPage.invitationStatus('invitationNeedsRetry', 'en')).toBeVisible()
+    const retryStatus = subcontractorRecordPage.invitationStatus('invitationNeedsRetry', 'en')
+    await expect(retryStatus).toBeVisible()
 
     const retryPath = `/api/subcontractors/${saved.id}/invitation/retry`
     let releaseRetry!: () => void
@@ -55,7 +57,9 @@ test('the Owner sees the confirmed save when follow-up reads fail and retries af
     }
 
     await expect(subcontractorRecordPage.invitationStatus('invitationSent', 'en')).toBeVisible()
-    expect(await findSubcontractors(email)).toMatchObject([{ id: saved.id, active: true, invitation_status: 'SENT' }])
+    expect(await findSubcontractors(email)).toMatchObject([
+      { id: saved.id, active: true, invitation_status: 'SENT' },
+    ])
     const [retryList] = await Promise.all([
       dashboardPage.waitForInvitationList(),
       subcontractorRecordPage.returnToDashboard('en'),
@@ -83,10 +87,14 @@ test('a retry that fails again announces the failure and keeps keyboard focus', 
     await retry.focus()
     await page.keyboard.press('Enter')
 
-    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.retryFailed)
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(
+      subcontractorFormLabels.fr.retryFailed,
+    )
     await expect(retry).toBeEnabled()
     await expect(retry).toBeFocused()
-    expect(await findSubcontractors(email)).toMatchObject([{ id: saved.id, active: true, invitation_status: 'FAILED' }])
+    expect(await findSubcontractors(email)).toMatchObject([
+      { id: saved.id, active: true, invitation_status: 'FAILED' },
+    ])
   } finally {
     await deleteSubcontractor(email)
   }
@@ -107,11 +115,12 @@ test('the Owner sees when an opened record is no longer available for retry', as
 
     await deleteSubcontractor(email)
     await retry.click()
-    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordUnavailable)
+    const unavailable = subcontractorFormLabels.fr.recordUnavailable
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(unavailable)
     await expect(retry).toHaveCount(0)
 
     await page.reload()
-    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordUnavailable)
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(unavailable)
     await subcontractorRecordPage.returnToDashboard()
     await expect(dashboardPage.addSubcontractorLink).toBeVisible()
   } finally {
@@ -119,7 +128,7 @@ test('the Owner sees when an opened record is no longer available for retry', as
   }
 })
 
-test('concurrent retries reuse the Clerk invitation whose response was lost', async ({ request }) => {
+test('concurrent retries reuse the invitation when the response was lost', async ({ request }) => {
   const email = `camille.${randomUUID()}@response-lost.example.com`
 
   try {
@@ -137,7 +146,10 @@ test('concurrent retries reuse the Clerk invitation whose response was lost', as
       expect(await retried.json()).toMatchObject({ id: saved.id, invitationStatus: 'SENT' })
     }
     expect(await findSubcontractors(email)).toMatchObject([{
-      id: saved.id, active: true, invitation_status: 'SENT', clerk_invitation_id: `inv_lost_${saved.id}`,
+      id: saved.id,
+      active: true,
+      invitation_status: 'SENT',
+      clerk_invitation_id: `inv_lost_${saved.id}`,
     }])
   } finally {
     await deleteSubcontractor(email)
@@ -156,12 +168,17 @@ test('the Owner gets sign-in feedback when the API denies a retry', async ({
     await subcontractorRecordPage.goto(saved.id)
     await page.route(`**/api/subcontractors/${saved.id}/invitation/retry`, (route) =>
       route.request().method() === 'POST'
-        ? route.fulfill({ status: 403, headers: { 'access-control-allow-origin': new URL(page.url()).origin } })
+        ? route.fulfill({
+            status: 403,
+            headers: { 'access-control-allow-origin': new URL(page.url()).origin },
+          })
         : route.continue())
 
     const retry = subcontractorRecordPage.retryButton()
     await retry.click()
-    await expect(subcontractorRecordPage.errorMessage()).toHaveText(subcontractorFormLabels.fr.recordPermissionDenied)
+    await expect(subcontractorRecordPage.errorMessage()).toHaveText(
+      subcontractorFormLabels.fr.recordPermissionDenied,
+    )
     await expect(retry).toHaveCount(0)
   } finally {
     await deleteSubcontractor(email)

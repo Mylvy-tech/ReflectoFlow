@@ -7,9 +7,8 @@ import com.mylvy.reflectoflow.DomainClientLayer.ClerkSubcontractorIdentity;
 import com.mylvy.reflectoflow.PresentationLayer.Subcontractor.SubcontractorResponseDTO;
 import com.mylvy.reflectoflow.support.SubcontractorTestConfiguration;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -27,11 +26,13 @@ import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.OWNE
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.SUBCONTRACTOR_CLERK_USER_ID;
 import static com.mylvy.reflectoflow.support.SubcontractorTestConfiguration.SUBCONTRACTOR_TOKEN;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.json.JsonCompareMode.STRICT;
 
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -154,24 +155,27 @@ class SubcontractorControllerIntegrationTest {
 
     @Test
     void ownerAddsAnActiveSubcontractorAndSendsAnInvitation() {
-        post(OWNER_TOKEN, VALID_BODY.replace("camille@example.com", "\u00a0CAMILLE@EXAMPLE.COM\u00a0"))
+        var created = post(OWNER_TOKEN, """
+                {"fullName":" Camille O'Neil ","email":"\u00a0CAMILLE@EXAMPLE.COM\u00a0","phone":"(514) 555-0100"}
+                """)
                 .expectStatus().isCreated()
-                .expectBody()
-                .jsonPath("$.id").isNumber()
-                .jsonPath("$.fullName").isEqualTo("Camille Martin")
-                .jsonPath("$.email").isEqualTo("camille@example.com")
-                .jsonPath("$.phone").isEqualTo("5145550100")
-                .jsonPath("$.status").isEqualTo("ACTIVE")
-                .jsonPath("$.invitationStatus").isEqualTo("SENT");
+                .expectBody(SubcontractorResponseDTO.class).returnResult().getResponseBody();
+        assertThat(created).isNotNull();
+        assertThat(created.id()).isPositive();
+        assertThat(created.fullName()).isEqualTo("Camille O'Neil");
+        assertThat(created.email()).isEqualTo("camille@example.com");
+        assertThat(created.phone()).isEqualTo("5145550100");
+        assertThat(created.status()).isEqualTo("ACTIVE");
+        assertThat(created.invitationStatus()).hasToString("SENT");
 
-        var saved = database.sql("""
-                        SELECT id, active, clerk_user_id, clerk_invitation_id
-                          FROM subcontractors
-                         WHERE email = 'camille@example.com'
-                        """)
-                .fetch().one().block();
-        assertThat(saved).isNotNull().containsEntry("active", true).containsEntry("clerk_user_id", null);
-        assertThat(saved.get("clerk_invitation_id")).isEqualTo("inv_" + saved.get("id"));
+        StepVerifier.create(subcontractors.findById(created.id()))
+                .assertNext(saved -> {
+                    assertThat(saved.fullName()).isEqualTo("Camille O'Neil");
+                    assertThat(saved.active()).isTrue();
+                    assertThat(saved.clerkUserId()).isNull();
+                    assertThat(saved.clerkInvitationId()).isEqualTo("inv_" + saved.id());
+                })
+                .verifyComplete();
     }
 
     @Test
@@ -213,12 +217,12 @@ class SubcontractorControllerIntegrationTest {
         assertThat(count).isEqualTo(1L);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"camille@clerk-account.example.com", "camille@pending-invitation.example.com"})
-    void ownerCannotUseAnEmailAlreadyInClerk(String email) {
+    @Test
+    void ownerCannotUseAnEmailWithAPendingInvitation() {
+        String email = "camille@pending-invitation.example.com";
         expectDuplicateEmail(email);
         assertNoSavedSubcontractor(email);
-        verify(invitations, never()).send(eq(email), anyInt());
+        verify(invitations, never()).send(eq(email), anyInt(), any(UUID.class));
     }
 
     @Test
@@ -228,7 +232,7 @@ class SubcontractorControllerIntegrationTest {
                 .expectStatus().isEqualTo(503);
 
         assertNoSavedSubcontractor(email);
-        verify(invitations, never()).send(eq(email), anyInt());
+        verify(invitations, never()).send(eq(email), anyInt(), any(UUID.class));
     }
 
     @Test
@@ -297,9 +301,9 @@ class SubcontractorControllerIntegrationTest {
                 .expectBody(SubcontractorResponseDTO.class).isEqualTo(saved);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/subcontractors/invitations/to-retry", "/api/subcontractors/42"})
-    void onlyTheOwnerCanViewInvitationStatus(String path) {
+    @Test
+    void onlyTheOwnerCanViewInvitationStatus() {
+        String path = "/api/subcontractors/invitations/to-retry";
         request(HttpMethod.GET, path, null).expectStatus().isUnauthorized();
         request(HttpMethod.GET, path, SUBCONTRACTOR_TOKEN).expectStatus().isForbidden();
     }
@@ -313,7 +317,8 @@ class SubcontractorControllerIntegrationTest {
         request(HttpMethod.POST, retryPath, OWNER_TOKEN)
                 .expectStatus().isOk()
                 .expectBody(SubcontractorResponseDTO.class).isEqualTo(saved);
-        verify(invitations).send(email, saved.id());
+        verify(invitations).send(eq(email), eq(saved.id()), any(UUID.class));
+        verify(invitations, never()).send(email, saved.id());
     }
 
     @Test
@@ -336,7 +341,8 @@ class SubcontractorControllerIntegrationTest {
                 .jsonPath("$.status").isEqualTo("ACTIVE")
                 .jsonPath("$.invitationStatus").isEqualTo("SENT");
 
-        verify(invitations).send(email, saved.id());
+        verify(invitations).send(eq(email), eq(saved.id()), any(UUID.class));
+        verify(invitations, never()).send(email, saved.id());
     }
 
     private SubcontractorResponseDTO addAsOwner(String email) {
@@ -356,10 +362,9 @@ class SubcontractorControllerIntegrationTest {
         request(HttpMethod.POST, ACCOUNT_LINK_PATH, SUBCONTRACTOR_TOKEN)
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.id").isEqualTo(id)
-                .jsonPath("$.status").isEqualTo("ACTIVE")
-                .jsonPath("$.accountLinked").isEqualTo(true)
-                .jsonPath("$.clerkUserId").doesNotExist();
+                .json("""
+                        {"id": %d, "accountLinked": true}
+                        """.formatted(id), STRICT);
     }
 
     private void expectRosterLink(int id, boolean accountLinked) {

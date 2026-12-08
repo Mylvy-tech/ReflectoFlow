@@ -21,6 +21,7 @@
     "pricing": "Tarifs",
     "reports": "Rapports",
     "signOut": "Déconnexion",
+    "signOutError": "La déconnexion a échoué. Réessayez.",
     "changeLanguage": "Passer à l’anglais",
     "add": {
       "title": "Ajouter un sous-traitant",
@@ -62,7 +63,8 @@
     },
     "email": {
       "invalid": "Entrez une adresse courriel valide.",
-      "duplicate": "Cette adresse est déjà utilisée ou invitée."
+      "duplicate": "Cette adresse est déjà utilisée ou invitée.",
+      "checkUnavailable": "Nous n’avons pas pu vérifier si cette adresse est disponible. Réessayez plus tard."
     },
     "phone": { "invalid": "Entrez un numéro de 10 chiffres." }
   },

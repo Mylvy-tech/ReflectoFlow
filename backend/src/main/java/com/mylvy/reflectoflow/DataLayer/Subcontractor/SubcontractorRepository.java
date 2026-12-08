@@ -14,6 +14,7 @@ public interface SubcontractorRepository extends ReactiveCrudRepository<Subcontr
 
     Flux<Subcontractor> findByActiveTrueAndInvitationStatusInOrderByIdDesc(Collection<InvitationStatus> statuses);
 
+    // Serialize invitation retries and account linking on the same row.
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Mono<Subcontractor> findForUpdateById(int id);
 }

@@ -21,6 +21,7 @@
     "pricing": "Pricing",
     "reports": "Reports",
     "signOut": "Sign out",
+    "signOutError": "Could not sign out. Try again.",
     "changeLanguage": "Switch to French",
     "add": {
       "title": "Add a subcontractor",
@@ -62,7 +63,8 @@
     },
     "email": {
       "invalid": "Enter a valid email address.",
-      "duplicate": "This email is already in use or invited."
+      "duplicate": "This email is already in use or invited.",
+      "checkUnavailable": "We could not check whether this email is available. Try again later."
     },
     "phone": { "invalid": "Enter a 10-digit phone number." }
   },

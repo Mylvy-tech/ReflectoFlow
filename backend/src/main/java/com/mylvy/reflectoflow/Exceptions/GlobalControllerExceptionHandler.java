@@ -67,8 +67,9 @@ public class GlobalControllerExceptionHandler {
     @ResponseStatus(SERVICE_UNAVAILABLE)
     @ExceptionHandler(SubcontractorEmailCheckUnavailableException.class)
     public HttpErrorInfo handleSubcontractorEmailCheckUnavailable(ServerWebExchange exchange) {
+        String code = "subcontractor.email.checkUnavailable";
         return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
-                translate("subcontractor.email.checkUnavailable", localeOf(exchange)));
+                translate(code, localeOf(exchange)), code);
     }
 
     @ResponseStatus(FORBIDDEN)

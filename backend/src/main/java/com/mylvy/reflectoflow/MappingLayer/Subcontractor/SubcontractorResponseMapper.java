@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.MappingLayer.Subcontractor;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
+import com.mylvy.reflectoflow.PresentationLayer.Subcontractor.SubcontractorAccountLinkResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.Subcontractor.SubcontractorResponseDTO;
 import com.mylvy.reflectoflow.util.EntityModelUtil;
 import org.mapstruct.Mapper;
@@ -19,4 +20,7 @@ public interface SubcontractorResponseMapper {
             @Mapping(target = "accountLinked", expression = "java(subcontractor.clerkUserId() != null)")
     })
     SubcontractorResponseDTO toResponse(Subcontractor subcontractor);
+
+    @Mapping(target = "accountLinked", constant = "true")
+    SubcontractorAccountLinkResponseDTO toAccountLinkResponse(Subcontractor subcontractor);
 }

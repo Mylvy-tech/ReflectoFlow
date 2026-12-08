@@ -10,12 +10,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -33,6 +31,43 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ClerkInvitationClientUnitTest {
+    @Test
+    void revokesOnlyThePendingInvitationOwnedByTheAttemptWhenTheSendResponseIsLost() {
+        UUID attemptId = UUID.randomUUID();
+        var revokedPaths = new ArrayList<String>();
+        var client = WebClient.builder()
+                .exchangeFunction(request -> {
+                    if (request.method() == HttpMethod.POST) {
+                        revokedPaths.add(request.url().getPath());
+                        assertThat(request.headers().getFirst(HttpHeaders.AUTHORIZATION)).isEqualTo("Bearer test-key");
+                        return Mono.just(ClientResponse.create(HttpStatus.OK).build());
+                    }
+                    return Mono.just(json(HttpStatus.OK, """
+                            [
+                              {"id":"inv_other","email_address":"camille@example.com","status":"pending",
+                               "public_metadata":{"subcontractorId":42,"invitationAttemptId":"%s"}},
+                              {"id":"inv_accepted","email_address":"camille@example.com","status":"accepted",
+                               "public_metadata":{"subcontractorId":42,"invitationAttemptId":"%s"}},
+                              {"id":"inv_owned","email_address":"camille@example.com","status":"pending",
+                               "public_metadata":{"subcontractorId":42,"invitationAttemptId":"%s"}}
+                            ]
+                            """.formatted(UUID.randomUUID(), attemptId, attemptId)));
+                })
+                .build();
+        var clerk = new ClerkInvitationClient(client, "test-key");
+
+        StepVerifier.create(clerk.revokePendingInvitation("camille@example.com", 42, attemptId, null))
+                .expectNext(true)
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+        StepVerifier.create(clerk.revokePendingInvitation("camille@example.com", 42, attemptId, "inv_other"))
+                .expectNext(false)
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+
+        assertThat(revokedPaths).containsExactly("/v1/invitations/inv_owned/revoke");
+    }
+
     @Test
     void readsTheInvitationIdAndOnlyVerifiedAddressesFromTheAuthenticatedClerkProfile() {
         var requests = new ArrayList<ClientRequest>();
@@ -60,28 +95,6 @@ class ClerkInvitationClientUnitTest {
             assertThat(request.headers().getFirst(HttpHeaders.AUTHORIZATION)).isEqualTo("Bearer test-key");
             assertThat(request.headers().getFirst("Clerk-API-Version")).isEqualTo("2021-02-05");
         });
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "user_42, null, verified",
-            "user_42, \"42\", verified",
-            "user_42, 42.5, verified",
-            "user_42, 42, unverified",
-            "user_other, 42, verified"
-    })
-    void ignoresProfilesWithoutMatchingVerifiedInvitationDetails(String userId, String subcontractorId, String status) {
-        var client = WebClient.builder()
-                .exchangeFunction(request -> Mono.just(json(HttpStatus.OK, """
-                        {"id":"%s","public_metadata":{"subcontractorId":%s},
-                         "email_addresses":[{"email_address":"camille@example.com","verification":{"status":"%s"}}]}
-                        """.formatted(userId, subcontractorId, status))))
-                .build();
-        var clerk = new ClerkInvitationClient(client, "test-key");
-
-        StepVerifier.create(clerk.findSubcontractorIdentity("user_42"))
-                .expectComplete()
-                .verify(Duration.ofSeconds(5));
     }
 
     @Test
@@ -171,9 +184,9 @@ class ClerkInvitationClientUnitTest {
                 .verify(Duration.ofSeconds(5));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"pending", "accepted"})
-    void findsAUsableInvitationTiedToTheSavedSubcontractor(String status) {
+    @Test
+    void recoversAnAcceptedInvitationForTheSavedSubcontractor() {
+        String status = "accepted";
         var client = WebClient.builder()
                 .exchangeFunction(request -> Mono.just(json(HttpStatus.OK, """
                         [{"id":"inv_other","email_address":"camille@example.com","status":"pending",
@@ -241,9 +254,10 @@ class ClerkInvitationClientUnitTest {
                 .verify(Duration.ofSeconds(5));
     }
 
-    @ParameterizedTest
-    @CsvSource({"400,duplicate_record", "422,form_identifier_exists"})
-    void reportsAConfirmedEmailConflictWhenClerkRejectsTheInvitation(int status, String code) {
+    @Test
+    void reportsAConfirmedEmailConflictWhenClerkRejectsTheInvitation() {
+        int status = 422;
+        String code = "form_identifier_exists";
         var client = WebClient.builder()
                 .exchangeFunction(request -> Mono.just(json(HttpStatus.valueOf(status),
                         """

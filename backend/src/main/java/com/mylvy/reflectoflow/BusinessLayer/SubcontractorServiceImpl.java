@@ -12,13 +12,18 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUna
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
 import com.mylvy.reflectoflow.util.EntityModelUtil;
+import io.r2dbc.spi.R2dbcException;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionException;
+import org.springframework.transaction.UnexpectedRollbackException;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -27,6 +32,8 @@ import reactor.core.publisher.Mono;
 public class SubcontractorServiceImpl implements SubcontractorService {
     private static final Logger log = LoggerFactory.getLogger(SubcontractorServiceImpl.class);
     private static final int MAX_CLERK_USER_ID_LENGTH = 64;
+    // PostgreSQL transaction rollback and raised exception codes with a known outcome.
+    private static final Set<String> ROLLBACK_SQL_STATES = Set.of("40000", "40001", "40002", "40P01", "P0001");
 
     private final SubcontractorRepository repository;
     private final ClerkInvitationClient invitations;
@@ -48,14 +55,58 @@ public class SubcontractorServiceImpl implements SubcontractorService {
                     if (exists) {
                         return Mono.error(new DuplicateSubcontractorEmailException());
                     }
-                    var addAndInvite = repository.save(details.asNewActiveRecord())
-                            .onErrorMap(DuplicateKeyException.class, DuplicateSubcontractorEmailException::new)
-                            .flatMap(this::sendAndDetermineInvitationOutcome);
-                    // Keep the committed record if the separate invitation status write fails.
-                    return transactions.transactional(addAndInvite)
-                            .flatMap(this::saveInitialInvitationOutcome)
-                            .cache();
+                    return addAndInvite(details).cache();
                 });
+    }
+
+    private Mono<Subcontractor> addAndInvite(Subcontractor details) {
+        UUID attemptId = UUID.randomUUID();
+        var outcome = new AtomicReference<Subcontractor>();
+        var add = repository.save(details.asNewActiveRecord())
+                .onErrorMap(DuplicateKeyException.class, DuplicateSubcontractorEmailException::new)
+                .flatMap(saved -> sendAndDetermineInvitationOutcome(saved, attemptId))
+                .doOnNext(outcome::set);
+        return transactions.transactional(add)
+                .onErrorResume(failure -> revokeAfterRollback(outcome.get(), attemptId, failure)
+                        .then(Mono.error(failure)))
+                .flatMap(this::saveInitialInvitationOutcome);
+    }
+
+    private Mono<Void> revokeAfterRollback(Subcontractor outcome, UUID attemptId, Throwable failure) {
+        if (outcome == null) {
+            return Mono.empty();
+        }
+        if (!isConfirmedRollback(failure)) {
+            log.warn("Could not confirm the roster transaction for Subcontractor {} (attempt {}, invitation {})",
+                    outcome.id(), attemptId, outcome.clerkInvitationId());
+            return Mono.empty();
+        }
+        return invitations.revokePendingInvitation(outcome.email(), outcome.id(), attemptId,
+                        outcome.clerkInvitationId())
+                .doOnNext(revoked -> {
+                    if (!revoked) {
+                        log.warn("No pending invitation found for rolled-back Subcontractor {} (attempt {}, invitation {})",
+                                outcome.id(), attemptId, outcome.clerkInvitationId());
+                    }
+                })
+                .then()
+                .onErrorResume(error -> {
+                    log.warn("Could not revoke invitation for Subcontractor {} (attempt {}, invitation {}, {})",
+                            outcome.id(), attemptId, outcome.clerkInvitationId(), error.getClass().getSimpleName());
+                    return Mono.empty();
+                });
+    }
+
+    private static boolean isConfirmedRollback(Throwable failure) {
+        if (failure instanceof UnexpectedRollbackException) {
+            return true;
+        }
+        if (failure instanceof DataAccessException dataError
+                && dataError.getMostSpecificCause() instanceof R2dbcException databaseError) {
+            String sqlState = databaseError.getSqlState();
+            return sqlState != null && (sqlState.startsWith("23") || ROLLBACK_SQL_STATES.contains(sqlState));
+        }
+        return false;
     }
 
     @Override
@@ -120,8 +171,8 @@ public class SubcontractorServiceImpl implements SubcontractorService {
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Subcontractor not found")));
     }
 
-    private Mono<Subcontractor> sendAndDetermineInvitationOutcome(Subcontractor saved) {
-        var delivery = send(saved.email(), saved.id())
+    private Mono<Subcontractor> sendAndDetermineInvitationOutcome(Subcontractor saved, UUID attemptId) {
+        var delivery = invitations.send(saved.email(), saved.id(), attemptId)
                 .onErrorMap(ClerkEmailInUseException.class, DuplicateSubcontractorEmailException::new);
         return determineInvitationOutcome(saved, delivery);
     }

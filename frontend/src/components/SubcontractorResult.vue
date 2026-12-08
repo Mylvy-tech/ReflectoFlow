@@ -39,7 +39,9 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
     </section>
 
     <div class="result-actions">
-      <p v-if="retryFailed" class="owner-request-error" role="alert">{{ t('owner.add.retryError') }}</p>
+      <p v-if="retryFailed" class="owner-request-error" role="alert">
+        {{ t('owner.add.retryError') }}
+      </p>
       <RouterLink v-if="sent" :to="{ name: 'owner-add-subcontractor' }" class="owner-button">
         {{ t('owner.add.addAnother') }}
       </RouterLink>
@@ -84,7 +86,7 @@ const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$
 }
 
 .contact-details h2 {
-  font-size: 20px;
+  font-size: var(--font-size-h3);
   line-height: 1.25;
   letter-spacing: normal;
 }

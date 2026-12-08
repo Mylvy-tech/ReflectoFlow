@@ -73,7 +73,8 @@ export async function deleteQuoteRequests(emails: string[]): Promise<void> {
 
 export function findSubcontractors(email: string): Promise<SavedSubcontractor[]> {
   return query<SavedSubcontractor>(
-    `SELECT id, email, full_name, phone, active, clerk_user_id, clerk_invitation_id, invitation_status
+    `SELECT id, email, full_name, phone, active, clerk_user_id,
+            clerk_invitation_id, invitation_status
        FROM subcontractors
       WHERE email = $1`,
     [email],
@@ -93,6 +94,24 @@ export async function preventSubcontractorDeletion(email: string): Promise<() =>
   )
   return async () => {
     await query(`DROP RULE ${ruleName} ON subcontractors`, [])
+  }
+}
+
+export async function rejectSubcontractorAtCommit(email: string): Promise<() => Promise<void>> {
+  const name = escapeIdentifier(`reject_subcontractor_${randomUUID().replaceAll('-', '')}`)
+  await query(
+    `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$
+       BEGIN
+         RAISE EXCEPTION 'Test-only failure at commit';
+       END;
+     $$;
+     CREATE CONSTRAINT TRIGGER ${name}
+       AFTER INSERT ON subcontractors DEFERRABLE INITIALLY DEFERRED
+       FOR EACH ROW WHEN (NEW.email = ${escapeLiteral(email)}) EXECUTE FUNCTION ${name}()`,
+    [],
+  )
+  return async () => {
+    await query(`DROP TRIGGER ${name} ON subcontractors; DROP FUNCTION ${name}()`, [])
   }
 }
 

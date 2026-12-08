@@ -14,6 +14,10 @@ export function installTestAccount(app: App) {
     account,
     getToken: async () => account.value && testCredentials.ownerToken,
     signOut: async () => {
+      if (sessionStorage.getItem(testCredentials.failSignOutKey)) {
+        sessionStorage.removeItem(testCredentials.failSignOutKey)
+        throw new Error('Test sign-out failure')
+      }
       account.value = null
       sessionStorage.removeItem(testCredentials.roleKey)
     },

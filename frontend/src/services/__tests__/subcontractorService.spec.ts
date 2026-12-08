@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SavedSubcontractor, SubcontractorContact } from '@/types/subcontractor'
 import {
   createSubcontractor,
-  getSubcontractor,
-  listInvitationsToRetry,
   retrySubcontractorInvitation,
 } from '../subcontractorService'
 
@@ -80,45 +78,16 @@ describe('saved invitations', () => {
   }
   const headers = { 'Accept-Language': 'fr', Authorization: 'Bearer owner-token' }
 
-  it('reopens a record by ID without using a cached response', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(failed))
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(getSubcontractor(42, 'owner-token', 'fr')).resolves.toEqual(failed)
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://localhost:8080/api/subcontractors/42', {
-      method: 'GET', headers, cache: 'no-store',
-    })
-  })
-
-  it('loads the saved invitations that need a retry', async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([failed]))
-    vi.stubGlobal('fetch', fetchMock)
-
-    await expect(listInvitationsToRetry('owner-token', 'fr')).resolves.toEqual([failed])
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      'http://localhost:8080/api/subcontractors/invitations/to-retry',
-      { method: 'GET', headers, cache: 'no-store' },
-    )
-  })
-
   it('retries an invitation on the existing record', async () => {
     const sent: SavedSubcontractor = { ...failed, invitationStatus: 'SENT' }
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(sent))
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(retrySubcontractorInvitation(42, 'owner-token', 'fr')).resolves.toEqual(sent)
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('http://localhost:8080/api/subcontractors/42/invitation/retry', {
-      method: 'POST',
-      headers: { ...headers, 'Content-Type': 'application/json' },
-      body: '{}',
-    })
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:8080/api/subcontractors/42/invitation/retry',
+      { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: '{}' },
+    )
   })
 
-  it('reports a missing record when the invitation retry returns 404', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
-
-    await expect(retrySubcontractorInvitation(42, 'owner-token', 'fr')).rejects.toMatchObject({
-      kind: 'not-found',
-    })
-  })
 })

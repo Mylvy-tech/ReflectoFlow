@@ -2,11 +2,9 @@ import type { Locator, Page } from '@playwright/test'
 import { ownerPaths, subcontractorFormLabels } from '../../../../shared/data/uiConstants'
 
 export class OwnerDashboardPage {
-  readonly reviewRequests: Locator
   readonly addSubcontractorLink: Locator
 
   constructor(private readonly page: Page) {
-    this.reviewRequests = page.getByRole('button', { name: 'Examiner les demandes' })
     this.addSubcontractorLink = page.getByRole('link', { name: subcontractorFormLabels.fr.heading })
   }
 

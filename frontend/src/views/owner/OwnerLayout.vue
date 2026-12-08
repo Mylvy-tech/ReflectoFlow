@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inject, provide, shallowRef, watch } from 'vue'
+import { computed, inject, provide, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import OwnerHeader from '@/components/OwnerHeader.vue'
@@ -9,20 +9,22 @@ import { subcontractorConfirmationKey } from './subcontractorConfirmation'
 import '@/assets/owner.css'
 
 const session = inject(accountSessionKey, null)
+const ownerSession = computed(() => session?.account.value?.role === 'OWNER' ? session : null)
 const router = useRouter()
 provide(subcontractorConfirmationKey, shallowRef<SavedSubcontractor | null>(null))
 
 watch(
-  () => session?.account.value?.role,
-  (role) => {
-    if (role !== 'OWNER') void router.replace({ name: 'quote-request' })
+  ownerSession,
+  (owner) => {
+    if (!owner) void router.replace({ name: 'quote-request' })
   },
+  { immediate: true },
 )
 </script>
 
 <template>
-  <div v-if="session?.account.value?.role === 'OWNER'" class="owner-layout">
-    <OwnerHeader :session="session" />
+  <div v-if="ownerSession" class="owner-layout">
+    <OwnerHeader :session="ownerSession" />
     <RouterView />
     <SiteFooter owner-workspace />
   </div>

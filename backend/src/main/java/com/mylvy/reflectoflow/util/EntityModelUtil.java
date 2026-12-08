@@ -23,4 +23,9 @@ public final class EntityModelUtil {
     public static String normalizeEmail(String email) {
         return trimContactText(email).toLowerCase(Locale.ROOT);
     }
+
+    @Named("normalizePhone")
+    public static String normalizePhone(String phone) {
+        return trimContactText(phone).replaceAll("[ ().-]", "");
+    }
 }

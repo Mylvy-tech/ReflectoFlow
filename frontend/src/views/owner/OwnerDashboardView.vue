@@ -49,7 +49,11 @@ onMounted(async () => {
       <RouterLink :to="{ name: 'owner-add-subcontractor' }" class="owner-button">
         {{ t('owner.add.title') }}
       </RouterLink>
-      <div v-for="record in invitationsToRetry" :key="record.id" class="owner-notice owner-notice--warning">
+      <div
+        v-for="record in invitationsToRetry"
+        :key="record.id"
+        class="owner-notice owner-notice--warning"
+      >
         <p :id="'subcontractor-name-' + record.id">{{ record.fullName }}</p>
         <p class="owner-badge owner-badge--warning">{{ t('owner.add.invitationFailed') }}</p>
         <RouterLink
@@ -82,7 +86,7 @@ onMounted(async () => {
 }
 
 .owner-dashboard h2 {
-  font-size: 20px;
+  font-size: var(--font-size-h3);
   line-height: 1.25;
   letter-spacing: -0.1px;
 }
@@ -115,7 +119,7 @@ onMounted(async () => {
   padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-pill);
   background: var(--color-background-mute);
-  font-size: 14px;
+  font-size: var(--font-size-label);
   font-weight: 600;
   line-height: 1.4;
 }

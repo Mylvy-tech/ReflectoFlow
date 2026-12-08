@@ -3,7 +3,8 @@ import type { SubcontractorContact, SubcontractorFieldErrors } from '@/types/sub
 const EMAIL_ATOM = "[a-z0-9!#$%&'*+/=?^_{}|~\\x60-]+"
 const DOMAIN_LABEL = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
 const EMAIL_PATTERN = new RegExp(
-  '^(?=[^@]{1,64}@)' + EMAIL_ATOM + '(?:\\.' + EMAIL_ATOM + ')*@(?:' + DOMAIN_LABEL + '\\.)+' + DOMAIN_LABEL + '$',
+  '^(?=[^@]{1,64}@)' + EMAIL_ATOM + '(?:\\.' + EMAIL_ATOM + ')*@' +
+  '(?:' + DOMAIN_LABEL + '\\.)+' + DOMAIN_LABEL + '$',
 )
 
 export function normalizeSubcontractor(contact: SubcontractorContact): SubcontractorContact {

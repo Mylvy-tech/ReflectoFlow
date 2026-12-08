@@ -14,7 +14,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.codec.CodecException;
@@ -34,6 +36,10 @@ public class ClerkInvitationClient {
     private static final int INVITATION_PAGE_SIZE = 100;
     private static final Duration OUTAGE_COOLDOWN = Duration.ofSeconds(30);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
+    private static final String CLERK_API_VERSION_HEADER = "Clerk-API-Version";
+    private static final String CLERK_API_VERSION = "2021-02-05";
+    private static final String SUBCONTRACTOR_ID_METADATA = "subcontractorId";
+    private static final String INVITATION_ATTEMPT_METADATA = "invitationAttemptId";
 
     private final WebClient client;
     private final String secretKey;
@@ -98,7 +104,35 @@ public class ClerkInvitationClient {
             return Mono.error(ClerkInvitationException.permanent("Clerk email lookup credentials are missing"));
         }
 
-        return protect(findInvitationPage(email, subcontractorId, 0), lookupCircuitBreaker, "email lookup");
+        var lookup = findInvitationPage(email, 0, invitation -> invitation.isRecoverableFor(email, subcontractorId));
+        return protect(lookup, lookupCircuitBreaker, "email lookup");
+    }
+
+    public Mono<Boolean> revokePendingInvitation(String email, int subcontractorId, UUID attemptId,
+                                                  String expectedInvitationId) {
+        if (secretKey.isBlank()) {
+            return Mono.error(ClerkInvitationException.permanent("Clerk invitation credentials are missing"));
+        }
+
+        var lookup = findInvitationPage(email, 0, invitation -> invitation.isPendingFor(email)
+                && invitation.matchesAttempt(subcontractorId, attemptId)
+                && (expectedInvitationId == null || expectedInvitationId.equals(invitation.id())));
+        return protect(lookup, lookupCircuitBreaker, "email lookup")
+                .flatMap(invitationId -> revokeInvitation(invitationId).thenReturn(true))
+                .defaultIfEmpty(false);
+    }
+
+    private Mono<Void> revokeInvitation(String invitationId) {
+        var request = client.post()
+                .uri("/v1/invitations/{id}/revoke", invitationId)
+                .header(CLERK_API_VERSION_HEADER, CLERK_API_VERSION)
+                .headers(headers -> headers.setBearerAuth(secretKey))
+                .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful(),
+                        response -> Mono.just(rejected(response.statusCode(), "invitation revocation")))
+                .toBodilessEntity()
+                .then();
+        return withRequestTimeout(request, "invitation revocation");
     }
 
     public Mono<ClerkSubcontractorIdentity> findSubcontractorIdentity(String clerkUserId) {
@@ -108,7 +142,7 @@ public class ClerkInvitationClient {
 
         var lookup = client.get()
                 .uri("/v1/users/{userId}", clerkUserId)
-                .header("Clerk-API-Version", "2021-02-05")
+                .header(CLERK_API_VERSION_HEADER, CLERK_API_VERSION)
                 .headers(headers -> headers.setBearerAuth(secretKey))
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful() && !status.isSameCodeAs(HttpStatus.NOT_FOUND),
@@ -121,25 +155,25 @@ public class ClerkInvitationClient {
         return protect(lookup, accountLookupCircuitBreaker, "account lookup");
     }
 
-    private Mono<String> findInvitationPage(String email, int subcontractorId, int offset) {
+    private Mono<String> findInvitationPage(String email, int offset, Predicate<ClerkInvitation> matches) {
         return listInvitations("/v1/invitations?email_address={email}&limit={limit}&offset={offset}",
                 email, INVITATION_PAGE_SIZE, offset)
                 .flatMap(invitations -> {
                     var matchingInvitation = Arrays.stream(invitations)
-                            .filter(invitation -> invitation.isRecoverableFor(email, subcontractorId))
+                            .filter(matches)
                             .findFirst();
                     if (matchingInvitation.isPresent()) {
                         return Mono.just(matchingInvitation.get().requireId());
                     }
                     return invitations.length < INVITATION_PAGE_SIZE
-                            ? Mono.empty() : findInvitationPage(email, subcontractorId, offset + INVITATION_PAGE_SIZE);
+                            ? Mono.empty() : findInvitationPage(email, offset + INVITATION_PAGE_SIZE, matches);
                 });
     }
 
     private Mono<ClerkInvitation[]> listInvitations(String path, Object... uriVariables) {
         return client.get()
                 .uri(path, uriVariables)
-                .header("Clerk-API-Version", "2021-02-05")
+                .header(CLERK_API_VERSION_HEADER, CLERK_API_VERSION)
                 .headers(headers -> headers.setBearerAuth(secretKey))
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(),
@@ -153,6 +187,10 @@ public class ClerkInvitationClient {
     }
 
     public Mono<String> send(String email, int subcontractorId) {
+        return send(email, subcontractorId, UUID.randomUUID());
+    }
+
+    public Mono<String> send(String email, int subcontractorId, UUID attemptId) {
         if (secretKey.isBlank()) {
             return Mono.error(ClerkInvitationException.permanent("Clerk invitation credentials are missing"));
         }
@@ -164,7 +202,10 @@ public class ClerkInvitationClient {
                 .bodyValue(Map.of(
                         "email_address", email,
                         "ignore_existing", false,
-                        "public_metadata", Map.of("subcontractorId", subcontractorId, "role", "SUBCONTRACTOR")))
+                        "public_metadata", Map.of(
+                                SUBCONTRACTOR_ID_METADATA, subcontractorId,
+                                INVITATION_ATTEMPT_METADATA, attemptId.toString(),
+                                "role", "SUBCONTRACTOR")))
                 .retrieve()
                 .onStatus(status -> !status.is2xxSuccessful(), ClerkInvitationClient::invitationRejected)
                 .bodyToMono(ClerkInvitation.class)
@@ -174,6 +215,14 @@ public class ClerkInvitationClient {
     }
 
     private static <T> Mono<T> protect(Mono<T> operation, CircuitBreaker circuitBreaker, String action) {
+        return withRequestTimeout(operation, action)
+                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
+                .onErrorMap(CallNotPermittedException.class,
+                        error -> ClerkInvitationException.temporary(
+                                "Clerk " + action + "s are temporarily unavailable", error));
+    }
+
+    private static <T> Mono<T> withRequestTimeout(Mono<T> operation, String action) {
         return operation.timeout(REQUEST_TIMEOUT)
                 .onErrorMap(TimeoutException.class,
                         error -> ClerkInvitationException.temporary("Clerk did not respond in time", error))
@@ -181,11 +230,7 @@ public class ClerkInvitationClient {
                         error -> ClerkInvitationException.temporary("Clerk could not be reached", error))
                 .onErrorMap(error -> error instanceof CodecException || error instanceof WebClientResponseException,
                         error -> ClerkInvitationException.temporary(
-                                "Clerk returned an invalid " + action + " response", error))
-                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
-                .onErrorMap(CallNotPermittedException.class,
-                        error -> ClerkInvitationException.temporary(
-                                "Clerk " + action + "s are temporarily unavailable", error));
+                                "Clerk returned an invalid " + action + " response", error));
     }
 
     private static Mono<? extends Throwable> invitationRejected(ClientResponse response) {
@@ -223,7 +268,7 @@ public class ClerkInvitationClient {
                                        @JsonProperty("public_metadata") Map<String, Object> metadata) {
         Optional<ClerkSubcontractorIdentity> subcontractorIdentity() {
             if (metadata == null || emailAddresses == null
-                    || !(metadata.get("subcontractorId") instanceof Integer subcontractorId) || subcontractorId <= 0) {
+                    || !(metadata.get(SUBCONTRACTOR_ID_METADATA) instanceof Integer subcontractorId) || subcontractorId <= 0) {
                 return Optional.empty();
             }
             var verifiedEmails = emailAddresses.stream()
@@ -255,7 +300,12 @@ public class ClerkInvitationClient {
 
         boolean isRecoverableFor(String email, int subcontractorId) {
             return matchesEmail(email) && ("pending".equals(status) || "accepted".equals(status))
-                    && metadata != null && Objects.equals(metadata.get("subcontractorId"), subcontractorId);
+                    && metadata != null && Objects.equals(metadata.get(SUBCONTRACTOR_ID_METADATA), subcontractorId);
+        }
+
+        boolean matchesAttempt(int subcontractorId, UUID attemptId) {
+            return metadata != null && Objects.equals(metadata.get(SUBCONTRACTOR_ID_METADATA), subcontractorId)
+                    && attemptId.toString().equals(metadata.get(INVITATION_ATTEMPT_METADATA));
         }
 
         private boolean matchesEmail(String email) {

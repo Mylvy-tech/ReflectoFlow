@@ -2,7 +2,10 @@ import type { APIRequestContext } from '@playwright/test'
 import { testSubcontractor } from '../../../shared/data/accountDetails'
 import { testCredentials } from '../../../shared/data/credentials'
 
-const ownerHeaders = { Authorization: 'Bearer ' + testCredentials.ownerToken, 'Accept-Language': 'en' }
+const ownerHeaders = {
+  Authorization: 'Bearer ' + testCredentials.ownerToken,
+  'Accept-Language': 'en',
+}
 
 export function postSubcontractor(request: APIRequestContext, email: string) {
   return request.post(process.env.REFLECTOFLOW_TEST_API_URL + '/api/subcontractors', {
@@ -12,7 +15,6 @@ export function postSubcontractor(request: APIRequestContext, email: string) {
 }
 
 export function retrySubcontractorInvitation(request: APIRequestContext, id: number) {
-  return request.post(process.env.REFLECTOFLOW_TEST_API_URL + `/api/subcontractors/${id}/invitation/retry`, {
-    headers: ownerHeaders,
-  })
+  const path = `/api/subcontractors/${id}/invitation/retry`
+  return request.post(process.env.REFLECTOFLOW_TEST_API_URL + path, { headers: ownerHeaders })
 }

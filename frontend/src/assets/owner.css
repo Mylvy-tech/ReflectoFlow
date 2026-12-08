@@ -21,7 +21,7 @@
 }
 
 .owner-layout h1 {
-  font-size: 40px;
+  font-size: var(--font-size-h1);
   letter-spacing: -0.6px;
 }
 
@@ -38,7 +38,7 @@
 
 .owner-page-heading p {
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--font-size-small);
   line-height: 1.5;
 }
 
@@ -64,7 +64,7 @@
   border-radius: var(--radius-pill);
   background: var(--color-success-background);
   color: var(--color-success);
-  font-size: 14px;
+  font-size: var(--font-size-label);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: normal;
@@ -95,7 +95,7 @@
   background: var(--color-brand);
   box-shadow: var(--shadow-owner-button);
   color: var(--color-text-inverse);
-  font-size: 16px;
+  font-size: var(--font-size-button);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -127,7 +127,7 @@
 
 @media (max-width: 700px) {
   .owner-layout h1 {
-    font-size: 30px;
+    font-size: var(--font-size-h1-mobile);
     letter-spacing: -0.3px;
   }
 

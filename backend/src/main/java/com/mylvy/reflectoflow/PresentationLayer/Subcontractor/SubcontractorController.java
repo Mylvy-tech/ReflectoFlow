@@ -69,10 +69,10 @@ public class SubcontractorController {
     }
 
     @PostMapping("/me/account-link")
-    public Mono<SubcontractorResponseDTO> linkAccount(ServerWebExchange exchange) {
+    public Mono<SubcontractorAccountLinkResponseDTO> linkAccount(ServerWebExchange exchange) {
         return requireRole(exchange, SUBCONTRACTOR_ROLE)
                 .flatMap(account -> service.linkAccount(account.getName()))
-                .map(responseMapper::toResponse);
+                .map(responseMapper::toAccountLinkResponse);
     }
 
     private Mono<Authentication> requireRole(ServerWebExchange exchange, String role) {
