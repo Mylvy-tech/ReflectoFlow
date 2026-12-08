@@ -31,7 +31,7 @@ jobs:
     env:
       POSTGRES_DB: reflectoflow
       POSTGRES_USER: reflectoflow
-      POSTGRES_PORT: 55432
+      POSTGRES_PORT: '0'
       REFLECTOFLOW_API_IMAGE: reflectoflow-api:${{ github.sha }}
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174
@@ -89,6 +89,12 @@ jobs:
       - name: Start the database and the API
         working-directory: .
         run: docker compose --profile app up --build -d
+
+      - name: Read the PostgreSQL port
+        working-directory: .
+        run: |
+          address="$(docker compose port db 5432)"
+          echo "POSTGRES_PORT=${address##*:}" >> "$GITHUB_ENV"
 
       - name: Smoke test the API image with PostgreSQL
         working-directory: .
