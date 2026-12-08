@@ -39,14 +39,6 @@ docs/       diagrams and System Document
 | API | 8080 |
 | Front end | 5173 |
 
-### API image
-
-Pull requests run the Vue and Java builds, unit tests, Playwright tests, and a Docker smoke test with PostgreSQL. Once those checks pass on `main`, GitHub Actions publishes the tested API image as `ghcr.io/mylvy-tech/reflectoflow-api:<commit-sha>`.
-
-To run a published image, set `REFLECTOFLOW_API_IMAGE` to its full tag and run `docker compose --profile app up --no-build`. Compose reads `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `CLERK_SECRET_KEY` from the runtime environment or your local `.env`. Set `POSTGRES_PORT` to change the PostgreSQL port on your machine.
-
-For a private image, authenticate with `docker login ghcr.io` using a GitHub classic personal access token with `read:packages`.
-
 ## How we work
 
 - Every change to `main` goes through a pull request with two approvals and passing checks.
