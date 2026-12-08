@@ -15,6 +15,9 @@ jobs:
     timeout-minutes: 30
     env:
       POSTGRES_DB: reflectoflow
+      E2E_JWKS_PORT: 4180
+      CLERK_ISSUER: http://e2e.reflectoflow.test
+      CLERK_JWKS_URL: http://host.docker.internal:4180/.well-known/jwks.json
       POSTGRES_USER: reflectoflow
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174

@@ -7,6 +7,7 @@ const baseURL = `http://${host}:${port}`
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './tests/shared/auth/global-setup.ts',
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,

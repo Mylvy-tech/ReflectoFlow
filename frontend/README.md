@@ -72,6 +72,18 @@ Run `npx playwright show-report` to open the HTML report or `npm run test:e2e --
 GitHub Actions runs the suite on pull requests targeting `main` and pushes to `main`.
 Download the `playwright-text-report` and `playwright-report` artifacts from the run page for the text and HTML reports, including when tests fail.
 
+The Owner tests sign in without Clerk. Before the tests, Playwright starts a test token provider (`tests/shared/auth/`) on port `E2E_JWKS_PORT` (4180 by default) and signs tokens with its own key. The API must check tokens against that provider, so start it with these values (CI sets them in `.github/workflows/playwright.yml`):
+
+```sh
+CLERK_ISSUER=http://e2e.reflectoflow.test
+# API in Docker (docker compose --profile app up):
+CLERK_JWKS_URL=http://host.docker.internal:4180/.well-known/jwks.json
+# API started from the IDE on your machine:
+# CLERK_JWKS_URL=http://localhost:4180/.well-known/jwks.json
+```
+
+The tests read `CLERK_ISSUER` too, so both sides use the same value.
+
 ### Lint with [ESLint](https://eslint.org/)
 
 ```sh
