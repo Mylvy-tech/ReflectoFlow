@@ -20,11 +20,25 @@ jobs:
       FRONTEND_ORIGIN: http://localhost:4174
       # Where the page sends its requests (read by the Vite dev server)
       VITE_API_URL: http://127.0.0.1:8080
-      # Clerk
-      CLERK_ISSUER: https://test.example.com
-      CLERK_JWKS_URL: https://test.example.com/.well-known/jwks.json
-      CLERK_SECRET_KEY: sk_test_dummy
+      # Clerk backend
+      CLERK_ISSUER: ${{ secrets.CLERK_ISSUER }}
+      CLERK_JWKS_URL: ${{ secrets.CLERK_JWKS_URL }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
       CLERK_AUTHORIZED_ORIGIN: http://localhost:4174
+
+      # Clerk frontend and Playwright
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+
+      # E2E test accounts
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+
+      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
+      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
+
+      E2E_SUBCONTRACTOR_EMAIL: ${{ secrets.E2E_SUBCONTRACTOR_EMAIL }}
+      E2E_SUBCONTRACTOR_PASSWORD: ${{ secrets.E2E_SUBCONTRACTOR_PASSWORD }}
     defaults:
       run:
         working-directory: frontend
