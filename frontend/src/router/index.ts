@@ -13,6 +13,11 @@ const router = createRouter({
       name: 'quote-request',
       component: () => import('../views/QuoteRequestView.vue'),
     },
+    {
+      path: '/sign-in',
+      name: 'sign-in',
+      component: () => import('../views/SignInView.vue'),
+    }
   ],
 
   scrollBehavior(_to, _from, savedPosition) {

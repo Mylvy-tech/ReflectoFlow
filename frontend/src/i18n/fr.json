@@ -2,7 +2,8 @@
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Demander une soumission",
-    "language": "Langue"
+    "language": "Langue",
+    "signIn": "Connexion"
   },
   "home": {
     "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",

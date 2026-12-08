@@ -2,8 +2,11 @@
 import { watchEffect } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useAuth, UserButton } from '@clerk/vue'
 
 const { t, locale } = useI18n()
+
+const { isLoaded, isSignedIn, getToken } = useAuth()
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -11,6 +14,32 @@ watchEffect(() => {
 
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
+}
+
+async function testAuthentication() {
+  const token = await getToken.value()
+
+  if (!token) {
+    console.log('No JWT received')
+    return
+  }
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_API_BASE_URL}/api/auth/me`,
+      {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    )
+
+    console.log('HTTP status:', response.status)
+    console.log('Response:', await response.text())
+  } catch (error) {
+    console.error('API request failed:', error)
+  }
 }
 </script>
 
@@ -44,6 +73,18 @@ function setLanguage(language: 'fr' | 'en') {
         EN
       </button>
     </nav>
+
+    <template v-if="isLoaded" class="sign-in-button">
+      <UserButton v-if="isSignedIn"/>
+      <RouterLink v-else to="/sign-in" class="sign-in-button">
+        {{ t('app.signIn')}}
+      </RouterLink>
+    </template>
+
+    <button v-if="isSignedIn" @click="testAuthentication">
+      Test Authentication
+    </button>
+
   </header>
 
   <RouterView />
@@ -128,5 +169,23 @@ function setLanguage(language: 'fr' | 'en') {
     margin-bottom: 28px;
     padding-bottom: 20px;
   }
+}
+
+.sign-in-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sign-in-button:hover {
+    background-color: #1d4ed8;
 }
 </style>

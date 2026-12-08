@@ -2,7 +2,8 @@
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Request a quote",
-    "language": "Language"
+    "language": "Language",
+    "signIn": "Sign In"
   },
   "home": {
     "tagline": "Window film for your home or business.",
