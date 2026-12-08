@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.Clerk;
 
 import com.clerk.backend_api.Clerk;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -8,10 +9,9 @@ import org.springframework.context.annotation.Configuration;
 public class ClerkConfig {
 
     @Bean
-    public Clerk clerk(){
+    public Clerk clerk(@Value("${clerk.secret-key}") String secretKey) {
         return Clerk.builder()
-                .bearerAuth(System.getenv("CLERK_SECRET_KEY"))
+                .bearerAuth(secretKey)
                 .build();
     }
-
 }

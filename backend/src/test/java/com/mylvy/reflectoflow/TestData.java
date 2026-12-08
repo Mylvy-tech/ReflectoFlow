@@ -34,6 +34,13 @@ public final class TestData {
         return model;
     }
 
+    public static QuoteRequest entity(String publicId, QuoteRequestStatus status, Instant requestedAt) {
+        QuoteRequest entity = entity(publicId);
+        entity.setStatus(status);
+        entity.setRequestedAt(requestedAt);
+        return entity;
+    }
+
     /** An entity as it looks after being saved: SUBMITTED, with a date, and the given public id. */
     public static QuoteRequest entity(String publicId) {
         QuoteRequest entity = REQUEST_MAPPER.toEntity(validRequestModel(), new QuoteRequestIdentifier(publicId));

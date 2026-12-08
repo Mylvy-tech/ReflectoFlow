@@ -6,6 +6,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.Exceptions.ApplicationExceptions;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequResponseModel;
 
@@ -45,6 +46,12 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
                 })
                 .flatMap(repository::save)
                 .map(responseMapper::toRespondModel);
+    }
+
+    @Override
+    public Flux<NewQuoteRequestResponseModel> getNewQuoteRequests() {
+        return repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED)
+                .map(responseMapper::toNewQuoteRequestModel);
     }
 
 

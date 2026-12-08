@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.MappingLayer.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
+import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequResponseModel;
 import org.mapstruct.*;
 //import org.springframework.hateoas.Link;
@@ -33,4 +34,14 @@ public interface QuoteReqResponseMapper {
     QuoteRequResponseModel toRespondModel(QuoteRequest quoteRequest);
 
     List<QuoteRequResponseModel> entityListToRespondModel (List<QuoteRequest> quoteRequests);
+
+    @Mappings({
+            @Mapping(source = "quoteRequestIdentifier.quoteRequestId", target = "quoteRequestId"),
+            @Mapping(source = "serviceAddress.street", target = "street"),
+            @Mapping(source = "serviceAddress.city", target = "city"),
+            @Mapping(source = "serviceAddress.province", target = "province"),
+            @Mapping(source = "serviceAddress.postalCode", target = "postalCode"),
+            @Mapping(source = "requestedProjectType", target = "projectType"),
+    })
+    NewQuoteRequestResponseModel toNewQuoteRequestModel(QuoteRequest quoteRequest);
 }

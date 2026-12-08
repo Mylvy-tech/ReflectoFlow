@@ -31,10 +31,14 @@ spring:
           issuer-uri: ${CLERK_ISSUER}
           jwk-set-uri: ${CLERK_JWKS_URL}
 
-
 app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+  security:
+    role-claim: ${CLERK_ROLE_CLAIM:role}
+
+clerk:
+  secret-key: ${CLERK_SECRET_KEY:}
 
 
 logging:
@@ -75,6 +79,13 @@ spring:
     url: r2dbc:h2:mem:///testdb;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
     username: sa
     password:
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://clerk.test.invalid
+          jwk-set-uri: https://clerk.test.invalid/.well-known/jwks.json
 
   # Tests use H2 and build the table from the same SQL file Flyway uses
   flyway:

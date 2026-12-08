@@ -87,7 +87,7 @@ class QuoteRequestControllerTest {
     @Test
     void listingTheRequests_isNotPublic() {
         webTestClient.get().uri("/api/quote-requests").exchange()
-                .expectStatus().isEqualTo(405);
+                .expectStatus().isUnauthorized();
     }
 
     @Test

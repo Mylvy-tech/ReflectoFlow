@@ -7,6 +7,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.RequestedProjectType;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequResponseModel;
 import com.mylvy.reflectoflow.TestData;
 import java.util.List;
@@ -51,6 +52,41 @@ class QuoteReqResponseMapperTest {
     @Test
     void toRespondModel_withNull_returnsNull() {
         assertThat(mapper.toRespondModel(null)).isNull();
+    }
+
+    @Test
+    void toNewQuoteRequestModel_mapsTheFieldsOfTheOwnerList() {
+        NewQuoteRequestResponseModel response = mapper.toNewQuoteRequestModel(TestData.entity("id-1"));
+
+        assertThat(response.getQuoteRequestId()).isEqualTo("id-1");
+        assertThat(response.getName()).isEqualTo("Marie Tremblay");
+        assertThat(response.getStreet()).isEqualTo("123 Rue Principale");
+        assertThat(response.getCity()).isEqualTo("Chambly");
+        assertThat(response.getProvince()).isEqualTo("QC");
+        assertThat(response.getPostalCode()).isEqualTo("J3L 1A1");
+        assertThat(response.getProjectType()).isEqualTo(RequestedProjectType.RESIDENTIAL);
+        assertThat(response.getRequestedAt()).isEqualTo(TestData.REQUESTED_AT);
+    }
+
+    @Test
+    void toNewQuoteRequestModel_withoutAnIdentifierOrAnAddress_leavesThoseFieldsEmpty() {
+        QuoteRequest entity = TestData.entity("id-1");
+        entity.setQuoteRequestIdentifier(null);
+        entity.setServiceAddress(null);
+
+        NewQuoteRequestResponseModel response = mapper.toNewQuoteRequestModel(entity);
+
+        assertThat(response.getQuoteRequestId()).isNull();
+        assertThat(response.getStreet()).isNull();
+        assertThat(response.getCity()).isNull();
+        assertThat(response.getProvince()).isNull();
+        assertThat(response.getPostalCode()).isNull();
+        assertThat(response.getName()).isEqualTo("Marie Tremblay");
+    }
+
+    @Test
+    void toNewQuoteRequestModel_withNull_returnsNull() {
+        assertThat(mapper.toNewQuoteRequestModel(null)).isNull();
     }
 
     @Test
