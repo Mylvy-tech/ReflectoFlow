@@ -84,6 +84,7 @@ spring:
   # Tests use H2 and build the table from the same SQL file Flyway uses
   flyway:
     enabled: false
+    password: ""
 
   sql:
     init:
