@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
+
 @RestController
 @RequestMapping("/api/quote-requests")
 public class QuoteRequestController {
@@ -19,7 +22,7 @@ public class QuoteRequestController {
     }
 
 
-    @PreAuthorize("hasRole('CLIENT') or isAnonymous()")
+    @PreAuthorize("isAnonymous() or hasRole('CLIENT')")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public Mono<QuoteRequResponseModel> createQuoteRequest(
@@ -28,5 +31,4 @@ public class QuoteRequestController {
                 .transform(RequestValidator.validateBody())
                 .flatMap(requestModel -> quoteRequestService.createQuoteRequest(Mono.just(requestModel)));
     }
-
 }
