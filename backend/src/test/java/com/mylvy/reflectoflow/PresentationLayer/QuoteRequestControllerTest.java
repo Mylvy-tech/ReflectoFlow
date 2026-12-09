@@ -15,7 +15,7 @@ import static org.springframework.security.test.web.reactive.server.SecurityMock
 
 @SpringBootTest
 @ActiveProfiles("test")
-class QuoteRequestControllerIntegrationTest {
+class QuoteRequestControllerTest {
 
     @Autowired
     private ApplicationContext context;

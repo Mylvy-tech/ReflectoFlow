@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 
-class QuoteReqResponseMapperUnitTest {
+class QuoteReqResponseMapperTest {
 
     private final QuoteReqResponseMapper mapper = Mappers.getMapper(QuoteReqResponseMapper.class);
 

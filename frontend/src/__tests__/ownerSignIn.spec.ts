@@ -5,9 +5,6 @@ import App from '@/App.vue'
 import { i18n } from '@/i18n'
 import router from '@/router'
 
-vi.mock('@/components/OwnerHeader.vue', () => ({ default: { template: '<header />' } }))
-vi.mock('@/components/SiteFooter.vue', () => ({ default: { template: '<footer />' } }))
-
 let clerkUserId = 'user_owner'
 
 vi.mock('@clerk/vue', () => ({
@@ -51,6 +48,8 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
   try {
     await flushPromises()
     expect(app.get('h1').text()).toBe('Ajouter un sous-traitant')
+    expect(app.get('header').find('img').exists()).toBe(false)
+    expect(app.get('footer').text()).not.toContain('Résidentiel et commercial')
     await app.get('#fullName').setValue('Jean Roy')
     await app.get('#email').setValue('jean@example.com')
     await app.get('#phone').setValue('5145551234')

@@ -35,9 +35,6 @@ async function signOut() {
 <template>
   <header class="owner-header">
     <RouterLink :to="{ name: 'owner-dashboard' }" class="owner-brand">
-      <span class="owner-mark">
-        <img src="/images/reflecto-prestige-logo.png" alt="" width="598" height="598" />
-      </span>
       {{ site.name }}
     </RouterLink>
 
@@ -96,30 +93,11 @@ async function signOut() {
   display: flex;
   align-items: center;
   flex: 1;
-  gap: var(--space-8);
   min-height: 48px;
   color: var(--color-heading);
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
-}
-
-.owner-mark {
-  position: relative;
-  display: block;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
-  overflow: hidden;
-  border-radius: var(--space-4);
-}
-
-.owner-mark img {
-  position: absolute;
-  top: -64.71%;
-  left: -97.06%;
-  width: 294.12%;
-  max-width: none;
 }
 
 .owner-navigation {

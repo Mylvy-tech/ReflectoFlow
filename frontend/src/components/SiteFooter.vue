@@ -24,7 +24,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
             {{ site.name }}
           </RouterLink>
 
-          <p>
+          <p v-if="!ownerWorkspace">
             {{
               t(
                 'Montréal • Résidentiel et commercial',
@@ -148,11 +148,6 @@ a:hover {
 .owner-footer .footer-grid {
   grid-template-columns: minmax(0, 390px) minmax(0, 300px) minmax(0, 1fr);
   gap: var(--space-32);
-}
-
-.owner-footer .footer-brand p {
-  margin-top: var(--space-8);
-  line-height: 1.5;
 }
 
 .owner-footer nav {

@@ -14,7 +14,7 @@ import reactor.test.StepVerifier;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class QuoteRequestRepositoryIntegrationTest {
+class QuoteRequestRepositoryTest {
 
     @Autowired
     private QuoteRequestRepository repository;

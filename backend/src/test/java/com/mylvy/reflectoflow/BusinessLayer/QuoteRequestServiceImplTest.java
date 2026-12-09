@@ -28,7 +28,7 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 @ExtendWith(MockitoExtension.class)
-class QuoteRequestServiceUnitTest {
+class QuoteRequestServiceImplTest {
 
     @Mock
     private QuoteRequestRepository repository;
