@@ -38,7 +38,7 @@ function requireEnv(name: string): string {
 }
 
 // Opens a connection, runs the query, and always closes the connection
-async function query<T extends object>(sql: string, values: unknown[]): Promise<T[]> {
+export async function query<T extends object>(sql: string, values: unknown[]): Promise<T[]> {
   const client = new Client({
     host: process.env.POSTGRES_HOST ?? '127.0.0.1',
     port: Number(process.env.POSTGRES_PORT ?? 5432),

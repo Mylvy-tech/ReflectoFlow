@@ -57,6 +57,32 @@
       "permissionError": "Connectez-vous comme propriétaire pour ajouter un sous-traitant.",
       "networkError": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "saveError": "L’ajout n’a pas pu être confirmé. Vérifiez les coordonnées avant de réessayer."
+    },
+    "newRequests": {
+      "title": "Nouvelles demandes",
+      "loading": "Chargement des nouvelles demandes…",
+      "address": "{street}, {city}, {province} {postalCode}",
+      "submittedAt": "Reçue le {date}",
+      "status": "Nouvelle · À examiner",
+      "empty": {
+        "title": "Aucune nouvelle demande",
+        "message": "Les nouvelles demandes de soumission apparaîtront ici dès qu'un client en enverra une."
+      },
+      "errors": {
+        "permission": {
+          "title": "Accès réservé au propriétaire",
+          "message": "Connectez-vous avec un compte propriétaire pour voir les demandes."
+        },
+        "network": {
+          "title": "Serveur injoignable",
+          "message": "Vérifiez votre connexion, puis réessayez."
+        },
+        "server": {
+          "title": "Les demandes n'ont pas pu être chargées",
+          "message": "Réessayez dans quelques instants."
+        }
+      },
+      "retry": "Réessayer"
     }
   },
   "subcontractor": {

@@ -57,6 +57,32 @@
       "permissionError": "Sign in as the Owner before adding a subcontractor.",
       "networkError": "The server could not be reached. Check your connection and try again.",
       "saveError": "The save could not be confirmed. Check the subcontractor details before trying again."
+    },
+    "newRequests": {
+      "title": "New requests",
+      "loading": "Loading the new requests…",
+      "address": "{street}, {city}, {province} {postalCode}",
+      "submittedAt": "Received on {date}",
+      "status": "New · To review",
+      "empty": {
+        "title": "No new requests",
+        "message": "New quote requests will appear here as soon as a client sends one."
+      },
+      "errors": {
+        "permission": {
+          "title": "Owner access only",
+          "message": "Sign in with an owner account to see the requests."
+        },
+        "network": {
+          "title": "Server unreachable",
+          "message": "Check your connection, then try again."
+        },
+        "server": {
+          "title": "The requests could not be loaded",
+          "message": "Try again in a few moments."
+        }
+      },
+      "retry": "Try again"
     }
   },
   "subcontractor": {

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.RequestedProjectType;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
@@ -57,6 +58,34 @@ class QuoteRequestServiceImplTest {
         // lenient: the "save fails" tests never reach these steps
         lenient().when(trackingLinkService.createLink(any(QuoteRequest.class))).thenReturn(Mono.just("token-1"));
         lenient().when(trackingLinkService.sendLink(any(QuoteRequest.class), any())).thenReturn(Mono.empty());
+    }
+
+    @Test
+    void getNewQuoteRequests_asksForSubmittedRequests_andKeepsTheOrderOfTheRepository() {
+        when(repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED))
+                .thenReturn(Flux.just(TestData.entity("newest"), TestData.entity("oldest")));
+
+        StepVerifier.create(service.getNewQuoteRequests())
+                .assertNext(response -> {
+                    assertThat(response.getQuoteRequestId()).isEqualTo("newest");
+                    assertThat(response.getName()).isEqualTo("Marie Tremblay");
+                    assertThat(response.getStreet()).isEqualTo("123 Rue Principale");
+                    assertThat(response.getCity()).isEqualTo("Chambly");
+                    assertThat(response.getProvince()).isEqualTo("QC");
+                    assertThat(response.getPostalCode()).isEqualTo("J3L 1A1");
+                    assertThat(response.getProjectType()).isEqualTo(RequestedProjectType.RESIDENTIAL);
+                    assertThat(response.getRequestedAt()).isEqualTo(TestData.REQUESTED_AT);
+                })
+                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("oldest"))
+                .verifyComplete();
+        verify(repository).findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED);
+    }
+
+    @Test
+    void getNewQuoteRequests_withNoSubmittedRequest_returnsNothing() {
+        when(repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED)).thenReturn(Flux.empty());
+
+        StepVerifier.create(service.getNewQuoteRequests()).verifyComplete();
     }
 
     // ---------- getAllQuoteRequests ----------
