@@ -16,7 +16,7 @@ app.use(router)
 app.use(i18n)
 
 app.use(clerkPlugin, {
-    publishableKey: 'pk_test_bm9ibGUtZ3JhY2tsZS05MzMxLmNsZXJrLmFjY291bnRzLmRldiQ'
+    publishableKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 })
 
 app.mount('#app')
