@@ -41,6 +41,21 @@ app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
 
+  # Address of the website. The tracking link in the email is <base-url>/track/<token>.
+  base-url: ${APP_BASE_URL:http://localhost:5173}
+
+  tracking:
+    # How long a tracking link works. 90 days: the Visitor has only one link until US-46,
+    # and must still be able to use it to approve the quote (Sprint 3).
+    link-validity-days: 90
+
+  email:
+    # Empty key: the email is written to the log instead of being sent (local work and CI).
+    resend-api-key: ${RESEND_API_KEY:}
+    resend-url: https://api.resend.com
+    # Sprint 1: Resend's test sender. It only delivers to the address of the Resend account.
+    from: ${EMAIL_FROM:Reflecto Prestige <onboarding@resend.dev>}
+
 
 logging:
   level:
@@ -77,11 +92,13 @@ spring:
       on-profile: test
 
   r2dbc:
-    url: r2dbc:h2:mem:///testdb;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
+    # ${random.uuid}: each Spring test context gets its own empty database. Test classes that
+    # replace a bean (@MockitoBean) start a second context, and it must not build the tables twice.
+    url: r2dbc:h2:mem:///testdb-${random.uuid};DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE
     username: sa
     password:
 
-  # Tests use H2 and build the table from the same SQL file Flyway uses
+  # Tests use H2 and build the tables from the same SQL files Flyway uses (add every new migration here)
   flyway:
     enabled: false
     password: ""
@@ -89,4 +106,11 @@ spring:
   sql:
     init:
       mode: always
-      schema-locations: classpath:db/migration/V1__create_quote_requests.sql
+      schema-locations:
+        - classpath:db/migration/V1__create_quote_requests.sql
+        - classpath:db/migration/V2__add_language_and_tracking_links.sql
+
+# Tests never send a real email, even when .env has a Resend key
+app:
+  email:
+    resend-api-key: ""

@@ -36,6 +36,13 @@ services:
       CLERK_JWKS_URL: ${CLERK_JWKS_URL}
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY}
       CLERK_AUTHORIZED_ORIGIN: ${CLERK_AUTHORIZED_ORIGIN}
+      # US-27 emails. No key (for example in CI): the email is written to the log instead of being sent.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Sender of the emails. Same default as application.yaml (never empty: Resend refuses an empty sender).
+      # Visitors only receive the emails once the sender is on a domain verified in Resend.
+      EMAIL_FROM: "${EMAIL_FROM:-Reflecto Prestige <onboarding@resend.dev>}"
+      # Address of the website, used in the tracking link of the email
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
     ports:
       - "8080:8080"
     env_file:

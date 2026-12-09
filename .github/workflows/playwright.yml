@@ -54,6 +54,21 @@ jobs:
           echo "::add-mask::$password"
           echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
 
+      # Generate a temporary .env file for Docker Compose
+      - name: Generate temporary environment file
+        working-directory: .
+        run: |
+          cat > .env <<EOF
+          POSTGRES_DB=$POSTGRES_DB
+          POSTGRES_USER=$POSTGRES_USER
+          POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+          FRONTEND_ORIGIN=$FRONTEND_ORIGIN
+          CLERK_ISSUER=$CLERK_ISSUER
+          CLERK_JWKS_URL=$CLERK_JWKS_URL
+          CLERK_SECRET_KEY=$CLERK_SECRET_KEY
+          CLERK_AUTHORIZED_ORIGIN=$CLERK_AUTHORIZED_ORIGIN
+          EOF
+
       - name: Start the database and the API
         working-directory: .
         run: docker compose --profile app up --build -d

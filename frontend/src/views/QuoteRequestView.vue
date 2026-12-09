@@ -220,6 +220,11 @@ function startNewRequest() {
         {{ t('confirmation.message') }}
       </p>
 
+      <!-- US-27: the tracking link is sent by email -->
+      <p class="confirmation-message" data-test="tracking-email-notice">
+        {{ t('confirmation.trackingEmail') }}
+      </p>
+
       <p class="confirmation-reference">
         <span>{{ t('confirmation.reference') }}</span>
         <strong data-test="reference">

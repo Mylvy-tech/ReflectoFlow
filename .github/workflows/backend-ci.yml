@@ -9,6 +9,14 @@ on:
 jobs:
   backend-build-test:
     runs-on: ubuntu-latest
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      SPRING_DOCKER_COMPOSE_ENABLED: false
+      CLERK_ISSUER: https://test.example.com
+      CLERK_JWKS_URL: https://test.example.com/.well-known/jwks.json
+      CLERK_SECRET_KEY: sk_test_dummy
+      CLERK_AUTHORIZED_ORIGIN: http://localhost:5173
+      FRONTEND_ORIGIN: http://localhost:5173
     defaults:
       run:
         working-directory: backend

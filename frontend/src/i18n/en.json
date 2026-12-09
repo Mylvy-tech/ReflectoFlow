@@ -107,7 +107,8 @@
     "title": "Thank you, your request was sent",
     "message": "We received your quote request and will contact you soon.",
     "reference": "Your reference number:",
-    "newRequest": "Send another request"
+    "newRequest": "Send another request",
+    "trackingEmail": "We sent you an email with a private link to follow your request. Check your spam folder if you do not see it."
   },
   "errors": {
     "server": "Your request could not be saved. Please try again.",
@@ -116,5 +117,32 @@
       "title": "Access Denied",
       "message": "You do not have permission to access this page."
     }
+  },
+  "tracking": {
+    "loading": "Loading your request...",
+    "title": "Your quote request",
+    "reference": "Reference number",
+    "requestedOn": "Sent on",
+    "projectType": "Project type",
+    "status": "Status",
+    "statuses": {
+      "SUBMITTED": "Received",
+      "UNDER_REVIEW": "Under review",
+      "QUOTED": "Quote ready",
+      "CANCELLED": "Cancelled"
+    },
+    "expired": {
+      "title": "This link has expired",
+      "message": "For your security, tracking links only work for a limited time."
+    },
+    "invalid": {
+      "title": "This link is not valid",
+      "message": "We could not find a request for this link. Check that you copied the whole link from the email."
+    },
+    "error": {
+      "title": "Your request could not be loaded",
+      "message": "Please try again in a few minutes."
+    },
+    "contact": "To get a new link, contact Reflecto Prestige:"
   }
 }
