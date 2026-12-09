@@ -3,19 +3,8 @@ name: Playwright Tests
 on:
   pull_request:
     branches: [main]
-  workflow_call:
-    inputs:
-      archive_image:
-        description: Save the tested API image for publishing
-        type: boolean
-        default: false
-    outputs:
-      artifact_id:
-        value: ${{ jobs.playwright.outputs.artifact_id }}
-      archive_file:
-        value: ${{ jobs.playwright.outputs.archive_file }}
-      image_ref:
-        value: ${{ jobs.playwright.outputs.image_ref }}
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -24,15 +13,10 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      artifact_id: ${{ steps.upload_image.outputs.artifact-id }}
-      archive_file: ${{ steps.save_image.outputs.archive_file }}
-      image_ref: ${{ steps.save_image.outputs.image_ref }}
     env:
       POSTGRES_DB: reflectoflow
       POSTGRES_USER: reflectoflow
       POSTGRES_PORT: '0'
-      REFLECTOFLOW_API_IMAGE: reflectoflow-api:${{ github.sha }}
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174
       # Where the page sends its requests (read by the Vite dev server)
@@ -139,25 +123,6 @@ jobs:
           REFLECTOFLOW_LIVE_CLERK_E2E: '1'
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-clerk
         run: npm run test:e2e
-
-      - name: Save the tested API image
-        id: save_image
-        if: inputs.archive_image
-        run: |
-          archive=reflectoflow-api.tar
-          docker image save --output "$RUNNER_TEMP/$archive" "$REFLECTOFLOW_API_IMAGE"
-          printf 'archive_file=%s\nimage_ref=%s\n' "$archive" "$REFLECTOFLOW_API_IMAGE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload the tested API image
-        id: upload_image
-        if: inputs.archive_image
-        uses: actions/upload-artifact@v7
-        with:
-          name: reflectoflow-api-${{ github.sha }}
-          path: ${{ runner.temp }}/${{ steps.save_image.outputs.archive_file }}
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
 
       - name: Show the API logs
         if: ${{ failure() }}
