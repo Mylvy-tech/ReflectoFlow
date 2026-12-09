@@ -3,7 +3,10 @@
     "title": "ReflectoFlow",
     "requestQuote": "Request a quote",
     "language": "Language",
-    "signIn": "Sign In"
+    "signIn": "Sign In",
+    "loadingAuthentication": "Loading authentication...",
+    "loadingAccount": "Loading account...",
+    "checkingAccess": "Checking access..."
   },
   "home": {
     "tagline": "Window film for your home or business.",
@@ -113,6 +116,7 @@
   "errors": {
     "server": "Your request could not be saved. Please try again.",
     "network": "We could not reach the server. Check your connection and try again.",
+    "account": "Unable to load your account. Please try again later.",
     "forbidden": {
       "title": "Access Denied",
       "message": "You do not have permission to access this page."

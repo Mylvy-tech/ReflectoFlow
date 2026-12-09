@@ -3,7 +3,10 @@
     "title": "ReflectoFlow",
     "requestQuote": "Demander une soumission",
     "language": "Langue",
-    "signIn": "Connexion"
+    "signIn": "Connexion",
+    "loadingAuthentication": "Chargement de l’authentification...",
+    "loadingAccount": "Chargement du compte...",
+    "checkingAccess": "Vérification des droits d’accès..."
   },
   "home": {
     "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",
@@ -113,6 +116,7 @@
   "errors": {
     "server": "Votre demande n'a pas pu être enregistrée. Veuillez réessayer.",
     "network": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "account": "Impossible de charger votre compte. Veuillez réessayer plus tard.",
     "forbidden": {
       "title": "Accès refusé",
       "message": "Vous n’avez pas l’autorisation d’accéder à cette page."

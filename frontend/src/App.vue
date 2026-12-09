@@ -135,7 +135,23 @@ watch(
 
   </header>
 
-  <RouterView v-if="canAccessRoute" />
+  <div v-if="!isLoaded" class="account-status">
+    {{ t('app.loadingAuthentication') }}
+  </div>
+
+  <div v-else-if="accountLoading" class="account-status">
+    {{ t('app.loadingAccount') }}
+  </div>
+
+  <div v-else-if="accountError" role="alert" class="account-status">
+    {{ t('errors.accountError') }}
+  </div>
+
+  <RouterView v-else-if="canAccessRoute" />
+
+  <div v-else class="account-status">
+    {{ t('app.checkingAccess') }}
+  </div>
 </template>
 
 <style scoped>
@@ -235,5 +251,17 @@ watch(
 
 .sign-in-button:hover {
     background-color: #1d4ed8;
+}
+
+.account-status {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+
+  text-align: center;
 }
 </style>
