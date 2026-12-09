@@ -33,13 +33,14 @@ export function useClerkAccountSession() {
 
       const request = new AbortController()
       onCleanup(() => request.abort())
+      accountLoading.value = true
       try {
         await loadAccount(request.signal)
-      } catch (error){
+      } catch {
         if (!request.signal.aborted) {
           accountError.value = true
           console.error('Could not load the signed-in account.')
-        } 
+        }
         return
       } finally {
         if (!request.signal.aborted) {

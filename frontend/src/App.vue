@@ -115,16 +115,16 @@ watch(
     </template>
   </header>
 
-  <div v-if="!isLoaded" class="account-status">
+  <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
     {{ t('app.loadingAuthentication') }}
   </div>
 
-  <div v-else-if="accountLoading" class="account-status">
+  <div v-else-if="accountLoading" data-test="account-loading" class="account-status">
     {{ t('app.loadingAccount') }}
   </div>
 
-  <div v-else-if="accountError" role="alert" class="account-status">
-    {{ t('errors.accountError') }}
+  <div v-else-if="accountError" data-test="account-error" role="alert" class="account-status">
+    {{ t('errors.account') }}
   </div>
 
   <RouterView v-else-if="canAccessRoute" />
