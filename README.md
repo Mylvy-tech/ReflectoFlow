@@ -41,7 +41,7 @@ docs/       diagrams and System Document
 
 ## How we work
 
-- Every change to `main` goes through a pull request with two approvals and passing checks.
+- `main` is protected: every change goes through a pull request with 2 approval and passing checks.
 - One branch per Jira story: `feature/RFS-24-quote-request`, `fix/RFS-41-token-expiry`.
 - Commit messages start with the story key: `RFS-24 add quote request form`.
 
@@ -82,8 +82,7 @@ A story is done only when all of these are true.
 9. The API checks the user's role and checks that the record belongs to that user.
 10. Emails are sent in the Client's language. A failed email is logged and does not cancel the action.
 11. There are no secrets in the code. Keys and passwords live in environment variables or GitHub secrets.
-12. The story is deployed and checked in the deployment environment.
-13. The Product Owner checked the story against its acceptance criteria and accepted it.
+12. The Product Owner checked the story against its acceptance criteria and accepted it.
 
 ## Team — Mylvy Tech
 
