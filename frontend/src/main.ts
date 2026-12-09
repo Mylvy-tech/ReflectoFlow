@@ -3,6 +3,7 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { clerkPlugin } from '@clerk/vue'
+import { frFR, enUS } from '@clerk/localizations'
 
 import App from './App.vue'
 import router from './router'
@@ -14,7 +15,10 @@ if (import.meta.env.DEV && import.meta.env.MODE === 'e2e') {
   const { installTestAccount } = await import('../tests/portals/owner/fixtures/test-account')
   installTestAccount(app)
 } else {
-  app.use(clerkPlugin, { publishableKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY })
+  app.use(clerkPlugin, { 
+    publishableKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
+    localization: i18n.global.locale.value === 'fr' ? frFR : enUS,
+   })
 }
 
 app.use(createPinia())

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { UserButton } from '@clerk/vue'
+import { UserButton, updateClerkOptions } from '@clerk/vue'
+
 import { computed, inject, provide, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
+import { frFR, enUS } from '@clerk/localizations'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -17,6 +19,8 @@ if (clerk) provide(accountSessionKey, clerk.session)
 const isLoaded = computed(() => clerk?.isLoaded.value ?? false)
 const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
 const account = computed(() => clerk?.session.account.value ?? null)
+const accountLoading = computed(() => clerk?.accountLoading.value ?? false)
+const accountError = computed(() => clerk?.accountError.value ?? false)
 
 const canAccessRoute = computed(() => {
   const allowedRoles = route.meta.allowedRoles as Role[] | undefined
@@ -37,6 +41,12 @@ watchEffect(() => {
 
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
+
+  if (isLoaded.value) {
+    updateClerkOptions({
+      localization: language === 'fr' ? frFR : enUS,
+    })
+  }
 }
 
 watch(
@@ -105,7 +115,23 @@ watch(
     </template>
   </header>
 
-  <RouterView v-if="canAccessRoute" />
+  <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
+    {{ t('app.loadingAuthentication') }}
+  </div>
+
+  <div v-else-if="accountLoading" data-test="account-loading" class="account-status">
+    {{ t('app.loadingAccount') }}
+  </div>
+
+  <div v-else-if="accountError" data-test="account-error" role="alert" class="account-status">
+    {{ t('errors.account') }}
+  </div>
+
+  <RouterView v-else-if="canAccessRoute" />
+
+  <div v-else class="account-status">
+    {{ t('app.checkingAccess') }}
+  </div>
 </template>
 
 <style scoped>
@@ -205,5 +231,17 @@ watch(
 
 .sign-in-button:hover {
     background-color: #1d4ed8;
+}
+
+.account-status {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+
+  width: 100%;
+  max-width: 800px;
+  margin: 0 auto;
+
+  text-align: center;
 }
 </style>

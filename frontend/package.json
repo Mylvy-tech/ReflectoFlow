@@ -17,6 +17,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.29.2",
     "@clerk/vue": "^2.5.32",
     "pinia": "^4.0.3",
     "vue": "^3.5.42",

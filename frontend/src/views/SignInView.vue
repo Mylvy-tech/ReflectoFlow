@@ -12,7 +12,7 @@ import { SignIn } from '@clerk/vue'
 .sign-in-container {
     display:flex;
     justify-content:center;
-    align-items:center;
+    align-items:flex-start;
     min-height: 100vh;
 }
 </style>

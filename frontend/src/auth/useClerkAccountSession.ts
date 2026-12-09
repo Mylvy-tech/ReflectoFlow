@@ -1,5 +1,5 @@
 import { useAuth, useUser } from '@clerk/vue'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAccount } from '@/composables/useAccount'
 import { ApiError } from '@/services/api'
@@ -11,6 +11,8 @@ export function useClerkAccountSession() {
   const { user } = useUser()
   const { locale } = useI18n()
   const { account, loadAccount, clearAccount } = useAccount()
+  const accountLoading = ref(false)
+  const accountError = ref(false)
   const session: AccountSession = {
     account: computed(() => {
       const current = account.value
@@ -25,15 +27,25 @@ export function useClerkAccountSession() {
     [isLoaded, isSignedIn, userId],
     async ([loaded, signedIn], _previous, onCleanup) => {
       clearAccount()
+      accountLoading.value = false
+      accountError.value = false
       if (!loaded || !signedIn) return
 
       const request = new AbortController()
       onCleanup(() => request.abort())
+      accountLoading.value = true
       try {
         await loadAccount(request.signal)
       } catch {
-        if (!request.signal.aborted) console.error('Could not load the signed-in account.')
+        if (!request.signal.aborted) {
+          accountError.value = true
+          console.error('Could not load the signed-in account.')
+        }
         return
+      } finally {
+        if (!request.signal.aborted) {
+          accountLoading.value = false
+        }
       }
 
       if (session.account.value?.role !== 'SUBCONTRACTOR' || request.signal.aborted) return
@@ -48,5 +60,5 @@ export function useClerkAccountSession() {
     { immediate: true },
   )
 
-  return { session, isLoaded, isSignedIn }
+  return { session, isLoaded, isSignedIn, accountLoading, accountError }
 }
