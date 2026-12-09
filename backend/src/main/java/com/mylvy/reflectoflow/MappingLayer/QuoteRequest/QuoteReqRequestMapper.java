@@ -23,6 +23,8 @@ public interface QuoteReqRequestMapper {
             // Business rules: the service sets these two
             @Mapping(target = "status", ignore = true),
             @Mapping(target = "requestedAt", ignore = true),
+            // Comes from the Accept-Language header, not from the body: the service sets it
+            @Mapping(target = "language", ignore = true),
 
             @Mapping(target = "serviceAddress",
                     expression = "java(new SiteAddress(requestModel.getStreet()," +

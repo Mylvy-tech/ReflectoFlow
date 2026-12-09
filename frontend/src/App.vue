@@ -1,10 +1,35 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { UserButton } from '@clerk/vue'
+import { computed, inject, provide, watch, watchEffect } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { accountSessionKey } from '@/auth/accountSession'
+import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
+import type { Role } from '@/composables/useAccount'
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
+const testSession = inject(accountSessionKey, null)
+const clerk = testSession ? null : useClerkAccountSession()
+if (clerk) provide(accountSessionKey, clerk.session)
+
+const isLoaded = computed(() => clerk?.isLoaded.value ?? false)
+const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
+const account = computed(() => clerk?.session.account.value ?? null)
+
+const canAccessRoute = computed(() => {
+  const allowedRoles = route.meta.allowedRoles as Role[] | undefined
+
+  if (!clerk || !allowedRoles) return true
+  if (!isLoaded.value) return false
+
+  if (!isSignedIn.value) {
+    return route.meta.allowAnonymous === true
+  }
+
+  return account.value !== null && allowedRoles.includes(account.value.role)
+})
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -13,6 +38,32 @@ watchEffect(() => {
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
 }
+
+watch(
+  [isLoaded, isSignedIn, account, () => route.fullPath],
+  async () => {
+    if (!isLoaded.value) return
+
+    const allowedRoles = route.meta.allowedRoles as Role[] | undefined
+    if (!allowedRoles) return
+
+    if (!isSignedIn.value) {
+      if (route.meta.allowAnonymous !== true) {
+        await router.replace('/sign-in')
+      }
+      return
+    }
+
+    if (!account.value) return
+
+    if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
+      await router.replace({ name: 'owner-dashboard' })
+    } else if (!allowedRoles.includes(account.value.role)) {
+      await router.replace('/forbidden')
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -45,9 +96,16 @@ function setLanguage(language: 'fr' | 'en') {
         EN
       </button>
     </nav>
+
+    <template v-if="isLoaded">
+      <UserButton v-if="isSignedIn" />
+      <RouterLink v-else to="/sign-in" class="sign-in-button">
+        {{ t('app.signIn') }}
+      </RouterLink>
+    </template>
   </header>
 
-  <RouterView />
+  <RouterView v-if="canAccessRoute" />
 </template>
 
 <style scoped>
@@ -129,5 +187,23 @@ function setLanguage(language: 'fr' | 'en') {
     margin-bottom: 28px;
     padding-bottom: 20px;
   }
+}
+
+.sign-in-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sign-in-button:hover {
+    background-color: #1d4ed8;
 }
 </style>

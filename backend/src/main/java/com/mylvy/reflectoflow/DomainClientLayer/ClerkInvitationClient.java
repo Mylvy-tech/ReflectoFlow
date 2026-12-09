@@ -3,11 +3,6 @@ package com.mylvy.reflectoflow.DomainClientLayer;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
-import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
-import io.github.resilience4j.circuitbreaker.CircuitBreaker;
-import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
-import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -32,9 +27,7 @@ import reactor.core.publisher.Mono;
 
 @Component
 public class ClerkInvitationClient {
-    private static final int FAILURE_LIMIT = 3;
     private static final int INVITATION_PAGE_SIZE = 100;
-    private static final Duration OUTAGE_COOLDOWN = Duration.ofSeconds(30);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(10);
     private static final String CLERK_API_VERSION_HEADER = "Clerk-API-Version";
     private static final String CLERK_API_VERSION = "2021-02-05";
@@ -43,9 +36,6 @@ public class ClerkInvitationClient {
 
     private final WebClient client;
     private final String secretKey;
-    private final CircuitBreaker sendCircuitBreaker;
-    private final CircuitBreaker lookupCircuitBreaker;
-    private final CircuitBreaker accountLookupCircuitBreaker;
 
     @Autowired
     public ClerkInvitationClient(@Value("${CLERK_SECRET_KEY:}") String secretKey) {
@@ -53,28 +43,8 @@ public class ClerkInvitationClient {
     }
 
     ClerkInvitationClient(WebClient client, String secretKey) {
-        this(client, secretKey, Clock.systemUTC());
-    }
-
-    ClerkInvitationClient(WebClient client, String secretKey, Clock clock) {
         this.client = client;
         this.secretKey = secretKey;
-        this.sendCircuitBreaker = circuitBreaker("clerkInvitations", clock);
-        this.lookupCircuitBreaker = circuitBreaker("clerkEmailLookups", clock);
-        this.accountLookupCircuitBreaker = circuitBreaker("clerkAccountLookups", clock);
-    }
-
-    private static CircuitBreaker circuitBreaker(String name, Clock clock) {
-        return CircuitBreaker.of(name, CircuitBreakerConfig.custom()
-                .clock(clock)
-                .slidingWindowSize(FAILURE_LIMIT)
-                .minimumNumberOfCalls(FAILURE_LIMIT)
-                .failureRateThreshold(100)
-                .waitDurationInOpenState(OUTAGE_COOLDOWN)
-                .permittedNumberOfCallsInHalfOpenState(1)
-                .ignoreException(error -> error instanceof ClerkEmailInUseException
-                        || (error instanceof ClerkInvitationException failure && !failure.isTemporaryFailure()))
-                .build());
     }
 
     public Mono<Boolean> hasEmailInUse(String email) {
@@ -91,7 +61,7 @@ public class ClerkInvitationClient {
                 .bodyToMono(ClerkUser[].class)
                 .switchIfEmpty(Mono.error(invalidLookupResponse()))
                 .flatMap(users -> users.length > 0 ? Mono.just(true) : hasPendingInvitation(email));
-        return protect(lookup, lookupCircuitBreaker, "email lookup");
+        return withRequestTimeout(lookup, "email lookup");
     }
 
     private Mono<Boolean> hasPendingInvitation(String email) {
@@ -105,7 +75,7 @@ public class ClerkInvitationClient {
         }
 
         var lookup = findInvitationPage(email, 0, invitation -> invitation.isRecoverableFor(email, subcontractorId));
-        return protect(lookup, lookupCircuitBreaker, "email lookup");
+        return withRequestTimeout(lookup, "email lookup");
     }
 
     public Mono<Boolean> revokePendingInvitation(String email, int subcontractorId, UUID attemptId,
@@ -117,7 +87,7 @@ public class ClerkInvitationClient {
         var lookup = findInvitationPage(email, 0, invitation -> invitation.isPendingFor(email)
                 && invitation.matchesAttempt(subcontractorId, attemptId)
                 && (expectedInvitationId == null || expectedInvitationId.equals(invitation.id())));
-        return protect(lookup, lookupCircuitBreaker, "email lookup")
+        return withRequestTimeout(lookup, "email lookup")
                 .flatMap(invitationId -> revokeInvitation(invitationId).thenReturn(true))
                 .defaultIfEmpty(false);
     }
@@ -152,7 +122,7 @@ public class ClerkInvitationClient {
                 .filter(profile -> clerkUserId.equals(profile.id()))
                 .flatMap(profile -> Mono.justOrEmpty(profile.subcontractorIdentity()))
                 .onErrorResume(WebClientResponseException.NotFound.class, error -> Mono.empty());
-        return protect(lookup, accountLookupCircuitBreaker, "account lookup");
+        return withRequestTimeout(lookup, "account lookup");
     }
 
     private Mono<String> findInvitationPage(String email, int offset, Predicate<ClerkInvitation> matches) {
@@ -211,15 +181,7 @@ public class ClerkInvitationClient {
                 .bodyToMono(ClerkInvitation.class)
                 .map(ClerkInvitation::requireId)
                 .switchIfEmpty(Mono.error(ClerkInvitationException.temporary("Clerk returned no invitation ID")));
-        return protect(request, sendCircuitBreaker, "invitation");
-    }
-
-    private static <T> Mono<T> protect(Mono<T> operation, CircuitBreaker circuitBreaker, String action) {
-        return withRequestTimeout(operation, action)
-                .transformDeferred(CircuitBreakerOperator.of(circuitBreaker))
-                .onErrorMap(CallNotPermittedException.class,
-                        error -> ClerkInvitationException.temporary(
-                                "Clerk " + action + "s are temporarily unavailable", error));
+        return withRequestTimeout(request, "invitation");
     }
 
     private static <T> Mono<T> withRequestTimeout(Mono<T> operation, String action) {

@@ -2,9 +2,11 @@
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Request a quote",
-    "language": "Language"
+    "language": "Language",
+    "signIn": "Sign In"
   },
   "owner": {
+    "skipToContent": "Skip to main content",
     "workspace": "Owner workspace",
     "navigation": "Owner navigation",
     "dashboard": "Dashboard",
@@ -13,6 +15,7 @@
     "mobileIncoming": "Requests",
     "incomingHelp": "Focus on requests to review and work to assign.",
     "requestsUnavailable": "Unavailable",
+    "requestsToReview": "To review",
     "reviewRequests": "Review incoming requests",
     "subcontractors": "Subcontractors",
     "viewSubcontractor": "View record",
@@ -54,6 +57,32 @@
       "permissionError": "Sign in as the Owner before adding a subcontractor.",
       "networkError": "The server could not be reached. Check your connection and try again.",
       "saveError": "The save could not be confirmed. Check the subcontractor details before trying again."
+    },
+    "newRequests": {
+      "title": "New requests",
+      "loading": "Loading the new requests…",
+      "address": "{street}, {city}, {province} {postalCode}",
+      "submittedAt": "Received on {date}",
+      "status": "New · To review",
+      "empty": {
+        "title": "No new requests",
+        "message": "New quote requests will appear here as soon as a client sends one."
+      },
+      "errors": {
+        "permission": {
+          "title": "Owner access only",
+          "message": "Sign in with an owner account to see the requests."
+        },
+        "network": {
+          "title": "Server unreachable",
+          "message": "Check your connection, then try again."
+        },
+        "server": {
+          "title": "The requests could not be loaded",
+          "message": "Try again in a few moments."
+        }
+      },
+      "retry": "Try again"
     }
   },
   "subcontractor": {
@@ -170,39 +199,42 @@
     "title": "Thank you, your request was sent",
     "message": "We received your quote request and will contact you soon.",
     "reference": "Your reference number:",
-    "newRequest": "Send another request"
+    "newRequest": "Send another request",
+    "trackingEmail": "We sent you an email with a private link to follow your request. Check your spam folder if you do not see it."
   },
   "errors": {
     "server": "Your request could not be saved. Please try again.",
-    "network": "We could not reach the server. Check your connection and try again."
-  },
-  "ownerDashboard": {
-    "title": "Owner space",
-    "newRequests": {
-      "title": "New requests",
-      "loading": "Loading the new requests…",
-      "address": "{street}, {city}, {province} {postalCode}",
-      "submittedAt": "Received on {date}",
-      "status": "New · To review",
-      "empty": {
-        "title": "No new requests",
-        "message": "New quote requests will appear here as soon as a client sends one."
-      },
-      "errors": {
-        "unauthorized": {
-          "title": "Owner access only",
-          "message": "Sign in with an owner account to see the requests."
-        },
-        "network": {
-          "title": "Server unreachable",
-          "message": "Check your connection, then try again."
-        },
-        "server": {
-          "title": "The requests could not be loaded",
-          "message": "Try again in a few moments."
-        }
-      },
-      "retry": "Try again"
+    "network": "We could not reach the server. Check your connection and try again.",
+    "forbidden": {
+      "title": "Access Denied",
+      "message": "You do not have permission to access this page."
     }
+  },
+  "tracking": {
+    "loading": "Loading your request...",
+    "title": "Your quote request",
+    "reference": "Reference number",
+    "requestedOn": "Sent on",
+    "projectType": "Project type",
+    "status": "Status",
+    "statuses": {
+      "SUBMITTED": "Received",
+      "UNDER_REVIEW": "Under review",
+      "QUOTED": "Quote ready",
+      "CANCELLED": "Cancelled"
+    },
+    "expired": {
+      "title": "This link has expired",
+      "message": "For your security, tracking links only work for a limited time."
+    },
+    "invalid": {
+      "title": "This link is not valid",
+      "message": "We could not find a request for this link. Check that you copied the whole link from the email."
+    },
+    "error": {
+      "title": "Your request could not be loaded",
+      "message": "Please try again in a few minutes."
+    },
+    "contact": "To get a new link, contact Reflecto Prestige:"
   }
 }

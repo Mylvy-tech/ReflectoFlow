@@ -3,7 +3,7 @@ import { inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import SubcontractorResult from '@/components/SubcontractorResult.vue'
-import { ApiError } from '@/services/api'
+import { ApiError, requireAccountToken } from '@/services/api'
 import { getSubcontractor, retrySubcontractorInvitation } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
 import { subcontractorConfirmationKey } from './subcontractorConfirmation'
@@ -30,8 +30,7 @@ watch(() => props.id, async (id, _previousId, onCleanup) => {
     record.value = justAdded
   } else {
     try {
-      const token = await session?.getToken()
-      if (!token) throw new ApiError('permission')
+      const token = await requireAccountToken(session)
       const saved = await getSubcontractor(id, token, locale.value)
       if (current) record.value = saved
     } catch (error) {
@@ -49,8 +48,7 @@ async function retryInvitation() {
   retrying.value = true
   retryFailed.value = false
   try {
-    const token = await session?.getToken()
-    if (!token) throw new ApiError('permission')
+    const token = await requireAccountToken(session)
     const retried = await retrySubcontractorInvitation(saved.id, token, locale.value)
     if (record.value !== saved) return
     record.value = retried
@@ -81,7 +79,7 @@ function recordAccessError(error: unknown): string | null {
 </script>
 
 <template>
-  <main class="owner-main">
+  <div class="owner-main">
     <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
       <h1 ref="heading" tabindex="-1">{{ t(record ? 'owner.add.added' : 'owner.add.record') }}</h1>
@@ -101,5 +99,5 @@ function recordAccessError(error: unknown): string | null {
       </RouterLink>
     </template>
     <p v-else role="status">{{ t('owner.add.recordLoading') }}</p>
-  </main>
+  </div>
 </template>

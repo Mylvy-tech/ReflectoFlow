@@ -44,11 +44,39 @@ function formContact(email: string) {
 }
 
 test('the Owner can open, navigate and validate the form with the keyboard', async ({
-  page, dashboardPage, addSubcontractorPage,
+  page, browserName, dashboardPage, addSubcontractorPage,
 }) => {
   await dashboardPage.goto()
+  await expect(dashboardPage.addSubcontractorLink).toBeVisible()
 
-  await dashboardPage.addSubcontractorLink.focus()
+  const skipLink = page.getByRole('link', { name: 'Aller au contenu principal' })
+  if (browserName === 'chromium') {
+    await page.keyboard.press('Tab')
+    await expect(skipLink).toBeFocused()
+
+    const header = page.getByRole('banner')
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('link', { name: 'Reflecto Prestige' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('button', { name: fr.switchLanguage })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('link', { name: /^(Accueil|Tableau de bord)$/ })).toBeFocused()
+  }
+
+  await skipLink.focus()
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+
+  // WebKit's keyboard settings can skip links in the sequential focus order.
+  if (browserName === 'webkit') await dashboardPage.addSubcontractorLink.focus()
+  else {
+    await page.keyboard.press('Tab')
+    await expect(dashboardPage.reviewRequestsLink).toBeFocused()
+    await page.keyboard.press('Tab')
+  }
+  await expect(dashboardPage.addSubcontractorLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(addSubcontractorPage.heading()).toBeFocused()
 
@@ -79,6 +107,8 @@ test('the Owner can correct each field error in either language', async ({
   await expect(addSubcontractorPage.field('fullName')).toBeFocused()
   await expect(addSubcontractorPage.field('phone')).toHaveAttribute('aria-invalid', 'true')
 
+  const footer = page.getByRole('contentinfo')
+  await expect(footer.getByRole('link', { name: 'Mon espace', exact: true })).toBeVisible()
   const languageSwitch = page.getByRole('button', { name: fr.switchLanguage })
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(languageSwitch).not.toHaveAttribute('lang')
@@ -86,8 +116,8 @@ test('the Owner can correct each field error in either language', async ({
   await languageSwitch.click()
   await expect(page.getByText('Enter a valid email address.')).toBeVisible()
   await expect(addSubcontractorPage.field('email', 'en')).toHaveValue('camille@')
-  const footer = page.getByRole('contentinfo')
-  await expect(footer.getByRole('heading', { name: 'Contact', exact: true })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'My account', exact: true })).toBeVisible()
+  await expect(footer.getByRole('heading', { name: 'Contact', exact: true })).toHaveCount(0)
   const brandLink = footer.getByRole('link', { name: 'Reflecto Prestige' })
   await expect(brandLink).toHaveCSS('font-weight', '600')
 })

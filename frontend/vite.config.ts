@@ -6,6 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
+  envDir: '.',
   plugins: [
     vue(),
     mode === 'e2e' ? null : vueDevTools(),

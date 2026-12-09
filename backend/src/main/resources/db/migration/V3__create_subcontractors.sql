@@ -9,5 +9,7 @@ CREATE TABLE subcontractors
     active              BOOLEAN NOT NULL,
     invitation_status   VARCHAR(10) NOT NULL CHECK (invitation_status IN ('PENDING', 'SENT', 'FAILED')),
     clerk_invitation_id VARCHAR(128) UNIQUE,
+    CONSTRAINT subcontractors_email_normalized
+        CHECK (email <> '' AND email = LOWER(email) AND NOT REGEXP_LIKE(email, '[^!-~]')),
     CHECK ((invitation_status = 'SENT') = (clerk_invitation_id IS NOT NULL))
 );

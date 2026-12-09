@@ -1,20 +1,22 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
-import { ApiError } from '@/services/api'
+import { requireAccountToken } from '@/services/api'
 import { listInvitationsToRetry } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
 
 const session = inject(accountSessionKey, null)
 const { t, locale } = useI18n()
+const quoteRequestsRoute = { name: 'owner-new-quote-requests' }
+const canReviewRequests = useRouter().hasRoute(quoteRequestsRoute.name)
 const invitationsToRetry = ref<SavedSubcontractor[]>([])
 const invitationListFailed = ref(false)
 
 onMounted(async () => {
   try {
-    const token = await session?.getToken()
-    if (!token) throw new ApiError('permission')
+    const token = await requireAccountToken(session)
     invitationsToRetry.value = await listInvitationsToRetry(token, locale.value)
   } catch {
     invitationListFailed.value = true
@@ -23,18 +25,22 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="owner-main owner-dashboard">
+  <div class="owner-main owner-dashboard">
     <h1>{{ t('owner.workspace') }}</h1>
 
     <section class="owner-card incoming">
       <div class="incoming-summary">
         <p id="incoming-review-availability" class="incoming-availability">
-          {{ t('owner.requestsUnavailable') }}
+          {{ t(canReviewRequests ? 'owner.requestsToReview' : 'owner.requestsUnavailable') }}
         </p>
         <h2>{{ t('owner.incoming') }}</h2>
         <p class="incoming-help">{{ t('owner.incomingHelp') }}</p>
       </div>
+      <RouterLink v-if="canReviewRequests" :to="quoteRequestsRoute" class="owner-button review-requests">
+        {{ t('owner.reviewRequests') }}
+      </RouterLink>
       <button
+        v-else
         class="owner-button review-requests"
         type="button"
         aria-describedby="incoming-review-availability"
@@ -76,7 +82,7 @@ onMounted(async () => {
         <button type="button" disabled>{{ t('owner.reports') }} →</button>
       </div>
     </section>
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -128,11 +134,14 @@ onMounted(async () => {
   color: var(--color-text-muted);
 }
 
-.review-requests:disabled {
+.review-requests {
   flex-shrink: 0;
   width: min(380px, 100%);
   min-height: 43px;
   padding-block: var(--space-8);
+}
+
+.review-requests:disabled {
   background: var(--color-brand);
   color: var(--color-text-inverse);
 }

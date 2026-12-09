@@ -2,16 +2,14 @@ package com.mylvy.reflectoflow.support;
 
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
-import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
-import org.springframework.http.HttpHeaders;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.web.server.WebFilter;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import reactor.core.publisher.Mono;
 
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -28,23 +26,25 @@ public class SubcontractorTestConfiguration {
     public static final String SUBCONTRACTOR_CLERK_USER_ID = "user_rfs72_test_subcontractor";
 
     @Bean
-    WebFilter testAccounts() {
-        return (exchange, chain) -> {
-            String authorization = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+    @Primary
+    ReactiveJwtDecoder testAccounts() {
+        return token -> {
             String role;
             String userId;
-            if (("Bearer " + OWNER_TOKEN).equals(authorization)) {
-                role = "ROLE_OWNER";
+            if (OWNER_TOKEN.equals(token)) {
+                role = "OWNER";
                 userId = "user_rfs72_test_owner";
-            } else if (("Bearer " + SUBCONTRACTOR_TOKEN).equals(authorization)) {
-                role = "ROLE_SUBCONTRACTOR";
+            } else if (SUBCONTRACTOR_TOKEN.equals(token)) {
+                role = "SUBCONTRACTOR";
                 userId = SUBCONTRACTOR_CLERK_USER_ID;
             } else {
-                return chain.filter(exchange);
+                return Mono.error(new BadJwtException("Unknown test session token"));
             }
-            var user = UsernamePasswordAuthenticationToken.authenticated(
-                    userId, null, List.of(new SimpleGrantedAuthority(role)));
-            return chain.filter(exchange.mutate().principal(Mono.just(user)).build());
+            return Mono.just(Jwt.withTokenValue(token)
+                    .header("alg", "RS256")
+                    .subject(userId)
+                    .claim("role", role)
+                    .build());
         };
     }
 

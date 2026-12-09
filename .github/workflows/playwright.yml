@@ -3,19 +3,8 @@ name: Playwright Tests
 on:
   pull_request:
     branches: [main]
-  workflow_call:
-    inputs:
-      archive_image:
-        description: Save the tested API image for publishing
-        type: boolean
-        default: false
-    outputs:
-      artifact_id:
-        value: ${{ jobs.playwright.outputs.artifact_id }}
-      archive_file:
-        value: ${{ jobs.playwright.outputs.archive_file }}
-      image_ref:
-        value: ${{ jobs.playwright.outputs.image_ref }}
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -24,20 +13,33 @@ jobs:
   playwright:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    outputs:
-      artifact_id: ${{ steps.upload_image.outputs.artifact-id }}
-      archive_file: ${{ steps.save_image.outputs.archive_file }}
-      image_ref: ${{ steps.save_image.outputs.image_ref }}
     env:
       POSTGRES_DB: reflectoflow
-      E2E_JWKS_PORT: 4180
-      CLERK_ISSUER: http://e2e.reflectoflow.test
-      CLERK_JWKS_URL: http://host.docker.internal:4180/.well-known/jwks.json
       POSTGRES_USER: reflectoflow
-      POSTGRES_PORT: 55432
-      REFLECTOFLOW_API_IMAGE: reflectoflow-api:${{ github.sha }}
+      POSTGRES_PORT: '0'
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174
+      # Where the page sends its requests (read by the Vite dev server)
+      VITE_API_URL: http://127.0.0.1:8080
+      # Clerk backend
+      CLERK_ISSUER: ${{ secrets.CLERK_ISSUER }}
+      CLERK_JWKS_URL: ${{ secrets.CLERK_JWKS_URL }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_AUTHORIZED_ORIGIN: http://localhost:4174
+
+      # Clerk frontend and Playwright
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+
+      # E2E test accounts
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+
+      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
+      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
+
+      E2E_SUBCONTRACTOR_EMAIL: ${{ secrets.E2E_SUBCONTRACTOR_EMAIL }}
+      E2E_SUBCONTRACTOR_PASSWORD: ${{ secrets.E2E_SUBCONTRACTOR_PASSWORD }}
     defaults:
       run:
         working-directory: frontend
@@ -53,9 +55,30 @@ jobs:
           echo "::add-mask::$password"
           echo "POSTGRES_PASSWORD=$password" >> "$GITHUB_ENV"
 
+      # Generate a temporary .env file for Docker Compose
+      - name: Generate temporary environment file
+        working-directory: .
+        run: |
+          cat > .env <<EOF
+          POSTGRES_DB=$POSTGRES_DB
+          POSTGRES_USER=$POSTGRES_USER
+          POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+          FRONTEND_ORIGIN=$FRONTEND_ORIGIN
+          CLERK_ISSUER=$CLERK_ISSUER
+          CLERK_JWKS_URL=$CLERK_JWKS_URL
+          CLERK_SECRET_KEY=$CLERK_SECRET_KEY
+          CLERK_AUTHORIZED_ORIGIN=$CLERK_AUTHORIZED_ORIGIN
+          EOF
+
       - name: Start the database and the API
         working-directory: .
         run: docker compose --profile app up --build -d
+
+      - name: Read the PostgreSQL port
+        working-directory: .
+        run: |
+          address="$(docker compose port db 5432)"
+          echo "POSTGRES_PORT=${address##*:}" >> "$GITHUB_ENV"
 
       - name: Smoke test the API image with PostgreSQL
         working-directory: .
@@ -80,9 +103,13 @@ jobs:
           SPRING_SQL_INIT_MODE: never
         run: |
           docker compose exec -T db createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
-          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          database="127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://$database"
           export SPRING_R2DBC_USERNAME="$POSTGRES_USER"
           export SPRING_R2DBC_PASSWORD="$POSTGRES_PASSWORD"
+          export SPRING_FLYWAY_URL="jdbc:postgresql://$database"
+          export SPRING_FLYWAY_USER="$POSTGRES_USER"
+          export SPRING_FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
           ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest'
       - name: Install dependencies
         run: npm ci
@@ -91,24 +118,11 @@ jobs:
       - name: Run Playwright tests
         run: npm run test:e2e
 
-      - name: Save the tested API image
-        id: save_image
-        if: inputs.archive_image
-        run: |
-          archive=reflectoflow-api.tar
-          docker image save --output "$RUNNER_TEMP/$archive" "$REFLECTOFLOW_API_IMAGE"
-          printf 'archive_file=%s\nimage_ref=%s\n' "$archive" "$REFLECTOFLOW_API_IMAGE" >> "$GITHUB_OUTPUT"
-
-      - name: Upload the tested API image
-        id: upload_image
-        if: inputs.archive_image
-        uses: actions/upload-artifact@v7
-        with:
-          name: reflectoflow-api-${{ github.sha }}
-          path: ${{ runner.temp }}/${{ steps.save_image.outputs.archive_file }}
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7
+      - name: Run Clerk sign-in tests
+        env:
+          REFLECTOFLOW_LIVE_CLERK_E2E: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-clerk
+        run: npm run test:e2e
 
       - name: Show the API logs
         if: ${{ failure() }}
@@ -119,7 +133,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
-          path: frontend/playwright-report/
+          path: |
+            frontend/playwright-report/
+            frontend/playwright-report-clerk/
           retention-days: 30
       - name: Upload Playwright text report
         if: ${{ !cancelled() }}

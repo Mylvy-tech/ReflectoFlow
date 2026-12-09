@@ -3,9 +3,7 @@ package com.mylvy.reflectoflow.DomainClientLayer;
 import com.jayway.jsonpath.JsonPath;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
-import java.time.Clock;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,8 +25,6 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 class ClerkInvitationClientUnitTest {
     @Test
@@ -272,17 +268,14 @@ class ClerkInvitationClientUnitTest {
     }
 
     @Test
-    void pausesInvitationsAfterRepeatedServiceFailuresAndResumesAfterTheCooldown() {
+    void sendsTheNextInvitationAsSoonAsClerkRecovers() {
         var calls = new AtomicInteger();
-        var now = Instant.parse("2026-01-01T00:00:00Z");
-        var clock = mock(Clock.class);
-        when(clock.instant()).thenReturn(now);
         var client = WebClient.builder()
                 .exchangeFunction(request -> Mono.just(calls.incrementAndGet() <= 3
                         ? ClientResponse.create(HttpStatus.SERVICE_UNAVAILABLE).build()
                         : sentInvitation()))
                 .build();
-        var sender = new ClerkInvitationClient(client, "test-key", clock);
+        var sender = new ClerkInvitationClient(client, "test-key");
 
         for (int attempt = 0; attempt < 3; attempt++) {
             StepVerifier.create(sender.send("camille@example.com", 42))
@@ -290,12 +283,6 @@ class ClerkInvitationClientUnitTest {
                     .verify(Duration.ofSeconds(5));
         }
 
-        StepVerifier.create(sender.send("another@example.com", 43))
-                .expectErrorMessage("Clerk invitations are temporarily unavailable")
-                .verify(Duration.ofSeconds(5));
-        assertThat(calls).hasValue(3);
-
-        when(clock.instant()).thenReturn(now.plusSeconds(31));
         StepVerifier.create(sender.send("another@example.com", 43))
                 .expectNext("inv_42")
                 .expectComplete()

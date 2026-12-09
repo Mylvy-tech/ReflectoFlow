@@ -8,10 +8,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ClerkConfig {
 
+    @Value("${clerk.secret-key}")
+    private String secretKey;
+
     @Bean
-    public Clerk clerk(@Value("${clerk.secret-key}") String secretKey) {
+    public Clerk clerk(){
         return Clerk.builder()
                 .bearerAuth(secretKey)
                 .build();
     }
+
 }

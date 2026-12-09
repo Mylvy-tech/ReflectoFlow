@@ -2,9 +2,11 @@
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Demander une soumission",
-    "language": "Langue"
+    "language": "Langue",
+    "signIn": "Connexion"
   },
   "owner": {
+    "skipToContent": "Aller au contenu principal",
     "workspace": "Espace propriétaire",
     "navigation": "Navigation propriétaire",
     "dashboard": "Tableau de bord",
@@ -13,6 +15,7 @@
     "mobileIncoming": "Demandes",
     "incomingHelp": "Priorité aux demandes à examiner et au travail à attribuer.",
     "requestsUnavailable": "Indisponible",
+    "requestsToReview": "À examiner",
     "reviewRequests": "Examiner les demandes",
     "subcontractors": "Sous-traitants",
     "viewSubcontractor": "Voir la fiche",
@@ -54,6 +57,32 @@
       "permissionError": "Connectez-vous comme propriétaire pour ajouter un sous-traitant.",
       "networkError": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "saveError": "L’ajout n’a pas pu être confirmé. Vérifiez les coordonnées avant de réessayer."
+    },
+    "newRequests": {
+      "title": "Nouvelles demandes",
+      "loading": "Chargement des nouvelles demandes…",
+      "address": "{street}, {city}, {province} {postalCode}",
+      "submittedAt": "Reçue le {date}",
+      "status": "Nouvelle · À examiner",
+      "empty": {
+        "title": "Aucune nouvelle demande",
+        "message": "Les nouvelles demandes de soumission apparaîtront ici dès qu'un client en enverra une."
+      },
+      "errors": {
+        "permission": {
+          "title": "Accès réservé au propriétaire",
+          "message": "Connectez-vous avec un compte propriétaire pour voir les demandes."
+        },
+        "network": {
+          "title": "Serveur injoignable",
+          "message": "Vérifiez votre connexion, puis réessayez."
+        },
+        "server": {
+          "title": "Les demandes n'ont pas pu être chargées",
+          "message": "Réessayez dans quelques instants."
+        }
+      },
+      "retry": "Réessayer"
     }
   },
   "subcontractor": {
@@ -170,39 +199,42 @@
     "title": "Merci, votre demande a été envoyée",
     "message": "Nous avons bien reçu votre demande de soumission et nous vous contacterons bientôt.",
     "reference": "Votre numéro de référence :",
-    "newRequest": "Envoyer une autre demande"
+    "newRequest": "Envoyer une autre demande",
+    "trackingEmail": "Nous vous avons envoyé un courriel avec un lien privé pour suivre votre demande. Vérifiez vos courriels indésirables si vous ne le voyez pas."
   },
   "errors": {
     "server": "Votre demande n'a pas pu être enregistrée. Veuillez réessayer.",
-    "network": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez."
-  },
-  "ownerDashboard": {
-    "title": "Espace propriétaire",
-    "newRequests": {
-      "title": "Nouvelles demandes",
-      "loading": "Chargement des nouvelles demandes…",
-      "address": "{street}, {city}, {province} {postalCode}",
-      "submittedAt": "Reçue le {date}",
-      "status": "Nouvelle · À examiner",
-      "empty": {
-        "title": "Aucune nouvelle demande",
-        "message": "Les nouvelles demandes de soumission apparaîtront ici dès qu'un client en enverra une."
-      },
-      "errors": {
-        "unauthorized": {
-          "title": "Accès réservé au propriétaire",
-          "message": "Connectez-vous avec un compte propriétaire pour voir les demandes."
-        },
-        "network": {
-          "title": "Serveur injoignable",
-          "message": "Vérifiez votre connexion, puis réessayez."
-        },
-        "server": {
-          "title": "Les demandes n'ont pas pu être chargées",
-          "message": "Réessayez dans quelques instants."
-        }
-      },
-      "retry": "Réessayer"
+    "network": "Nous n'avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+    "forbidden": {
+      "title": "Accès refusé",
+      "message": "Vous n’avez pas l’autorisation d’accéder à cette page."
     }
+  },
+  "tracking": {
+    "loading": "Chargement de votre demande...",
+    "title": "Votre demande de soumission",
+    "reference": "Numéro de référence",
+    "requestedOn": "Envoyée le",
+    "projectType": "Type de projet",
+    "status": "État",
+    "statuses": {
+      "SUBMITTED": "Reçue",
+      "UNDER_REVIEW": "En cours d'analyse",
+      "QUOTED": "Soumission prête",
+      "CANCELLED": "Annulée"
+    },
+    "expired": {
+      "title": "Ce lien a expiré",
+      "message": "Pour votre sécurité, les liens de suivi fonctionnent pendant une durée limitée."
+    },
+    "invalid": {
+      "title": "Ce lien n'est pas valide",
+      "message": "Nous n'avons trouvé aucune demande pour ce lien. Vérifiez que vous avez copié le lien complet du courriel."
+    },
+    "error": {
+      "title": "Votre demande n'a pas pu être chargée",
+      "message": "Veuillez réessayer dans quelques minutes."
+    },
+    "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   }
 }

@@ -6,21 +6,18 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <main class="new-quote-requests-page">
-    <h1>{{ t('ownerDashboard.title') }}</h1>
+  <div class="owner-main new-quote-requests-page">
+    <div class="owner-page-heading">
+      <p>{{ t('owner.workspace') }}</p>
+      <h1>{{ t('owner.incoming') }}</h1>
+    </div>
 
     <NewQuoteRequestList />
-  </main>
+  </div>
 </template>
 
 <style scoped>
-.new-quote-requests-page {
-  width: 100%;
-  max-width: 800px;
-  margin-inline: auto;
-
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
+.new-quote-requests-page > * {
+  width: min(800px, 100%);
 }
 </style>

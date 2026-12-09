@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
-import { ApiError } from '@/services/api'
+import { ApiError, requireAccountToken } from '@/services/api'
 import { createSubcontractor } from '@/services/subcontractorService'
 import type {
   SubcontractorContact,
@@ -65,8 +65,7 @@ async function submit() {
 
   saving.value = true
   try {
-    const token = await session?.getToken()
-    if (!token) throw new ApiError('permission')
+    const token = await requireAccountToken(session)
     const saved = await createSubcontractor(details, token, locale.value)
     if (form.value) {
       if (confirmation) confirmation.value = saved
@@ -108,7 +107,7 @@ function showRequestError(error: unknown) {
 </script>
 
 <template>
-  <main class="owner-main">
+  <div class="owner-main">
     <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
       <h1 ref="heading" tabindex="-1">{{ t('owner.add.title') }}</h1>
@@ -150,7 +149,7 @@ function showRequestError(error: unknown) {
         </RouterLink>
       </div>
     </form>
-  </main>
+  </div>
 </template>
 
 <style scoped>

@@ -1,4 +1,20 @@
+import { useAuth } from '@clerk/vue'
+import type { AccountSession } from '@/auth/accountSession'
+
 const API_URL: string = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+
+export function useApi() {
+  const { getToken } = useAuth()
+
+  async function request(path: string, options: RequestInit = {}): Promise<Response> {
+    const token = await getToken.value()
+    const headers = new Headers(options.headers)
+    if (token) headers.set('Authorization', 'Bearer ' + token)
+    return fetch(API_URL + path, { ...options, headers })
+  }
+
+  return { request }
+}
 
 interface FieldError {
   field: string
@@ -26,6 +42,12 @@ export class ApiError extends Error {
   ) {
     super(kind)
   }
+}
+
+export async function requireAccountToken(session: AccountSession | null): Promise<string> {
+  const token = await session?.getToken()
+  if (!token) throw new ApiError('permission')
+  return token
 }
 
 export function postJson<ResponseBody>(

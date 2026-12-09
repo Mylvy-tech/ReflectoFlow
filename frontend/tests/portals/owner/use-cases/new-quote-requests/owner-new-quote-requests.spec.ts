@@ -1,6 +1,8 @@
 import { buildSubmittedQuoteRequest } from '../../../../shared/data/quote-request.data'
 import { deleteQuoteRequests } from '../../../../shared/utils/database'
 import { insertQuoteRequest, setQuoteRequestStatus } from '../../../../shared/utils/quote-request-database'
+import { test as guestTest } from '@playwright/test'
+import { NewQuoteRequestsPage } from '../../page-objects/pages/new-quote-requests.page'
 import { expect, test } from '../../fixtures/new-quote-requests-pages'
 
 const ONE_HOUR_MS = 60 * 60 * 1000
@@ -21,7 +23,7 @@ test('the owner sees the new requests, newest first, with the client, address, p
   await insertQuoteRequest(older)
   await insertQuoteRequest(newer)
 
-  await newQuoteRequestsPage.open('OWNER')
+  await newQuoteRequestsPage.open()
 
   const newerRow = newQuoteRequestsPage.rowFor(newer.name)
   await expect(newerRow).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
@@ -42,11 +44,11 @@ test('a request that is no longer SUBMITTED leaves the list when the owner refre
   emailsToClean.push(request.email)
   const quoteRequestId = await insertQuoteRequest(request)
 
-  await newQuoteRequestsPage.open('OWNER')
+  await newQuoteRequestsPage.open()
   await expect(newQuoteRequestsPage.rowFor(request.name)).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
 
   await setQuoteRequestStatus(quoteRequestId, 'UNDER_REVIEW')
-  await newQuoteRequestsPage.open('OWNER')
+  await newQuoteRequestsPage.open()
 
   await expect(newQuoteRequestsPage.rows.first().or(newQuoteRequestsPage.emptyNotice)).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
   await expect(newQuoteRequestsPage.rowFor(request.name)).toHaveCount(0)
@@ -55,20 +57,26 @@ test('a request that is no longer SUBMITTED leaves the list when the owner refre
 test('with no new request, the owner sees a message saying so', async ({ page, newQuoteRequestsPage }) => {
   await page.route('**/api/owner/quote-requests/new', (route) => route.fulfill({ json: [] }))
 
-  await newQuoteRequestsPage.open('OWNER')
+  await newQuoteRequestsPage.open()
 
   await expect(newQuoteRequestsPage.emptyNotice).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
   await expect(newQuoteRequestsPage.rows).toHaveCount(0)
 })
 
-test('a client cannot see the new requests', async ({ newQuoteRequestsPage }) => {
-  const request = buildSubmittedQuoteRequest('hidden', new Date())
-  emailsToClean.push(request.email)
-  await insertQuoteRequest(request)
+test('the dashboard button opens the new requests inside the Owner workspace', async ({ page }) => {
+  await page.goto('/owner')
 
-  await newQuoteRequestsPage.open('CLIENT')
+  await page.getByRole('link', { name: 'Examiner les demandes' }).click()
 
-  await expect(newQuoteRequestsPage.errorNotice).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
+  await expect(page).toHaveURL('/owner/quote-requests')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Demandes reçues')
+  await expect(page.getByRole('navigation', { name: 'Navigation propriétaire' })).toBeVisible()
+})
+
+guestTest('a signed-out visitor cannot see the new requests', async ({ page }) => {
+  const newQuoteRequestsPage = new NewQuoteRequestsPage(page)
+  await newQuoteRequestsPage.open()
+
+  await expect(page).toHaveURL('/quote-request', { timeout: LOAD_TIMEOUT_MS })
   await expect(newQuoteRequestsPage.rows).toHaveCount(0)
-  await expect(newQuoteRequestsPage.retryButton).toHaveCount(0)
 })
