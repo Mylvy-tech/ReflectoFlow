@@ -55,8 +55,8 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
           </span>
         </nav>
 
-        <div class="footer-contact">
-          <h2>{{ t('Nous joindre', ownerWorkspace ? 'Contact' : 'Contact us') }}</h2>
+        <div v-if="!ownerWorkspace" class="footer-contact">
+          <h2>{{ t('Nous joindre', 'Contact us') }}</h2>
 
           <a :href="site.phoneHref">{{ site.phone }}</a>
           <a :href="site.emailHref">{{ site.email }}</a>
@@ -146,7 +146,7 @@ a:hover {
 }
 
 .owner-footer .footer-grid {
-  grid-template-columns: minmax(0, 390px) minmax(0, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 390px) minmax(0, 300px);
   gap: var(--space-32);
 }
 
@@ -162,10 +162,6 @@ a:hover {
 
 .owner-footer h2 {
   line-height: 1.55;
-}
-
-.owner-footer .footer-contact {
-  gap: var(--space-8);
 }
 
 @media (max-width: 700px) {
