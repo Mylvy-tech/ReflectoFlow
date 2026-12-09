@@ -161,11 +161,6 @@ public class SubcontractorServiceImpl implements SubcontractorService {
         return clerkUserId.equals(record.clerkUserId()) ? Mono.just(record) : Mono.empty();
     }
 
-    @Override
-    public Mono<String> send(String email, int subcontractorId) {
-        return invitations.send(email, subcontractorId);
-    }
-
     private static Mono<Subcontractor> requireActive(Mono<Subcontractor> record) {
         return record.filter(Subcontractor::active)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Subcontractor not found")));
@@ -185,7 +180,7 @@ public class SubcontractorServiceImpl implements SubcontractorService {
         String email = record.email();
         int id = record.id();
         var delivery = invitations.findInvitationForSubcontractor(email, id)
-                .switchIfEmpty(Mono.defer(() -> send(email, id))
+                .switchIfEmpty(Mono.defer(() -> invitations.send(email, id))
                         .onErrorResume(ClerkEmailInUseException.class, conflict ->
                                 invitations.findInvitationForSubcontractor(email, id)
                                         .switchIfEmpty(Mono.error(conflict))));
