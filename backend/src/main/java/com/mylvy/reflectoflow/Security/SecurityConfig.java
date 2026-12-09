@@ -62,6 +62,7 @@ public class SecurityConfig {
                         .pathMatchers("/api/public/**").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/auth/visitor").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/quote-requests").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/tracking/*").permitAll()
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth -> oauth
