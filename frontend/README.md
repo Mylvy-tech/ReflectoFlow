@@ -49,7 +49,7 @@ npm run test:unit
 
 ### Run browser tests with [Playwright](https://playwright.dev/)
 
-From `frontend/`, install the dependencies and browsers, then run the suite.
+Start a test PostgreSQL database using the settings in the repository's `.env.example`. You can use `docker compose up -d db` from the repository root after setting up `.env`. With Java 21 available, run the suite from `frontend/`.
 
 ```sh
 npm ci
@@ -58,11 +58,11 @@ npm run test:e2e
 ```
 
 On Linux, add `--with-deps` to the browser install command to install system packages.
-Playwright starts Vite on `127.0.0.1:4174` and runs the tests in `tests/` on desktop Chromium and emulated Mobile Safari (WebKit).
-The starter tests cover the frontend's public routes and require no backend or credentials.
+Playwright starts Vite on `localhost:4174` and the WebFlux test application on `127.0.0.1:8081`. It runs the tests in `tests/` on desktop Chromium and emulated Mobile Safari (WebKit).
+The test application uses PostgreSQL and a Clerk substitute for test accounts and invitations.
 
 Each portal under `tests/portals/` keeps its use-case specs, fixtures, and page objects together.
-The Visitor portal covers the current public routes. The Client, Subcontractor, and Owner directories are ready for test cases as those screens are built.
+The Visitor portal covers quote requests. The Owner portal covers adding and inviting a Subcontractor.
 Place reusable test data and utilities in `tests/shared/data/` and `tests/shared/utils/`.
 
 Each `npm run test:e2e` run writes a timestamped `test-report-*.txt` file in `test-reports/`.

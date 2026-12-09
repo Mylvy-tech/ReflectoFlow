@@ -16,6 +16,7 @@ jobs:
     env:
       POSTGRES_DB: reflectoflow
       POSTGRES_USER: reflectoflow
+      POSTGRES_PORT: '0'
       # The page of the e2e tests (see playwright.config.ts). The API accepts calls from it.
       FRONTEND_ORIGIN: http://localhost:4174
       # Where the page sends its requests (read by the Vite dev server)
@@ -73,29 +74,54 @@ jobs:
         working-directory: .
         run: docker compose --profile app up --build -d
 
-      - name: Wait for the API
+      - name: Read the PostgreSQL port
         working-directory: .
         run: |
-          for attempt in $(seq 1 60); do
-            # Any answer (even "405 Method Not Allowed") means the API is up
-            if curl -s -o /dev/null http://127.0.0.1:8080/api/quote-requests; then
-              exit 0
-            fi
-            sleep 3
-          done
-          docker compose --profile app logs api
-          exit 1
+          address="$(docker compose port db 5432)"
+          echo "POSTGRES_PORT=${address##*:}" >> "$GITHUB_ENV"
+
+      - name: Smoke test the API image with PostgreSQL
+        working-directory: .
+        run: bash .github/scripts/smoke-api.sh http://127.0.0.1:8080
 
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Test Subcontractor API with PostgreSQL
+        working-directory: .
+        env:
+          POSTGRES_DB: reflectoflow_subcontractor_test
+          SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+          SPRING_FLYWAY_ENABLED: 'true'
+          SPRING_SQL_INIT_MODE: never
+        run: |
+          docker compose exec -T db createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
+          database="127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://$database"
+          export SPRING_R2DBC_USERNAME="$POSTGRES_USER"
+          export SPRING_R2DBC_PASSWORD="$POSTGRES_PASSWORD"
+          export SPRING_FLYWAY_URL="jdbc:postgresql://$database"
+          export SPRING_FLYWAY_USER="$POSTGRES_USER"
+          export SPRING_FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
+          ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest'
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browsers and system dependencies
         run: npx playwright install --with-deps chromium webkit
       - name: Run Playwright tests
+        run: npm run test:e2e
+
+      - name: Run Clerk sign-in tests
+        env:
+          REFLECTOFLOW_LIVE_CLERK_E2E: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-clerk
         run: npm run test:e2e
 
       - name: Show the API logs
@@ -107,7 +133,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
-          path: frontend/playwright-report/
+          path: |
+            frontend/playwright-report/
+            frontend/playwright-report-clerk/
           retention-days: 30
       - name: Upload Playwright text report
         if: ${{ !cancelled() }}

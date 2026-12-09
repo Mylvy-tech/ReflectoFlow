@@ -99,3 +99,7 @@ test.finalizedBy jacocoTestReport
 tasks.named('bootRun') {
     workingDir = rootProject.projectDir
 }
+
+tasks.named('bootTestRun') {
+    mainClass = 'com.mylvy.reflectoflow.support.BrowserTestApplication'
+}
