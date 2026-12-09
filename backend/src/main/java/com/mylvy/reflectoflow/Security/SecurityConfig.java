@@ -64,8 +64,8 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/quote-requests").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/tracking/*").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/subcontractors/me/account-link")
-                        .hasRole("SUBCONTRACTOR")
-                        .pathMatchers("/api/subcontractors", "/api/subcontractors/**").hasRole("OWNER")
+                        .hasRole(Role.SUBCONTRACTOR.name())
+                        .pathMatchers("/api/subcontractors", "/api/subcontractors/**").hasRole(Role.OWNER.name())
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth -> oauth

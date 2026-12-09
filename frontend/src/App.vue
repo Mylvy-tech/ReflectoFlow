@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { UserButton } from '@clerk/vue'
-import { computed, inject, provide, watchEffect } from 'vue'
+import { computed, inject, provide, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
@@ -14,28 +14,21 @@ const testSession = inject(accountSessionKey, null)
 const clerk = testSession ? null : useClerkAccountSession()
 if (clerk) provide(accountSessionKey, clerk.session)
 
-const allowedRoles = computed(() => route.meta.allowedRoles as Role[] | undefined)
-const clerkRole = computed(() => clerk?.session.account.value?.role)
-const canAccessRoute = computed(() => {
-  if (!clerk || !allowedRoles.value) return true
-  if (!clerk.isLoaded.value) return false
-  if (!clerk.isSignedIn.value) return route.meta.allowAnonymous === true
-  return clerkRole.value !== undefined && allowedRoles.value.includes(clerkRole.value)
-})
+const isLoaded = computed(() => clerk?.isLoaded.value ?? false)
+const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
+const account = computed(() => clerk?.session.account.value ?? null)
 
-watchEffect(() => {
-  if (!clerk?.isLoaded.value || !allowedRoles.value) return
-  if (!clerk.isSignedIn.value) {
-    if (!route.meta.allowAnonymous) void router.replace({ name: 'sign-in' })
-    return
+const canAccessRoute = computed(() => {
+  const allowedRoles = route.meta.allowedRoles as Role[] | undefined
+
+  if (!clerk || !allowedRoles) return true
+  if (!isLoaded.value) return false
+
+  if (!isSignedIn.value) {
+    return route.meta.allowAnonymous === true
   }
-  const role = clerkRole.value
-  if (!role) return
-  if (role === 'OWNER' && route.redirectedFrom?.path === '/') {
-    void router.replace({ name: 'owner-dashboard' })
-  } else if (!allowedRoles.value.includes(role)) {
-    void router.replace({ name: 'forbidden' })
-  }
+
+  return account.value !== null && allowedRoles.includes(account.value.role)
 })
 
 watchEffect(() => {
@@ -45,6 +38,32 @@ watchEffect(() => {
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
 }
+
+watch(
+  [isLoaded, isSignedIn, account, () => route.fullPath],
+  async () => {
+    if (!isLoaded.value) return
+
+    const allowedRoles = route.meta.allowedRoles as Role[] | undefined
+    if (!allowedRoles) return
+
+    if (!isSignedIn.value) {
+      if (route.meta.allowAnonymous !== true) {
+        await router.replace('/sign-in')
+      }
+      return
+    }
+
+    if (!account.value) return
+
+    if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
+      await router.replace({ name: 'owner-dashboard' })
+    } else if (!allowedRoles.includes(account.value.role)) {
+      await router.replace('/forbidden')
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
@@ -78,9 +97,9 @@ function setLanguage(language: 'fr' | 'en') {
       </button>
     </nav>
 
-    <template v-if="clerk?.isLoaded.value">
-      <UserButton v-if="clerk.isSignedIn.value" />
-      <RouterLink v-else :to="{ name: 'sign-in' }" class="sign-in-button">
+    <template v-if="isLoaded">
+      <UserButton v-if="isSignedIn" />
+      <RouterLink v-else to="/sign-in" class="sign-in-button">
         {{ t('app.signIn') }}
       </RouterLink>
     </template>
@@ -162,20 +181,29 @@ function setLanguage(language: 'fr' | 'en') {
   background: var(--color-primary-hover);
 }
 
-.sign-in-button {
-  padding: 10px 20px;
-  border-radius: 8px;
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 @media (max-width: 600px) {
   .app-header {
     gap: 16px;
     margin-bottom: 28px;
     padding-bottom: 20px;
   }
+}
+
+.sign-in-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sign-in-button:hover {
+    background-color: #1d4ed8;
 }
 </style>

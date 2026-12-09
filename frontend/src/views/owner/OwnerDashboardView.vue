@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import { requireAccountToken } from '@/services/api'
 import { listInvitationsToRetry } from '@/services/subcontractorService'
@@ -8,6 +9,8 @@ import type { SavedSubcontractor } from '@/types/subcontractor'
 
 const session = inject(accountSessionKey, null)
 const { t, locale } = useI18n()
+const quoteRequestsRoute = { name: 'owner-new-quote-requests' }
+const canReviewRequests = useRouter().hasRoute(quoteRequestsRoute.name)
 const invitationsToRetry = ref<SavedSubcontractor[]>([])
 const invitationListFailed = ref(false)
 
@@ -28,12 +31,16 @@ onMounted(async () => {
     <section class="owner-card incoming">
       <div class="incoming-summary">
         <p id="incoming-review-availability" class="incoming-availability">
-          {{ t('owner.requestsUnavailable') }}
+          {{ t(canReviewRequests ? 'owner.requestsToReview' : 'owner.requestsUnavailable') }}
         </p>
         <h2>{{ t('owner.incoming') }}</h2>
         <p class="incoming-help">{{ t('owner.incomingHelp') }}</p>
       </div>
+      <RouterLink v-if="canReviewRequests" :to="quoteRequestsRoute" class="owner-button review-requests">
+        {{ t('owner.reviewRequests') }}
+      </RouterLink>
       <button
+        v-else
         class="owner-button review-requests"
         type="button"
         aria-describedby="incoming-review-availability"
@@ -127,11 +134,14 @@ onMounted(async () => {
   color: var(--color-text-muted);
 }
 
-.review-requests:disabled {
+.review-requests {
   flex-shrink: 0;
   width: min(380px, 100%);
   min-height: 43px;
   padding-block: var(--space-8);
+}
+
+.review-requests:disabled {
   background: var(--color-brand);
   color: var(--color-text-inverse);
 }

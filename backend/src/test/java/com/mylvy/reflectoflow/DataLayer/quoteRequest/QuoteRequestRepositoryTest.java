@@ -58,10 +58,10 @@ class QuoteRequestRepositoryTest {
     void findByPublicId_returnsTheMatchingRequest_orNothing() {
         repository.save(TestData.entity("public-1")).block();
 
-        StepVerifier.create(repository.findByQuoteRequestIdentifier_QuoteRequestId("public-1"))
+        StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("public-1"))
                 .assertNext(found -> assertThat(found.getName()).isEqualTo("Marie Tremblay"))
                 .verifyComplete();
-        StepVerifier.create(repository.findByQuoteRequestIdentifier_QuoteRequestId("does-not-exist"))
+        StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("does-not-exist"))
                 .verifyComplete();
     }
 

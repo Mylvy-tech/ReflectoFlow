@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -199,6 +200,21 @@ class SubcontractorControllerIntegrationTest {
         var saved = database.sql("SELECT id FROM subcontractors WHERE email = 'missing-domain'")
                 .fetch().first().block();
         assertThat(saved).isNull();
+    }
+
+    @Test
+    void databaseRejectsNonNormalizedEmails() {
+        for (String email : List.of("UPPER@example.com", "space@example.com ",
+                "newline@example.com\n", "caf\u00e9@example.com", "")) {
+            var insert = database.sql("""
+                            INSERT INTO subcontractors (full_name, email, phone, active, invitation_status)
+                            VALUES ('Camille Martin', :email, '5145550100', TRUE, 'PENDING')
+                            """)
+                    .bind("email", email)
+                    .fetch().rowsUpdated();
+
+            StepVerifier.create(insert).expectError(DataIntegrityViolationException.class).verify();
+        }
     }
 
     @Test

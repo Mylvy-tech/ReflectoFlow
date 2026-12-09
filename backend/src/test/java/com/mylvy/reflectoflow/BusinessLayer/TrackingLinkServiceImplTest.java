@@ -185,7 +185,7 @@ class TrackingLinkServiceImplTest {
         TrackingLink link = new TrackingLink(1, "public-1", tokenService.hash("my-token"),
                 Instant.now().plus(Duration.ofDays(1)), Instant.now());
         when(trackingLinkRepository.findByTokenHash(tokenService.hash("my-token"))).thenReturn(Mono.just(link));
-        when(quoteRequestRepository.findByQuoteRequestIdentifier_QuoteRequestId("public-1"))
+        when(quoteRequestRepository.findQuoteRequestByQuoteRequestId("public-1"))
                 .thenReturn(Mono.just(TestData.entity("public-1")));
 
         StepVerifier.create(service.getTrackedRequest("my-token"))
@@ -219,6 +219,6 @@ class TrackingLinkServiceImplTest {
                 .expectError(TrackingLinkExpiredException.class)
                 .verify();
 
-        verify(quoteRequestRepository, never()).findByQuoteRequestIdentifier_QuoteRequestId(any());
+        verify(quoteRequestRepository, never()).findQuoteRequestByQuoteRequestId(any());
     }
 }
