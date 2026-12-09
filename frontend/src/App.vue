@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, watch, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAuth, UserButton } from '@clerk/vue'
+import { useAuth, UserButton, updateClerkOptions } from '@clerk/vue'
 import { useAccount } from './composables/useAccount'
+import { frFR, enUS } from '@clerk/localizations'
+
 
 const { t, locale } = useI18n()
 const { isLoaded, isSignedIn } = useAuth()
 const { account, loadAccount, clearAccount } = useAccount()
+const accountLoading = ref(false)
+const accountError = ref(false)
 const router = useRouter()
 const route = useRoute()
 
@@ -32,6 +36,12 @@ watchEffect(() => {
 
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
+
+  if (isLoaded.value) {
+    updateClerkOptions({
+      localization: language === 'fr' ? frFR : enUS,
+    })
+  }
 }
 
 watch(
@@ -39,11 +49,18 @@ watch(
   async ([loaded, signedIn]) => {
     if (!loaded) return
 
+    accountError.value = false
+
     if (signedIn) {
+      accountLoading.value = true
+
       try {
         await loadAccount()
       } catch (error) {
+        accountError.value = true
         console.error('Failed to load account:', error)
+      } finally {
+        accountLoading.value = false
       }
     } else {
       clearAccount()
@@ -118,7 +135,7 @@ watch(
 
   </header>
 
-  <RouterView v-if="canAccessRoute"/>
+  <RouterView v-if="canAccessRoute" />
 </template>
 
 <style scoped>
