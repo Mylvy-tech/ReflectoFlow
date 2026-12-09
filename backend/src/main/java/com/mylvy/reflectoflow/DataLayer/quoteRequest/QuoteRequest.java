@@ -63,6 +63,10 @@ public class QuoteRequest {
     @Column("requested_at")
     private Instant requestedAt;
 
+    // "fr" or "en": the language the Visitor used. Emails to the Visitor use it.
+    @Column("language")
+    private String language;
+
 
 
 }

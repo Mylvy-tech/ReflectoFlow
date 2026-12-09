@@ -12,7 +12,8 @@ public interface QuoteRequestService {
 
 
 
-    Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel);
+    // language: "fr" or "en" (see SupportedLanguage). Saved with the request; the emails use it.
+    Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel, String language);
 
     Flux<NewQuoteRequestResponseModel> getNewQuoteRequests();
 

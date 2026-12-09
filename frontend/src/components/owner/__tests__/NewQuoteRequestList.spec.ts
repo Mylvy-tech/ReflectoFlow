@@ -11,6 +11,10 @@ vi.mock('@/services/ownerQuoteRequestService', () => ({
   getNewQuoteRequests: vi.fn<typeof getNewQuoteRequests>(),
 }))
 
+vi.mock('@clerk/vue', () => ({
+  useAuth: () => ({ getToken: { value: async () => 'owner-token' } }),
+}))
+
 const getNewQuoteRequestsMock = vi.mocked(getNewQuoteRequests)
 
 const newest: NewQuoteRequest = {

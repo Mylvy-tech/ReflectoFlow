@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useAuth } from '@clerk/vue'
 import { useI18n } from 'vue-i18n'
 import RecordRow from '@/components/RecordRow.vue'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -8,6 +9,7 @@ import { getNewQuoteRequests } from '@/services/ownerQuoteRequestService'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 
 const { t, d } = useI18n()
+const { getToken } = useAuth()
 
 const requests = ref<NewQuoteRequest[]>([])
 const loading = ref(true)
@@ -17,7 +19,7 @@ async function load() {
   loading.value = true
   errorKind.value = null
   try {
-    requests.value = await getNewQuoteRequests()
+    requests.value = await getNewQuoteRequests(await getToken.value())
   } catch (error) {
     requests.value = []
     errorKind.value = error instanceof ApiError ? error.kind : API_ERROR_KIND.server

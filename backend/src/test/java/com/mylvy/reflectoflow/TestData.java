@@ -41,11 +41,12 @@ public final class TestData {
         return entity;
     }
 
-    /** An entity as it looks after being saved: SUBMITTED, with a date, and the given public id. */
+    /** An entity as it looks after being saved: SUBMITTED, in French, with a date, and the given public id. */
     public static QuoteRequest entity(String publicId) {
         QuoteRequest entity = REQUEST_MAPPER.toEntity(validRequestModel(), new QuoteRequestIdentifier(publicId));
         entity.setStatus(QuoteRequestStatus.SUBMITTED);
         entity.setRequestedAt(REQUESTED_AT);
+        entity.setLanguage("fr");
         return entity;
     }
 }

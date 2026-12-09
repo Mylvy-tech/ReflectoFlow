@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { clearAccessTokenProvider, setAccessTokenProvider } from '@/auth/accessToken'
 import { API_ERROR_KIND, ApiError, API_URL } from '@/services/apiClient'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 import { getNewQuoteRequests } from '../ownerQuoteRequestService'
@@ -37,20 +36,15 @@ async function errorOf(call: Promise<unknown>): Promise<ApiError> {
 }
 
 describe('getNewQuoteRequests', () => {
-  beforeEach(() => {
-    setAccessTokenProvider(async () => TOKEN)
-  })
-
   afterEach(() => {
     vi.unstubAllGlobals()
-    clearAccessTokenProvider()
   })
 
   it('sends the token and returns the requests in the order of the API', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, [newest, oldest]))
     vi.stubGlobal('fetch', fetchMock)
 
-    const requests = await getNewQuoteRequests()
+    const requests = await getNewQuoteRequests(TOKEN)
 
     expect(requests.map((request) => request.quoteRequestId)).toEqual(['newest', 'oldest'])
     expect(fetchMock).toHaveBeenCalledOnce()
@@ -62,15 +56,14 @@ describe('getNewQuoteRequests', () => {
   it('returns an empty list when there is no new request', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(200, [])))
 
-    expect(await getNewQuoteRequests()).toEqual([])
+    expect(await getNewQuoteRequests(TOKEN)).toEqual([])
   })
 
   it('does not call the API when nobody is signed in', async () => {
-    clearAccessTokenProvider()
     const fetchMock = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', fetchMock)
 
-    const error = await errorOf(getNewQuoteRequests())
+    const error = await errorOf(getNewQuoteRequests(null))
 
     expect(error.kind).toBe(API_ERROR_KIND.unauthorized)
     expect(fetchMock).not.toHaveBeenCalled()
@@ -79,7 +72,7 @@ describe('getNewQuoteRequests', () => {
   it.each([401, 403])('turns a %i into an unauthorized error', async (status) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(status, {})))
 
-    const error = await errorOf(getNewQuoteRequests())
+    const error = await errorOf(getNewQuoteRequests(TOKEN))
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error.kind).toBe(API_ERROR_KIND.unauthorized)
@@ -88,7 +81,7 @@ describe('getNewQuoteRequests', () => {
   it('turns any other failed status into a server error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(500, {})))
 
-    const error = await errorOf(getNewQuoteRequests())
+    const error = await errorOf(getNewQuoteRequests(TOKEN))
 
     expect(error.kind).toBe(API_ERROR_KIND.server)
   })
@@ -96,7 +89,7 @@ describe('getNewQuoteRequests', () => {
   it('turns an unreachable server into a network error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
-    const error = await errorOf(getNewQuoteRequests())
+    const error = await errorOf(getNewQuoteRequests(TOKEN))
 
     expect(error.kind).toBe(API_ERROR_KIND.network)
   })

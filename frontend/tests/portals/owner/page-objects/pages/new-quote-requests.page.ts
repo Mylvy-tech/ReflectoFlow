@@ -1,42 +1,34 @@
 import type { Locator, Page } from '@playwright/test'
-import { type Role, signTestToken } from '../../../../shared/auth/test-identity-provider'
+import { clerk, setupClerkTestingToken } from '@clerk/testing/playwright'
 
-const ACCESS_TOKEN_MODULE = '/src/auth/accessToken.ts'
-const ROUTER_MODULE = '/src/router/index.ts'
+export type Role = 'OWNER' | 'CLIENT' | 'SUBCONTRACTOR'
+
+const SIGN_IN_PATH = '/quote-request'
 const PAGE_PATH = '/owner/quote-requests'
 
 export class NewQuoteRequestsPage {
   readonly rows: Locator
   readonly emptyNotice: Locator
-  readonly errorNotice: Locator
-  readonly retryButton: Locator
 
   constructor(private readonly page: Page) {
     this.rows = page.locator('[data-test="new-request-row"]')
     this.emptyNotice = page.locator('[data-test="new-requests-empty"]')
-    this.errorNotice = page.locator('[data-test="new-requests-error"]')
-    this.retryButton = page.locator('[data-test="new-requests-retry"]')
   }
 
-  async open(role: Role) {
-    const token = signTestToken(role)
+  async signInAs(role: Role) {
+    const email = process.env[`E2E_${role}_EMAIL`]?.trim()
+    if (!email) {
+      throw new Error(`E2E_${role}_EMAIL is missing.`)
+    }
 
-    await this.page.goto('/')
-    await this.page.evaluate(
-      async ({ token, accessTokenModule, routerModule, pagePath }) => {
-        const { setAccessTokenProvider } = await import(accessTokenModule)
-        setAccessTokenProvider(async () => token)
-        const { default: router } = await import(routerModule)
-        await router.push(pagePath)
-      },
-      {
-        token,
-        accessTokenModule: ACCESS_TOKEN_MODULE,
-        routerModule: ROUTER_MODULE,
-        pagePath: PAGE_PATH,
-      },
-    )
-    await this.page.waitForURL(`**${PAGE_PATH}`)
+    await setupClerkTestingToken({ page: this.page })
+    await this.page.goto(SIGN_IN_PATH)
+    await clerk.loaded({ page: this.page })
+    await clerk.signIn({ page: this.page, emailAddress: email })
+  }
+
+  async open() {
+    await this.page.goto(PAGE_PATH)
   }
 
   rowFor(clientName: string): Locator {

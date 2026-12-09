@@ -9,6 +9,10 @@ vi.mock('@/services/ownerQuoteRequestService', () => ({
   getNewQuoteRequests: vi.fn<typeof getNewQuoteRequests>(),
 }))
 
+vi.mock('@clerk/vue', () => ({
+  useAuth: () => ({ getToken: { value: async () => 'owner-token' } }),
+}))
+
 describe('NewQuoteRequestsView', () => {
   afterEach(() => {
     vi.clearAllMocks()
@@ -23,6 +27,6 @@ describe('NewQuoteRequestsView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Espace propriétaire')
     expect(wrapper.find('[data-test="new-requests-empty"]').exists()).toBe(true)
-    expect(getNewQuoteRequests).toHaveBeenCalledOnce()
+    expect(getNewQuoteRequests).toHaveBeenCalledExactlyOnceWith('owner-token')
   })
 })

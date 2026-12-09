@@ -1,11 +1,9 @@
-import { getAccessToken } from '@/auth/accessToken'
 import { API_ERROR_KIND, API_URL, ApiError, HTTP_STATUS } from '@/services/apiClient'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 
 const NEW_QUOTE_REQUESTS_PATH = '/api/owner/quote-requests/new'
 
-export async function getNewQuoteRequests(): Promise<NewQuoteRequest[]> {
-  const token = await getAccessToken()
+export async function getNewQuoteRequests(token: string | null): Promise<NewQuoteRequest[]> {
   if (!token) {
     throw new ApiError(API_ERROR_KIND.unauthorized)
   }
