@@ -119,9 +119,13 @@ jobs:
           SPRING_SQL_INIT_MODE: never
         run: |
           docker compose exec -T db createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
-          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          database="127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
+          export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://$database"
           export SPRING_R2DBC_USERNAME="$POSTGRES_USER"
           export SPRING_R2DBC_PASSWORD="$POSTGRES_PASSWORD"
+          export SPRING_FLYWAY_URL="jdbc:postgresql://$database"
+          export SPRING_FLYWAY_USER="$POSTGRES_USER"
+          export SPRING_FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
           ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest'
       - name: Install dependencies
         run: npm ci
