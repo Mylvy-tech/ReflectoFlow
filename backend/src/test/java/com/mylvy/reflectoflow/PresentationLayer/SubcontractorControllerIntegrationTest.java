@@ -69,6 +69,12 @@ class SubcontractorControllerIntegrationTest {
     }
 
     @Test
+    void signedInSubcontractorCannotAccessAnOwnerRouteBeforeIdValidation() {
+        request(HttpMethod.GET, "/api/subcontractors/invalid-id", SUBCONTRACTOR_TOKEN)
+                .expectStatus().isForbidden();
+    }
+
+    @Test
     void signedOutUserCannotLinkAnAccount() {
         request(HttpMethod.POST, ACCOUNT_LINK_PATH, null).expectStatus().isUnauthorized();
     }
