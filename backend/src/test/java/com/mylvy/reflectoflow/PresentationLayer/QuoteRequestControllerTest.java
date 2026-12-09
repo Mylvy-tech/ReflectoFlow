@@ -11,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.test.StepVerifier;
+import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.springSecurity;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -26,7 +27,11 @@ class QuoteRequestControllerTest {
 
     @BeforeEach
     void setUp() {
-        webTestClient = WebTestClient.bindToApplicationContext(context).build();
+        webTestClient = WebTestClient
+                .bindToApplicationContext(context)
+                .apply(springSecurity())
+                .build();
+
         repository.deleteAll().block();
     }
 
@@ -87,7 +92,7 @@ class QuoteRequestControllerTest {
     @Test
     void listingTheRequests_isNotPublic() {
         webTestClient.get().uri("/api/quote-requests").exchange()
-                .expectStatus().isEqualTo(405);
+                .expectStatus().isUnauthorized();
     }
 
     @Test

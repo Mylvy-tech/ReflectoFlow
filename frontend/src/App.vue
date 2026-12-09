@@ -1,9 +1,30 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
-import { RouterLink, RouterView } from 'vue-router'
+import { computed, watch, watchEffect } from 'vue'
+import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useAuth, UserButton } from '@clerk/vue'
+import { useAccount } from './composables/useAccount'
 
 const { t, locale } = useI18n()
+const { isLoaded, isSignedIn } = useAuth()
+const { account, loadAccount, clearAccount } = useAccount()
+const router = useRouter()
+const route = useRoute()
+
+const canAccessRoute = computed(() => {
+  const allowedRoles = route.meta.allowedRoles as string[] | undefined
+
+  if (!allowedRoles) return true
+
+  if (!isLoaded.value) return false
+
+  if (!isSignedIn.value) {
+    return route.meta.allowAnonymous === true
+  }
+
+  return account.value !== null &&
+    allowedRoles.includes(account.value.role)
+})
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -12,6 +33,50 @@ watchEffect(() => {
 function setLanguage(language: 'fr' | 'en') {
   locale.value = language
 }
+
+watch(
+  [isLoaded, isSignedIn],
+  async ([loaded, signedIn]) => {
+    if (!loaded) return
+
+    if (signedIn) {
+      try {
+        await loadAccount()
+      } catch (error) {
+        console.error('Failed to load account:', error)
+      }
+    } else {
+      clearAccount()
+    }
+  },
+  { immediate: true }
+)
+
+watch(
+  [isLoaded, isSignedIn, account, () => route.fullPath],
+  async () => {
+    if (!isLoaded.value) return
+
+    const allowedRoles = route.meta.allowedRoles as string[] | undefined
+
+    if (!allowedRoles) return
+
+    if (!isSignedIn.value) {
+      if (route.meta.allowAnonymous !== true) {
+        await router.replace('/sign-in')
+      }
+
+      return
+    }
+
+    if (!account.value) return
+
+    if (!allowedRoles.includes(account.value.role)) {
+      await router.replace('/forbidden')
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -19,7 +84,6 @@ function setLanguage(language: 'fr' | 'en') {
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>
-
     <nav
       class="language-switch"
       :aria-label="t('app.language')"
@@ -44,9 +108,17 @@ function setLanguage(language: 'fr' | 'en') {
         EN
       </button>
     </nav>
+
+    <template v-if="isLoaded" class="sign-in-button">
+      <UserButton v-if="isSignedIn"/>
+      <RouterLink v-else to="/sign-in" class="sign-in-button">
+        {{ t('app.signIn')}}
+      </RouterLink>
+    </template>
+
   </header>
 
-  <RouterView />
+  <RouterView v-if="canAccessRoute"/>
 </template>
 
 <style scoped>
@@ -128,5 +200,23 @@ function setLanguage(language: 'fr' | 'en') {
     margin-bottom: 28px;
     padding-bottom: 20px;
   }
+}
+
+.sign-in-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #2563eb;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sign-in-button:hover {
+    background-color: #1d4ed8;
 }
 </style>

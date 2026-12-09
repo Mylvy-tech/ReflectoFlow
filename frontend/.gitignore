@@ -42,6 +42,8 @@ __screenshots__/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/.env.e2e
+/.env.e2e.local
 
 # Vite
 *.timestamp-*-*.mjs

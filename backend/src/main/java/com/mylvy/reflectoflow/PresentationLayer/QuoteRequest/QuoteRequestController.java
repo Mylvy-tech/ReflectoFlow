@@ -4,10 +4,14 @@ import com.mylvy.reflectoflow.BusinessLayer.QuoteRequestService;
 import com.mylvy.reflectoflow.BusinessLayer.SupportedLanguage;
 import com.mylvy.reflectoflow.Validation.RequestValidator;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.core.context.SecurityContext;
 
 @RestController
 @RequestMapping("/api/quote-requests")
@@ -20,6 +24,7 @@ public class QuoteRequestController {
     }
 
 
+    @PreAuthorize("isAnonymous() or hasRole('CLIENT')")
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public Mono<QuoteRequResponseModel> createQuoteRequest(
@@ -31,5 +36,4 @@ public class QuoteRequestController {
                 .transform(RequestValidator.validateBody())
                 .flatMap(requestModel -> quoteRequestService.createQuoteRequest(Mono.just(requestModel), language));
     }
-
 }

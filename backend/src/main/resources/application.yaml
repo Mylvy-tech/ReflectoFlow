@@ -22,6 +22,21 @@ spring:
 
   web:
     locale: fr
+
+  # For Spring security and jwt verification
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CLERK_ISSUER}
+          jwk-set-uri: ${CLERK_JWKS_URL}
+
+# Clerk
+clerk:
+  secret-key: ${CLERK_SECRET_KEY}
+  authorized-origin: ${CLERK_AUTHORIZED_ORIGIN}
+
+
 app:
   cors:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
@@ -86,6 +101,7 @@ spring:
   # Tests use H2 and build the tables from the same SQL files Flyway uses (add every new migration here)
   flyway:
     enabled: false
+    password: ""
 
   sql:
     init:
