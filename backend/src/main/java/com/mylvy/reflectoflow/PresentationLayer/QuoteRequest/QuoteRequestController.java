@@ -1,9 +1,11 @@
 package com.mylvy.reflectoflow.PresentationLayer.QuoteRequest;
 
 import com.mylvy.reflectoflow.BusinessLayer.QuoteRequestService;
+import com.mylvy.reflectoflow.BusinessLayer.SupportedLanguage;
 import com.mylvy.reflectoflow.Validation.RequestValidator;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -21,10 +23,13 @@ public class QuoteRequestController {
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public Mono<QuoteRequResponseModel> createQuoteRequest(
-            @RequestBody Mono<QuoteRequRequestModel> requestModelMono) {
+            @RequestBody Mono<QuoteRequRequestModel> requestModelMono,
+            ServerWebExchange exchange) {
+        // The language of the Accept-Language header ("fr" when missing or not supported)
+        String language = SupportedLanguage.from(exchange.getLocaleContext().getLocale());
         return requestModelMono
                 .transform(RequestValidator.validateBody())
-                .flatMap(requestModel -> quoteRequestService.createQuoteRequest(Mono.just(requestModel)));
+                .flatMap(requestModel -> quoteRequestService.createQuoteRequest(Mono.just(requestModel), language));
     }
 
 }

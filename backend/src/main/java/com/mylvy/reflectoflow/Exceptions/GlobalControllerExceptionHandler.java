@@ -4,6 +4,7 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.TrackingLinkExpiredException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,6 +42,13 @@ public class GlobalControllerExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     public HttpErrorInfo handleResourceNotFoundException(ServerHttpRequest request, Exception ex) {
         return createHttpErrorInfo(NOT_FOUND, request, ex);
+    }
+
+    // A tracking link that worked before but is too old (US-27): the page shows "link expired"
+    @ResponseStatus(GONE)
+    @ExceptionHandler(TrackingLinkExpiredException.class)
+    public HttpErrorInfo handleTrackingLinkExpired(ServerHttpRequest request, Exception ex) {
+        return createHttpErrorInfo(GONE, request, ex);
     }
 
     @ResponseStatus(UNPROCESSABLE_ENTITY)
