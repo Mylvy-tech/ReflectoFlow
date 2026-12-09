@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
 
@@ -33,6 +35,36 @@ const router = createRouter({
       name: 'tracking',
       component: () => import('../views/TrackingView.vue'),
       props: true,
+    },
+    {
+      path: '/owner',
+      meta: { ownerOnly: true, allowedRoles: ['OWNER'] },
+      component: () => import('../views/owner/OwnerLayout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'owner-dashboard',
+          component: () => import('../views/owner/OwnerDashboardView.vue'),
+        },
+        {
+          path: 'subcontractors/new',
+          name: 'owner-add-subcontractor',
+          component: async () => {
+            // Load the confirmation page before the Owner can submit the form.
+            const [form] = await Promise.all([
+              import('../views/owner/AddSubcontractorView.vue'),
+              loadSubcontractorRecord(),
+            ])
+            return form.default
+          },
+        },
+        {
+          path: 'subcontractors/:id(\\d+)',
+          name: 'owner-subcontractor-record',
+          component: loadSubcontractorRecord,
+          props: (route) => ({ id: Number(route.params.id) }),
+        },
+      ],
     },
   ],
 

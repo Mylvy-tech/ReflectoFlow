@@ -1,33 +1,38 @@
 <script setup lang="ts">
-import { computed, ref, watch, watchEffect } from 'vue'
-import { RouterLink, RouterView, useRouter, useRoute } from 'vue-router'
+import { UserButton, updateClerkOptions } from '@clerk/vue'
+
+import { computed, inject, provide, watch, watchEffect } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { useAuth, UserButton, updateClerkOptions } from '@clerk/vue'
-import { useAccount } from './composables/useAccount'
+import { accountSessionKey } from '@/auth/accountSession'
+import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
+import type { Role } from '@/composables/useAccount'
 import { frFR, enUS } from '@clerk/localizations'
 
-
 const { t, locale } = useI18n()
-const { isLoaded, isSignedIn } = useAuth()
-const { account, loadAccount, clearAccount } = useAccount()
-const accountLoading = ref(false)
-const accountError = ref(false)
-const router = useRouter()
 const route = useRoute()
+const router = useRouter()
+const testSession = inject(accountSessionKey, null)
+const clerk = testSession ? null : useClerkAccountSession()
+if (clerk) provide(accountSessionKey, clerk.session)
+
+const isLoaded = computed(() => clerk?.isLoaded.value ?? false)
+const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
+const account = computed(() => clerk?.session.account.value ?? null)
+const accountLoading = computed(() => clerk?.accountLoading.value ?? false)
+const accountError = computed(() => clerk?.accountError.value ?? false)
 
 const canAccessRoute = computed(() => {
-  const allowedRoles = route.meta.allowedRoles as string[] | undefined
+  const allowedRoles = route.meta.allowedRoles as Role[] | undefined
 
-  if (!allowedRoles) return true
-
+  if (!clerk || !allowedRoles) return true
   if (!isLoaded.value) return false
 
   if (!isSignedIn.value) {
     return route.meta.allowAnonymous === true
   }
 
-  return account.value !== null &&
-    allowedRoles.includes(account.value.role)
+  return account.value !== null && allowedRoles.includes(account.value.role)
 })
 
 watchEffect(() => {
@@ -45,62 +50,38 @@ function setLanguage(language: 'fr' | 'en') {
 }
 
 watch(
-  [isLoaded, isSignedIn],
-  async ([loaded, signedIn]) => {
-    if (!loaded) return
-
-    accountError.value = false
-
-    if (signedIn) {
-      accountLoading.value = true
-
-      try {
-        await loadAccount()
-      } catch (error) {
-        accountError.value = true
-        console.error('Failed to load account:', error)
-      } finally {
-        accountLoading.value = false
-      }
-    } else {
-      clearAccount()
-    }
-  },
-  { immediate: true }
-)
-
-watch(
   [isLoaded, isSignedIn, account, () => route.fullPath],
   async () => {
     if (!isLoaded.value) return
 
-    const allowedRoles = route.meta.allowedRoles as string[] | undefined
-
+    const allowedRoles = route.meta.allowedRoles as Role[] | undefined
     if (!allowedRoles) return
 
     if (!isSignedIn.value) {
       if (route.meta.allowAnonymous !== true) {
         await router.replace('/sign-in')
       }
-
       return
     }
 
     if (!account.value) return
 
-    if (!allowedRoles.includes(account.value.role)) {
+    if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
+      await router.replace({ name: 'owner-dashboard' })
+    } else if (!allowedRoles.includes(account.value.role)) {
       await router.replace('/forbidden')
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 </script>
 
 <template>
-  <header class="app-header">
+  <header v-if="!route.meta.ownerOnly" class="app-header">
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>
+
     <nav
       class="language-switch"
       :aria-label="t('app.language')"
@@ -126,13 +107,12 @@ watch(
       </button>
     </nav>
 
-    <template v-if="isLoaded" class="sign-in-button">
-      <UserButton v-if="isSignedIn"/>
+    <template v-if="isLoaded">
+      <UserButton v-if="isSignedIn" />
       <RouterLink v-else to="/sign-in" class="sign-in-button">
-        {{ t('app.signIn')}}
+        {{ t('app.signIn') }}
       </RouterLink>
     </template>
-
   </header>
 
   <div v-if="!isLoaded" class="account-status">

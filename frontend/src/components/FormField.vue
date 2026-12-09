@@ -39,7 +39,7 @@ defineProps<{
 
 label {
   color: var(--color-heading);
-  font-size: 14px;
+  font-size: var(--font-size-label);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -52,7 +52,7 @@ label {
 .hint,
 .error {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-size-small);
   font-weight: 400;
   line-height: 1.5;
   overflow-wrap: anywhere;

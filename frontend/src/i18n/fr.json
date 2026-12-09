@@ -8,6 +8,72 @@
     "loadingAccount": "Chargement du compte...",
     "checkingAccess": "Vérification des droits d’accès..."
   },
+  "owner": {
+    "skipToContent": "Aller au contenu principal",
+    "workspace": "Espace propriétaire",
+    "navigation": "Navigation propriétaire",
+    "dashboard": "Tableau de bord",
+    "mobileDashboard": "Accueil",
+    "incoming": "Demandes reçues",
+    "mobileIncoming": "Demandes",
+    "incomingHelp": "Priorité aux demandes à examiner et au travail à attribuer.",
+    "requestsUnavailable": "Indisponible",
+    "requestsToReview": "À examiner",
+    "reviewRequests": "Examiner les demandes",
+    "subcontractors": "Sous-traitants",
+    "viewSubcontractor": "Voir la fiche",
+    "invitationListError": "Impossible de charger les invitations à réessayer.",
+    "otherTools": "Autres outils",
+    "pricing": "Tarifs",
+    "reports": "Rapports",
+    "signOut": "Déconnexion",
+    "signOutError": "La déconnexion a échoué. Réessayez.",
+    "changeLanguage": "Passer à l’anglais",
+    "add": {
+      "title": "Ajouter un sous-traitant",
+      "intro": "Ajoutez une personne à votre équipe et invitez-la à se connecter.",
+      "fullName": "Nom complet",
+      "email": "Courriel",
+      "emailHint": "Adresse utilisée pour l’invitation.",
+      "phone": "Téléphone",
+      "phoneHint": "Entrez un numéro de 10 chiffres.",
+      "submit": "Ajouter et inviter",
+      "cancel": "Annuler",
+      "saving": "Ajout en cours…",
+      "added": "Sous-traitant ajouté",
+      "record": "Fiche du sous-traitant",
+      "recordLoading": "Chargement de la fiche…",
+      "recordLoadError": "Impossible de charger la fiche du sous-traitant.",
+      "recordUnavailable": "La fiche de ce sous-traitant n’est plus disponible.",
+      "recordPermissionDenied": "Connectez-vous comme propriétaire pour accéder à cette fiche.",
+      "savedContact": "Coordonnées enregistrées",
+      "active": "Actif",
+      "invitationSent": "Invitation envoyée",
+      "invitationSentDetail": "Le sous-traitant pourra se connecter à partir du lien reçu par courriel.",
+      "invitationFailed": "Invitation à réessayer",
+      "invitationFailedDetail": "Le sous-traitant a été ajouté. Réessayez d’envoyer son invitation depuis cette fiche.",
+      "retry": "Réessayer l’invitation",
+      "retrying": "Envoi en cours…",
+      "retryError": "L’envoi de l’invitation n’a pas pu être confirmé. Réessayez.",
+      "back": "Retour au tableau de bord",
+      "addAnother": "Ajouter un autre sous-traitant",
+      "permissionError": "Connectez-vous comme propriétaire pour ajouter un sous-traitant.",
+      "networkError": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
+      "saveError": "L’ajout n’a pas pu être confirmé. Vérifiez les coordonnées avant de réessayer."
+    }
+  },
+  "subcontractor": {
+    "fullName": {
+      "required": "Entrez le nom complet.",
+      "tooLong": "Entrez un nom de 120 caractères ou moins."
+    },
+    "email": {
+      "invalid": "Entrez une adresse courriel valide.",
+      "duplicate": "Cette adresse est déjà utilisée ou invitée.",
+      "checkUnavailable": "Nous n’avons pas pu vérifier si cette adresse est disponible. Réessayez plus tard."
+    },
+    "phone": { "invalid": "Entrez un numéro de 10 chiffres." }
+  },
   "home": {
     "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",
     "intro": "Parlez-nous de votre projet et nous vous reviendrons avec une soumission. Aucun compte n'est nécessaire."

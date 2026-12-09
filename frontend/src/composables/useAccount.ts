@@ -13,16 +13,18 @@ const account = ref<Account | null>(null)
 export function useAccount() {
   const { request } = useApi()
 
-  async function loadAccount() {
+  async function loadAccount(signal?: AbortSignal) {
     account.value = null
 
-    const response = await request('/api/auth/me')
+    const response = await request('/api/auth/me', { signal })
 
     if (!response.ok) {
       throw new Error('Failed to load account')
     }
 
-    account.value = await response.json()
+    const current: Account = await response.json()
+    if (signal?.aborted) return
+    account.value = current
   }
 
   function clearAccount() {

@@ -8,6 +8,72 @@
     "loadingAccount": "Loading account...",
     "checkingAccess": "Checking access..."
   },
+  "owner": {
+    "skipToContent": "Skip to main content",
+    "workspace": "Owner workspace",
+    "navigation": "Owner navigation",
+    "dashboard": "Dashboard",
+    "mobileDashboard": "Dashboard",
+    "incoming": "Incoming requests",
+    "mobileIncoming": "Requests",
+    "incomingHelp": "Focus on requests to review and work to assign.",
+    "requestsUnavailable": "Unavailable",
+    "requestsToReview": "To review",
+    "reviewRequests": "Review incoming requests",
+    "subcontractors": "Subcontractors",
+    "viewSubcontractor": "View record",
+    "invitationListError": "Invitations to retry could not be loaded.",
+    "otherTools": "Other tools",
+    "pricing": "Pricing",
+    "reports": "Reports",
+    "signOut": "Sign out",
+    "signOutError": "Could not sign out. Try again.",
+    "changeLanguage": "Switch to French",
+    "add": {
+      "title": "Add a subcontractor",
+      "intro": "Add someone to your team and invite them to sign in.",
+      "fullName": "Full name",
+      "email": "Email",
+      "emailHint": "The invitation will go to this address.",
+      "phone": "Phone number",
+      "phoneHint": "Enter a 10-digit phone number.",
+      "submit": "Add and invite",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "added": "Subcontractor added",
+      "record": "Subcontractor record",
+      "recordLoading": "Loading the record…",
+      "recordLoadError": "The subcontractor record could not be loaded.",
+      "recordUnavailable": "This subcontractor record is no longer available.",
+      "recordPermissionDenied": "Sign in as the Owner to access this record.",
+      "savedContact": "Saved contact details",
+      "active": "Active",
+      "invitationSent": "Invitation sent",
+      "invitationSentDetail": "The subcontractor can sign in using the link in their email.",
+      "invitationFailed": "Invitation needs a retry",
+      "invitationFailedDetail": "The subcontractor was added. Retry their invitation from this record.",
+      "retry": "Retry invitation",
+      "retrying": "Sending…",
+      "retryError": "The invitation could not be confirmed. Try again.",
+      "back": "Back to dashboard",
+      "addAnother": "Add another subcontractor",
+      "permissionError": "Sign in as the Owner before adding a subcontractor.",
+      "networkError": "The server could not be reached. Check your connection and try again.",
+      "saveError": "The save could not be confirmed. Check the subcontractor details before trying again."
+    }
+  },
+  "subcontractor": {
+    "fullName": {
+      "required": "Enter the full name.",
+      "tooLong": "Enter a name of 120 characters or fewer."
+    },
+    "email": {
+      "invalid": "Enter a valid email address.",
+      "duplicate": "This email is already in use or invited.",
+      "checkUnavailable": "We could not check whether this email is available. Try again later."
+    },
+    "phone": { "invalid": "Enter a 10-digit phone number." }
+  },
   "home": {
     "tagline": "Window film for your home or business.",
     "intro": "Tell us about your project and we will get back to you with a quote. You do not need an account."
