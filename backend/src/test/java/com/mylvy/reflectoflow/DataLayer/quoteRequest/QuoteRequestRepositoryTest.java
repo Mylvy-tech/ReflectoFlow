@@ -4,6 +4,7 @@ package com.mylvy.reflectoflow.DataLayer.quoteRequest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mylvy.reflectoflow.TestData;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,27 @@ class QuoteRequestRepositoryTest {
                 .assertNext(found -> assertThat(found.getName()).isEqualTo("Marie Tremblay"))
                 .verifyComplete();
         StepVerifier.create(repository.findQuoteRequestByQuoteRequestId("does-not-exist"))
+                .verifyComplete();
+    }
+
+    @Test
+    void findAllByStatusOrderByRequestedAtDesc_keepsOnlyThatStatus_newestFirst() {
+        repository.save(TestData.entity("oldest", QuoteRequestStatus.SUBMITTED, TestData.REQUESTED_AT)).block();
+        repository.save(TestData.entity("newest", QuoteRequestStatus.SUBMITTED, TestData.REQUESTED_AT.plus(2, ChronoUnit.DAYS))).block();
+        repository.save(TestData.entity("middle", QuoteRequestStatus.SUBMITTED, TestData.REQUESTED_AT.plus(1, ChronoUnit.DAYS))).block();
+        repository.save(TestData.entity("assigned", QuoteRequestStatus.UNDER_REVIEW, TestData.REQUESTED_AT.plus(3, ChronoUnit.DAYS))).block();
+
+        StepVerifier.create(repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED)
+                        .map(found -> found.getQuoteRequestIdentifier().getQuoteRequestId()))
+                .expectNext("newest", "middle", "oldest")
+                .verifyComplete();
+    }
+
+    @Test
+    void findAllByStatusOrderByRequestedAtDesc_withNoMatch_returnsNothing() {
+        repository.save(TestData.entity("assigned", QuoteRequestStatus.UNDER_REVIEW, TestData.REQUESTED_AT)).block();
+
+        StepVerifier.create(repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED))
                 .verifyComplete();
     }
 

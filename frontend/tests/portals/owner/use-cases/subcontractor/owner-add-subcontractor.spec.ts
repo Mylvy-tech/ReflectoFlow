@@ -71,7 +71,11 @@ test('the Owner can open, navigate and validate the form with the keyboard', asy
 
   // WebKit's keyboard settings can skip links in the sequential focus order.
   if (browserName === 'webkit') await dashboardPage.addSubcontractorLink.focus()
-  else await page.keyboard.press('Tab')
+  else {
+    await page.keyboard.press('Tab')
+    await expect(dashboardPage.reviewRequestsLink).toBeFocused()
+    await page.keyboard.press('Tab')
+  }
   await expect(dashboardPage.addSubcontractorLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(addSubcontractorPage.heading()).toBeFocused()

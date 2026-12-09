@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
+import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequResponseModel;
 
@@ -14,5 +15,6 @@ public interface QuoteRequestService {
     // language: "fr" or "en" (see SupportedLanguage). Saved with the request; the emails use it.
     Mono<QuoteRequResponseModel> createQuoteRequest(Mono<QuoteRequRequestModel> requestModel, String language);
 
+    Flux<NewQuoteRequestResponseModel> getNewQuoteRequests();
 
 }

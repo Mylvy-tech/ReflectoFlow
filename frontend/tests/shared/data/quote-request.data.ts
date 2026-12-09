@@ -1,3 +1,5 @@
+import type { QuoteRequestRow } from '../utils/quote-request-database'
+
 export interface QuoteRequestData {
   name: string
   email: string
@@ -24,5 +26,23 @@ export function buildQuoteRequest(): QuoteRequestData {
     postalCode: 'J3L 1A1',
     projectType: 'RESIDENTIAL',
     windowCount: '6',
+  }
+}
+
+export function buildSubmittedQuoteRequest(label: string, requestedAt: Date): QuoteRequestRow {
+  const unique = `${Date.now()}-${Math.floor(Math.random() * 100000)}`
+
+  return {
+    name: `E2E ${label} ${unique}`,
+    email: `e2e-owner-${unique}@example.com`,
+    phone: '5145551234',
+    street: '123 Rue Principale',
+    city: 'Chambly',
+    province: 'QC',
+    postalCode: 'J3L 1A1',
+    projectType: 'RESIDENTIAL',
+    windowCount: 1,
+    status: 'SUBMITTED',
+    requestedAt,
   }
 }

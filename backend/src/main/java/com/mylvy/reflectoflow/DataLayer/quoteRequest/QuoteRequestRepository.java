@@ -10,4 +10,6 @@ public interface QuoteRequestRepository extends ReactiveCrudRepository<QuoteRequ
     @Query("SELECT * FROM quote_requests WHERE quote_request_id = :quoteRequestId")
     Mono<QuoteRequest> findQuoteRequestByQuoteRequestId(@Param("quoteRequestId") String quoteRequestId);
 
+    Flux<QuoteRequest> findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus status);
+
 }
