@@ -2,7 +2,7 @@
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
-import { ApiError } from '@/services/api'
+import { requireAccountToken } from '@/services/api'
 import { listInvitationsToRetry } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
 
@@ -13,8 +13,7 @@ const invitationListFailed = ref(false)
 
 onMounted(async () => {
   try {
-    const token = await session?.getToken()
-    if (!token) throw new ApiError('permission')
+    const token = await requireAccountToken(session)
     invitationsToRetry.value = await listInvitationsToRetry(token, locale.value)
   } catch {
     invitationListFailed.value = true
