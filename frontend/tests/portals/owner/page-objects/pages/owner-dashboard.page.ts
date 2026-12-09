@@ -3,9 +3,11 @@ import { ownerPaths, subcontractorFormLabels } from '../../../../shared/data/uiC
 
 export class OwnerDashboardPage {
   readonly addSubcontractorLink: Locator
+  readonly reviewRequestsLink: Locator
 
   constructor(private readonly page: Page) {
     this.addSubcontractorLink = page.getByRole('link', { name: subcontractorFormLabels.fr.heading })
+    this.reviewRequestsLink = page.getByRole('link', { name: 'Examiner les demandes' })
   }
 
   async goto() {

@@ -11,14 +11,6 @@ const router = createRouter({
       redirect: '/quote-request',
     },
     {
-      path: '/owner/quote-requests',
-      name: 'owner-new-quote-requests',
-      component: () => import('../views/owner/NewQuoteRequestsView.vue'),
-      meta: {
-        allowedRoles: ['OWNER'],
-      },
-    },
-    {
       path: '/quote-request',
       name: 'quote-request',
       component: () => import('../views/QuoteRequestView.vue'),
@@ -53,6 +45,11 @@ const router = createRouter({
           path: '',
           name: 'owner-dashboard',
           component: () => import('../views/owner/OwnerDashboardView.vue'),
+        },
+        {
+          path: 'quote-requests',
+          name: 'owner-new-quote-requests',
+          component: () => import('../views/owner/NewQuoteRequestsView.vue'),
         },
         {
           path: 'subcontractors/new',

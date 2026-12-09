@@ -1,18 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
-import { API_ERROR_KIND, ApiError } from '@/services/apiClient'
+import { ApiError } from '@/services/api'
 import { getNewQuoteRequests } from '@/services/ownerQuoteRequestService'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 import NewQuoteRequestList from '../NewQuoteRequestList.vue'
 
 vi.mock('@/services/ownerQuoteRequestService', () => ({
   getNewQuoteRequests: vi.fn<typeof getNewQuoteRequests>(),
-}))
-
-vi.mock('@clerk/vue', () => ({
-  useAuth: () => ({ getToken: { value: async () => 'owner-token' } }),
 }))
 
 const getNewQuoteRequestsMock = vi.mocked(getNewQuoteRequests)
@@ -36,8 +34,25 @@ const oldest: NewQuoteRequest = {
   requestedAt: '2026-11-01T10:00:00Z',
 }
 
-async function mountList() {
-  const wrapper = mount(NewQuoteRequestList, { global: { plugins: [i18n] } })
+const owner: Account = { role: 'OWNER', name: 'Leslie N.' }
+
+function mountWithSession(token: string | null = 'owner-token') {
+  return mount(NewQuoteRequestList, {
+    global: {
+      plugins: [i18n],
+      provide: {
+        [accountSessionKey as symbol]: {
+          account: shallowRef(owner),
+          getToken: async () => token,
+          signOut: async () => {},
+        },
+      },
+    },
+  })
+}
+
+async function mountList(token: string | null = 'owner-token') {
+  const wrapper = mountWithSession(token)
   await flushPromises()
   return wrapper
 }
@@ -68,6 +83,7 @@ describe('NewQuoteRequestList', () => {
     expect(date?.text()).toContain('2026')
     expect(rows[1]?.text()).toContain('Jean Gagnon')
     expect(rows[1]?.text()).toContain('Commercial')
+    expect(getNewQuoteRequestsMock).toHaveBeenCalledWith('owner-token', 'fr')
   })
 
   it('writes the texts in the current language', async () => {
@@ -92,7 +108,7 @@ describe('NewQuoteRequestList', () => {
   it('shows the loading notice until the requests arrive', async () => {
     getNewQuoteRequestsMock.mockReturnValue(new Promise(() => {}))
 
-    const wrapper = mount(NewQuoteRequestList, { global: { plugins: [i18n] } })
+    const wrapper = mountWithSession()
 
     expect(wrapper.find('[data-test="new-requests-loading"]').exists()).toBe(true)
     expect(wrapper.find('section').attributes('aria-busy')).toBe('true')
@@ -100,7 +116,7 @@ describe('NewQuoteRequestList', () => {
 
   it('shows an error that can be retried, then the requests', async () => {
     getNewQuoteRequestsMock
-      .mockRejectedValueOnce(new ApiError(API_ERROR_KIND.server))
+      .mockRejectedValueOnce(new ApiError('server'))
       .mockResolvedValueOnce([newest])
 
     const wrapper = await mountList()
@@ -125,11 +141,18 @@ describe('NewQuoteRequestList', () => {
   })
 
   it('asks to sign in as the Owner, without a retry button, when access is refused', async () => {
-    getNewQuoteRequestsMock.mockRejectedValue(new ApiError(API_ERROR_KIND.unauthorized))
+    getNewQuoteRequestsMock.mockRejectedValue(new ApiError('permission'))
 
     const wrapper = await mountList()
 
     expect(wrapper.find('[data-test="new-requests-error"]').text()).toContain('compte propriétaire')
     expect(wrapper.find('[data-test="new-requests-retry"]').exists()).toBe(false)
+  })
+
+  it('does not call the API when nobody is signed in', async () => {
+    const wrapper = await mountList(null)
+
+    expect(wrapper.find('[data-test="new-requests-error"]').text()).toContain('compte propriétaire')
+    expect(getNewQuoteRequestsMock).not.toHaveBeenCalled()
   })
 })
