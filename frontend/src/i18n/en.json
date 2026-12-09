@@ -6,6 +6,7 @@
     "signIn": "Sign In"
   },
   "owner": {
+    "skipToContent": "Skip to main content",
     "workspace": "Owner workspace",
     "navigation": "Owner navigation",
     "dashboard": "Dashboard",

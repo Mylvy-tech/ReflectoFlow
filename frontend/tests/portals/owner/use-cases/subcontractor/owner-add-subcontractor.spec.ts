@@ -44,11 +44,35 @@ function formContact(email: string) {
 }
 
 test('the Owner can open, navigate and validate the form with the keyboard', async ({
-  page, dashboardPage, addSubcontractorPage,
+  page, browserName, dashboardPage, addSubcontractorPage,
 }) => {
   await dashboardPage.goto()
+  await expect(dashboardPage.addSubcontractorLink).toBeVisible()
 
-  await dashboardPage.addSubcontractorLink.focus()
+  const skipLink = page.getByRole('link', { name: 'Aller au contenu principal' })
+  if (browserName === 'chromium') {
+    await page.keyboard.press('Tab')
+    await expect(skipLink).toBeFocused()
+
+    const header = page.getByRole('banner')
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('link', { name: 'Reflecto Prestige' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('button', { name: fr.switchLanguage })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(header.getByRole('link', { name: /^(Accueil|Tableau de bord)$/ })).toBeFocused()
+  }
+
+  await skipLink.focus()
+  await expect(skipLink).toBeFocused()
+  await expect(skipLink).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+
+  // WebKit's keyboard settings can skip links in the sequential focus order.
+  if (browserName === 'webkit') await dashboardPage.addSubcontractorLink.focus()
+  else await page.keyboard.press('Tab')
+  await expect(dashboardPage.addSubcontractorLink).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(addSubcontractorPage.heading()).toBeFocused()
 

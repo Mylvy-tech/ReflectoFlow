@@ -6,6 +6,7 @@
     "signIn": "Connexion"
   },
   "owner": {
+    "skipToContent": "Aller au contenu principal",
     "workspace": "Espace propriétaire",
     "navigation": "Navigation propriétaire",
     "dashboard": "Tableau de bord",

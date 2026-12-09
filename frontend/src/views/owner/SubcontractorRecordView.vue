@@ -81,7 +81,7 @@ function recordAccessError(error: unknown): string | null {
 </script>
 
 <template>
-  <main class="owner-main">
+  <div class="owner-main">
     <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
       <h1 ref="heading" tabindex="-1">{{ t(record ? 'owner.add.added' : 'owner.add.record') }}</h1>
@@ -101,5 +101,5 @@ function recordAccessError(error: unknown): string | null {
       </RouterLink>
     </template>
     <p v-else role="status">{{ t('owner.add.recordLoading') }}</p>
-  </main>
+  </div>
 </template>

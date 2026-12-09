@@ -108,7 +108,7 @@ function showRequestError(error: unknown) {
 </script>
 
 <template>
-  <main class="owner-main">
+  <div class="owner-main">
     <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
       <h1 ref="heading" tabindex="-1">{{ t('owner.add.title') }}</h1>
@@ -150,7 +150,7 @@ function showRequestError(error: unknown) {
         </RouterLink>
       </div>
     </form>
-  </main>
+  </div>
 </template>
 
 <style scoped>

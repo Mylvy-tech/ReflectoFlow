@@ -23,7 +23,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="owner-main owner-dashboard">
+  <div class="owner-main owner-dashboard">
     <h1>{{ t('owner.workspace') }}</h1>
 
     <section class="owner-card incoming">
@@ -76,7 +76,7 @@ onMounted(async () => {
         <button type="button" disabled>{{ t('owner.reports') }} →</button>
       </div>
     </section>
-  </main>
+  </div>
 </template>
 
 <style scoped>

@@ -41,6 +41,15 @@ async function signOut() {
       {{ site.name }}
     </RouterLink>
 
+    <button
+      class="owner-language"
+      type="button"
+      :aria-label="t('owner.changeLanguage')"
+      @click="changeLanguage"
+    >
+      <span :lang="otherLanguage">{{ otherLanguage.toUpperCase() }}</span>
+    </button>
+
     <nav class="owner-navigation" :aria-label="t('owner.navigation')">
       <RouterLink :to="{ name: 'owner-dashboard' }">
         <span class="desktop-label">{{ t('owner.dashboard') }}</span>
@@ -61,14 +70,6 @@ async function signOut() {
       </button>
     </nav>
 
-    <button
-      class="owner-language"
-      type="button"
-      :aria-label="t('owner.changeLanguage')"
-      @click="changeLanguage"
-    >
-      <span :lang="otherLanguage">{{ otherLanguage.toUpperCase() }}</span>
-    </button>
   </header>
   <p v-if="signOutFailed" class="owner-request-error sign-out-error" role="alert">
     {{ t('owner.signOutError') }}
@@ -172,6 +173,7 @@ async function signOut() {
 }
 
 .owner-language {
+  order: 1;
   width: 80px;
   min-height: 44px;
   border-color: var(--color-border-hover);
