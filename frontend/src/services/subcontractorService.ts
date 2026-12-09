@@ -35,3 +35,7 @@ export function retrySubcontractorInvitation(
   const path = `${subcontractorsPath}/${id}/invitation/retry`
   return postJson<SavedSubcontractor>(path, {}, language, token)
 }
+
+export function linkSubcontractorAccount(token: string, language: string): Promise<unknown> {
+  return postJson(`${subcontractorsPath}/me/account-link`, {}, language, token)
+}

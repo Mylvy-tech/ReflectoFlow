@@ -1,0 +1,92 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { shallowRef } from 'vue'
+import { afterEach, expect, it, vi } from 'vitest'
+import App from '@/App.vue'
+import { i18n } from '@/i18n'
+import router from '@/router'
+
+vi.mock('@/components/OwnerHeader.vue', () => ({ default: { template: '<header />' } }))
+vi.mock('@/components/SiteFooter.vue', () => ({ default: { template: '<footer />' } }))
+
+let clerkUserId = 'user_owner'
+
+vi.mock('@clerk/vue', () => ({
+  useAuth: () => ({
+    isLoaded: shallowRef(true),
+    isSignedIn: shallowRef(true),
+    userId: shallowRef(clerkUserId),
+    getToken: shallowRef(async () => clerkUserId + '-session-token'),
+    signOut: shallowRef(async () => undefined),
+  }),
+  useUser: () => ({ user: shallowRef({ fullName: 'Camille Roy' }) }),
+  SignIn: { template: '<div />' },
+  UserButton: { template: '<div />' },
+}))
+
+afterEach(() => vi.unstubAllGlobals())
+
+it('opens the Owner form and sends an invitation with the Clerk session token', async () => {
+  const fetchApi = vi.fn(async (url: string, request?: RequestInit) => {
+    const token = new Headers(request?.headers).get('Authorization')
+    expect(token).toBe('Bearer user_owner-session-token')
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role: 'OWNER' })
+    }
+
+    expect(url).toMatch(/\/api\/subcontractors$/)
+    expect(request?.method).toBe('POST')
+    return Response.json({
+      id: 12,
+      fullName: 'Jean Roy',
+      email: 'jean@example.com',
+      phone: '5145551234',
+      status: 'ACTIVE',
+      accountLinked: false,
+      invitationStatus: 'SENT',
+    }, { status: 201 })
+  })
+  vi.stubGlobal('fetch', fetchApi)
+  await router.push('/owner/subcontractors/new')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await flushPromises()
+    expect(app.get('h1').text()).toBe('Ajouter un sous-traitant')
+    await app.get('#fullName').setValue('Jean Roy')
+    await app.get('#email').setValue('jean@example.com')
+    await app.get('#phone').setValue('5145551234')
+    await app.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'))
+    expect(fetchApi).toHaveBeenCalledTimes(2)
+  } finally {
+    app.unmount()
+  }
+})
+
+it('links the invited Subcontractor after loading the signed-in account', async () => {
+  clerkUserId = 'user_subcontractor'
+  const fetchApi = vi.fn(async (url: string, request?: RequestInit) => {
+    const token = new Headers(request?.headers).get('Authorization')
+    expect(token).toBe('Bearer user_subcontractor-session-token')
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: clerkUserId, role: 'SUBCONTRACTOR' })
+    }
+    expect(request?.method).toBe('POST')
+    return Response.json({ id: 12, accountLinked: true })
+  })
+  vi.stubGlobal('fetch', fetchApi)
+  await router.push('/owner')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => {
+      expect(fetchApi).toHaveBeenCalledWith(
+        expect.stringContaining('/api/subcontractors/me/account-link'),
+        expect.objectContaining({ method: 'POST' }),
+      )
+    })
+    expect(router.currentRoute.value.name).toBe('forbidden')
+  } finally {
+    app.unmount()
+    clerkUserId = 'user_owner'
+  }
+})

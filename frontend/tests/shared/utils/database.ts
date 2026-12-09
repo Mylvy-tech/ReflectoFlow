@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { Client, escapeIdentifier, escapeLiteral } from 'pg'
 import { testSubcontractor } from '../data/accountDetails'
@@ -38,7 +38,7 @@ function requireEnv(name: string): string {
 }
 
 // Opens a connection, runs the query, and always closes the connection
-async function query<T extends object>(sql: string, values: string[]): Promise<T[]> {
+async function query<T extends object>(sql: string, values: unknown[]): Promise<T[]> {
   const client = new Client({
     host: process.env.POSTGRES_HOST ?? '127.0.0.1',
     port: Number(process.env.POSTGRES_PORT ?? 5432),
@@ -121,4 +121,28 @@ export async function insertInactiveSubcontractor(email: string): Promise<void> 
      VALUES ($1, $2, $3, FALSE, 'FAILED')`,
     [testSubcontractor.fullName, email, testSubcontractor.phone],
   )
+}
+
+// US-27. Must hash exactly like the app (TrackingTokenService.hash): SHA-256 of the token
+// text in UTF-8, written as 64 lowercase hex characters.
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex')
+}
+
+// Only the hash is in the database, so a test cannot read the token the app emailed.
+// Instead, it adds its own link with a token it knows.
+export async function insertTrackingLink(quoteRequestId: string, token: string, expiresAt: Date): Promise<void> {
+  await query(
+    `INSERT INTO tracking_links (quote_request_id, token_hash, expires_at, created_at)
+     VALUES ($1, $2, $3, NOW())`,
+    [quoteRequestId, hashToken(token), expiresAt],
+  )
+}
+
+export async function countTrackingLinks(quoteRequestId: string): Promise<number> {
+  const rows = await query<{ count: string }>(
+    'SELECT COUNT(*) AS count FROM tracking_links WHERE quote_request_id = $1',
+    [quoteRequestId],
+  )
+  return Number(rows[0]?.count ?? 0)
 }

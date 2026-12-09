@@ -130,6 +130,12 @@ jobs:
       - name: Run Playwright tests
         run: npm run test:e2e
 
+      - name: Run Clerk sign-in tests
+        env:
+          REFLECTOFLOW_LIVE_CLERK_E2E: '1'
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-clerk
+        run: npm run test:e2e
+
       - name: Save the tested API image
         id: save_image
         if: inputs.archive_image
@@ -158,7 +164,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
-          path: frontend/playwright-report/
+          path: |
+            frontend/playwright-report/
+            frontend/playwright-report-clerk/
           retention-days: 30
       - name: Upload Playwright text report
         if: ${{ !cancelled() }}

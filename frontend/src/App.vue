@@ -1,10 +1,42 @@
 <script setup lang="ts">
-import { watchEffect } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { UserButton } from '@clerk/vue'
+import { computed, inject, provide, watchEffect } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { accountSessionKey } from '@/auth/accountSession'
+import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
+import type { Role } from '@/composables/useAccount'
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
+const testSession = inject(accountSessionKey, null)
+const clerk = testSession ? null : useClerkAccountSession()
+if (clerk) provide(accountSessionKey, clerk.session)
+
+const allowedRoles = computed(() => route.meta.allowedRoles as Role[] | undefined)
+const clerkRole = computed(() => clerk?.session.account.value?.role)
+const canAccessRoute = computed(() => {
+  if (!clerk || !allowedRoles.value) return true
+  if (!clerk.isLoaded.value) return false
+  if (!clerk.isSignedIn.value) return route.meta.allowAnonymous === true
+  return clerkRole.value !== undefined && allowedRoles.value.includes(clerkRole.value)
+})
+
+watchEffect(() => {
+  if (!clerk?.isLoaded.value || !allowedRoles.value) return
+  if (!clerk.isSignedIn.value) {
+    if (!route.meta.allowAnonymous) void router.replace({ name: 'sign-in' })
+    return
+  }
+  const role = clerkRole.value
+  if (!role) return
+  if (role === 'OWNER' && route.redirectedFrom?.path === '/') {
+    void router.replace({ name: 'owner-dashboard' })
+  } else if (!allowedRoles.value.includes(role)) {
+    void router.replace({ name: 'forbidden' })
+  }
+})
 
 watchEffect(() => {
   document.documentElement.lang = locale.value
@@ -45,9 +77,16 @@ function setLanguage(language: 'fr' | 'en') {
         EN
       </button>
     </nav>
+
+    <template v-if="clerk?.isLoaded.value">
+      <UserButton v-if="clerk.isSignedIn.value" />
+      <RouterLink v-else :to="{ name: 'sign-in' }" class="sign-in-button">
+        {{ t('app.signIn') }}
+      </RouterLink>
+    </template>
   </header>
 
-  <RouterView />
+  <RouterView v-if="canAccessRoute" />
 </template>
 
 <style scoped>
@@ -121,6 +160,15 @@ function setLanguage(language: 'fr' | 'en') {
 
 .language-switch button[aria-pressed='true']:hover {
   background: var(--color-primary-hover);
+}
+
+.sign-in-button {
+  padding: 10px 20px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 @media (max-width: 600px) {

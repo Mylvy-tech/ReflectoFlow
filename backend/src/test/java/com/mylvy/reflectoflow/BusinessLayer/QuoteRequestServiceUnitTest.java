@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -21,6 +22,7 @@ import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -31,6 +33,14 @@ class QuoteRequestServiceUnitTest {
     @Mock
     private QuoteRequestRepository repository;
 
+    @Mock
+    private TrackingLinkService trackingLinkService;
+
+    // The real rollback is tested with the database in QuoteRequestTransactionTest.
+    // Here the transaction just runs what it gets.
+    @Mock
+    private TransactionalOperator transactionalOperator;
+
     private QuoteRequestServiceImpl service;
 
     @BeforeEach
@@ -38,7 +48,15 @@ class QuoteRequestServiceUnitTest {
         service = new QuoteRequestServiceImpl(
                 repository,
                 Mappers.getMapper(QuoteReqRequestMapper.class),
-                Mappers.getMapper(QuoteReqResponseMapper.class));
+                Mappers.getMapper(QuoteReqResponseMapper.class),
+                trackingLinkService,
+                transactionalOperator);
+        lenient().when(transactionalOperator.transactional(any(Mono.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        // US-27: the tracking link steps work (their own tests are in TrackingLinkServiceImplTest).
+        // lenient: the "save fails" tests never reach these steps
+        lenient().when(trackingLinkService.createLink(any(QuoteRequest.class))).thenReturn(Mono.just("token-1"));
+        lenient().when(trackingLinkService.sendLink(any(QuoteRequest.class), any())).thenReturn(Mono.empty());
     }
 
     // ---------- getAllQuoteRequests ----------
@@ -55,7 +73,7 @@ class QuoteRequestServiceUnitTest {
     void createQuoteRequest_savesAsSubmitted_andReturnsTheResponse() {
         when(repository.save(any(QuoteRequest.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
 
-        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel())))
+        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel()), "fr"))
                 .assertNext(response -> {
                     assertThat(response.getStatus()).isEqualTo(QuoteRequestStatus.SUBMITTED);
                     assertThat(response.getQuoteRequestId()).isNotBlank();
@@ -78,7 +96,7 @@ class QuoteRequestServiceUnitTest {
         model.setDesiredFilm("   ");          // blank: the Visitor wants advice
         model.setProjectDescription(null);
 
-        StepVerifier.create(service.createQuoteRequest(Mono.just(model))).expectNextCount(1).verifyComplete();
+        StepVerifier.create(service.createQuoteRequest(Mono.just(model), "fr")).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<QuoteRequest> captor = ArgumentCaptor.forClass(QuoteRequest.class);
         verify(repository).save(captor.capture());
@@ -101,7 +119,7 @@ class QuoteRequestServiceUnitTest {
         model.setProjectDescription(" Street-facing windows ");
         model.setPrivacyImportance(4);
 
-        StepVerifier.create(service.createQuoteRequest(Mono.just(model))).expectNextCount(1).verifyComplete();
+        StepVerifier.create(service.createQuoteRequest(Mono.just(model), "fr")).expectNextCount(1).verifyComplete();
 
         ArgumentCaptor<QuoteRequest> captor = ArgumentCaptor.forClass(QuoteRequest.class);
         verify(repository).save(captor.capture());
@@ -116,6 +134,65 @@ class QuoteRequestServiceUnitTest {
 
     // ---------- deleteQuoteRequest ----------
 
+
+    // ---------- createQuoteRequest: US-27 ----------
+
+    // Fails if the language is not saved: the email would then be in the wrong language
+    @Test
+    void createQuoteRequest_savesTheLanguageOfTheVisitor() {
+        when(repository.save(any(QuoteRequest.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+
+        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel()), "en"))
+                .expectNextCount(1)
+                .verifyComplete();
+
+        ArgumentCaptor<QuoteRequest> captor = ArgumentCaptor.forClass(QuoteRequest.class);
+        verify(repository).save(captor.capture());
+        assertThat(captor.getValue().getLanguage()).isEqualTo("en");
+    }
+
+    // Fails if no link is made or sent, if two are, if the link is made for another request,
+    // or if the email does not carry the token of the saved link
+    @Test
+    void createQuoteRequest_createsAndSendsOneLink_forTheSavedRequest() {
+        QuoteRequest saved = TestData.entity("public-1");
+        when(repository.save(any(QuoteRequest.class))).thenReturn(Mono.just(saved));
+
+        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel()), "fr"))
+                .assertNext(response -> assertThat(response.getQuoteRequestId()).isEqualTo("public-1"))
+                .verifyComplete();
+
+        verify(trackingLinkService).createLink(saved);
+        verify(trackingLinkService).sendLink(saved, "token-1");
+    }
+
+    // Fails if a link is made or sent before the request is saved (a failed save must not send an email)
+    @Test
+    void createQuoteRequest_makesNoLink_whenTheSaveFails() {
+        when(repository.save(any(QuoteRequest.class))).thenReturn(Mono.error(new RuntimeException("database down")));
+
+        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel()), "fr"))
+                .expectError(RuntimeException.class)
+                .verify();
+
+        verify(trackingLinkService, never()).createLink(any());
+        verify(trackingLinkService, never()).sendLink(any(), any());
+    }
+
+    // Review of PR #8. Fails if a link that could not be saved is hidden: the Visitor would get
+    // "request sent" with no link, or an email with a link that does not work could go out.
+    @Test
+    void createQuoteRequest_fails_andSendsNoEmail_whenTheLinkCannotBeSaved() {
+        when(repository.save(any(QuoteRequest.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(trackingLinkService.createLink(any(QuoteRequest.class)))
+                .thenReturn(Mono.error(new RuntimeException("database down")));
+
+        StepVerifier.create(service.createQuoteRequest(Mono.just(TestData.validRequestModel()), "fr"))
+                .expectError(RuntimeException.class)
+                .verify();
+
+        verify(trackingLinkService, never()).sendLink(any(), any());
+    }
 
     // ---------- getByName / getByEmail ----------
 
