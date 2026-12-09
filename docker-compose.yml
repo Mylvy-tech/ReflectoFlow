@@ -17,7 +17,9 @@ services:
       retries: 10
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      target: ${API_BUILD_TARGET:-runtime}
     container_name: reflectoflow-api
     # Enable the app profile to start the API with Compose.
     profiles: ["app"]

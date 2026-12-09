@@ -48,6 +48,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            backend/*.gradle
+            backend/gradle/wrapper/gradle-wrapper.properties
+      - name: Build API JAR for Docker
+        working-directory: .
+        run: ./backend/gradlew --project-dir backend --no-daemon bootJar -x test
+
       # The database only lives for this job, so its password is made up for each run
       - name: Generate a password for the test database
         run: |
@@ -72,6 +84,8 @@ jobs:
 
       - name: Start the database and the API
         working-directory: .
+        env:
+          API_BUILD_TARGET: ci-runtime
         run: docker compose --profile app up --build -d
 
       - name: Read the PostgreSQL port
@@ -89,11 +103,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-          cache: gradle
       - name: Test Subcontractor API with PostgreSQL
         working-directory: .
         env:
