@@ -131,16 +131,16 @@ test.describe('Sign In Interface', () => {
     await expect(page.locator('main')).toBeVisible()
   })
 
-  test('OWNER can sign in but is redirected to forbidden', async ({ page }) => {
+  test('OWNER can sign in and open the Owner workspace', async ({ page }) => {
     const { email, password } = getCredentials('OWNER')
 
     await signIn(page, email, password)
 
-    await expect(page).toHaveURL(/\/forbidden$/, {
+    await expect(page).toHaveURL(/\/owner$/, {
       timeout: 15000,
     })
 
-    await expect(page.locator('h1')).toHaveText('403')
+    await expect(page.locator('a[href="/owner/subcontractors/new"]')).toBeVisible()
   })
 
   test('SUBCONTRACTOR can sign in but is redirected to forbidden', async ({ page }) => {

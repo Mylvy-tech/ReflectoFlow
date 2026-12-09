@@ -37,9 +37,3 @@ export interface QuoteRequestResponse {
   status: string
   requestedAt: string
 }
-
-// One invalid field in a 400 response
-export interface FieldError {
-  field: string
-  message: string
-}

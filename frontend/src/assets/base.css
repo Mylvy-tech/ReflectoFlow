@@ -39,8 +39,16 @@
   /* Shape */
   --radius-control: 8px;
   --radius-card: 16px;
+  --radius-pill: 999px;
 
   /* Typography */
+  --font-size-h1: 40px;
+  --font-size-h1-mobile: 30px;
+  --font-size-h3: 20px;
+  --font-size-body: 16px;
+  --font-size-button: 16px;
+  --font-size-label: 14px;
+  --font-size-small: 14px;
   --font-family:
     'Manrope',
     -apple-system,
@@ -78,7 +86,7 @@ body {
   background: var(--color-background);
   color: var(--color-text);
   font-family: var(--font-family);
-  font-size: 16px;
+  font-size: var(--font-size-body);
   font-weight: 400;
   line-height: 1.55;
 }
