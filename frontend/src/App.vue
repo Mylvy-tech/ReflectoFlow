@@ -42,14 +42,11 @@ watch(
     if (signedIn) {
       try {
         await loadAccount()
-        console.log('Account:', account.value)
-        console.log('Role:', account.value?.role)
       } catch (error) {
         console.error('Failed to load account:', error)
       }
     } else {
       clearAccount()
-      console.log('Account cleared')
     }
   },
   { immediate: true }
