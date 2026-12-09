@@ -82,7 +82,8 @@
           "message": "Try again in a few moments."
         }
       },
-      "retry": "Try again"
+      "retry": "Try again",
+      "assign": "Assign an evaluation"
     }
   },
   "subcontractor": {
@@ -220,6 +221,7 @@
     "statuses": {
       "SUBMITTED": "Received",
       "UNDER_REVIEW": "Under review",
+      "EVALUATION_SCHEDULED": "Site evaluation scheduled",
       "QUOTED": "Quote ready",
       "CANCELLED": "Cancelled"
     },
@@ -236,5 +238,44 @@
       "message": "Please try again in a few minutes."
     },
     "contact": "To get a new link, contact Reflecto Prestige:"
+  },
+  "siteEvaluation": {
+    "title": "Assign a site evaluation",
+    "intro": "Choose the Subcontractor who will measure the windows and the date of the evaluation.",
+    "loading": "Loading the request…",
+    "subcontractorLabel": "Subcontractor",
+    "startsAtSection": "Evaluation date",
+    "startsAtLabel": "Start date and time",
+    "startsAtHint": "Choose a future date.",
+    "noSubcontractor": "No active Subcontractor. Add a Subcontractor before assigning an evaluation.",
+    "submit": "Assign the evaluation",
+    "saving": "Assigning…",
+    "assigned": "Evaluation assigned",
+    "assignedHelp": "The evaluation is saved. The request is no longer in the new requests.",
+    "scheduledStatus": "Site evaluation scheduled",
+    "backToRequests": "Back to new requests",
+    "cancel": "Cancel",
+    "conflictTitle": "Subcontractor not available",
+    "errors": {
+      "notFound": "This request does not exist or is no longer a new request.",
+      "permission": "Sign in as the owner to assign an evaluation.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "load": "The request could not be loaded. Try again.",
+      "save": "The assignment could not be confirmed. Try again."
+    },
+    "subcontractorId": {
+      "required": "Choose a Subcontractor."
+    },
+    "startsAt": {
+      "required": "Choose a date and time.",
+      "past": "Choose a date and time in the future."
+    },
+    "subcontractor": {
+      "notAssignable": "This Subcontractor is no longer available. Choose another Subcontractor.",
+      "unavailable": "This Subcontractor already has a site evaluation at that time. Choose another time or another Subcontractor."
+    },
+    "quoteRequest": {
+      "notNew": "This request is no longer a new request. Refresh the list of new requests."
+    }
   }
 }

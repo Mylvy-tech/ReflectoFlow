@@ -108,6 +108,13 @@ onMounted(load)
             </i18n-t>
           </p>
         </RecordRow>
+        <RouterLink
+          :to="{ name: 'owner-assign-site-evaluation', params: { quoteRequestId: request.quoteRequestId } }"
+          class="owner-button assign-button"
+          data-test="new-request-assign"
+        >
+          {{ t('owner.newRequests.assign') }}
+        </RouterLink>
       </li>
     </ul>
   </section>
@@ -123,11 +130,21 @@ onMounted(load)
 .request-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 32px;
 
   margin: 0;
   padding: 0;
 
   list-style: none;
+}
+
+.request-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.assign-button {
+  width: min(420px, 100%);
 }
 </style>

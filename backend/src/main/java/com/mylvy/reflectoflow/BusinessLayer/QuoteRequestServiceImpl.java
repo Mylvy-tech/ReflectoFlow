@@ -4,6 +4,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestIdentifier;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.Exceptions.ApplicationExceptions;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
@@ -69,6 +70,14 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
     @Override
     public Flux<NewQuoteRequestResponseModel> getNewQuoteRequests() {
         return repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED)
+                .map(responseMapper::toNewQuoteRequestModel);
+    }
+
+    @Override
+    public Mono<NewQuoteRequestResponseModel> getNewQuoteRequest(String quoteRequestId) {
+        return repository.findQuoteRequestByQuoteRequestId(quoteRequestId)
+                .filter(quoteRequest -> quoteRequest.getStatus() == QuoteRequestStatus.SUBMITTED)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("New quote request not found: " + quoteRequestId)))
                 .map(responseMapper::toNewQuoteRequestModel);
     }
 

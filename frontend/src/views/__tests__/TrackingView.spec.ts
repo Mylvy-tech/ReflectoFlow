@@ -55,6 +55,17 @@ describe('TrackingView', () => {
     expect(wrapper.find('[data-test="tracking-date"]').text()).toBe('4 décembre 2026')
   })
 
+  it.each([
+    ['fr', 'Évaluation planifiée'],
+    ['en', 'Site evaluation scheduled'],
+  ] as const)('shows that a site evaluation is scheduled (%s)', async (language, status) => {
+    getTrackedRequestMock.mockResolvedValue({ ...REQUEST, status: 'EVALUATION_SCHEDULED' })
+
+    const wrapper = await mountPage(language)
+
+    expect(wrapper.find('[data-test="tracking-status"]').text()).toBe(status)
+  })
+
   // AC 3. Fails if an expired link shows another message, or no way to get a new link
   it('shows the expired page with the company contact', async () => {
     getTrackedRequestMock.mockRejectedValue(new ApiError('expired'))
