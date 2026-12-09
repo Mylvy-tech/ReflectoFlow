@@ -195,10 +195,10 @@ class TrackingControllerTest {
         String english = submit("en-CA").getQuoteRequestId();
         String noHeader = submit(null).getQuoteRequestId();
 
-        StepVerifier.create(quoteRequestRepository.findQuoteRequestByQuoteRequestId(english))
+        StepVerifier.create(quoteRequestRepository.findByQuoteRequestIdentifier_QuoteRequestId(english))
                 .assertNext(saved -> assertThat(saved.getLanguage()).isEqualTo("en"))
                 .verifyComplete();
-        StepVerifier.create(quoteRequestRepository.findQuoteRequestByQuoteRequestId(noHeader))
+        StepVerifier.create(quoteRequestRepository.findByQuoteRequestIdentifier_QuoteRequestId(noHeader))
                 .assertNext(saved -> assertThat(saved.getLanguage()).isEqualTo("fr"))
                 .verifyComplete();
     }

@@ -88,7 +88,7 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
                 .flatMap(link -> link.getExpiresAt().isBefore(Instant.now())
                         ? ApplicationExceptions.<TrackingLink>trackingLinkExpired()
                         : Mono.just(link))
-                .flatMap(link -> quoteRequestRepository.findQuoteRequestByQuoteRequestId(link.getQuoteRequestId()))
+                .flatMap(link -> quoteRequestRepository.findByQuoteRequestIdentifier_QuoteRequestId(link.getQuoteRequestId()))
                 .switchIfEmpty(ApplicationExceptions.trackingLinkNotFound())
                 // The mapper copies only the reference, date, status and project type (AC 2)
                 .map(responseMapper::toResponseModel);
