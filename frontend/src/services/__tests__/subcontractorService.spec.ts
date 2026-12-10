@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SavedSubcontractor, SubcontractorContact } from '@/types/subcontractor'
 import {
   createSubcontractor,
+  getSubcontractor,
   retrySubcontractorInvitation,
 } from '../subcontractorService'
 
@@ -90,4 +91,22 @@ describe('saved invitations', () => {
     )
   })
 
+  // Fails if the record page asks for another record, or without the Owner token
+  it('loads one record by its id', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(failed))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getSubcontractor(42, 'owner-token', 'fr')).resolves.toEqual(failed)
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:8080/api/subcontractors/42',
+      { method: 'GET', cache: 'no-store', headers },
+    )
+  })
+
+  // Fails if a deleted record is not reported as "not found" (the page shows "no longer available")
+  it('reports a record that does not exist as not found', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 })))
+
+    await expect(getSubcontractor(99, 'owner-token', 'en')).rejects.toMatchObject({ kind: 'not-found' })
+  })
 })

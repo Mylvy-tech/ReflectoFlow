@@ -115,7 +115,7 @@ it('links the invited Subcontractor after loading the signed-in account', async 
         expect.objectContaining({ method: 'POST' }),
       )
     })
-    expect(router.currentRoute.value.name).toBe('forbidden')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('forbidden'))
   } finally {
     app.unmount()
     clerkUserId = 'user_owner'

@@ -8,6 +8,13 @@ export default defineConfig((env) =>
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'tests/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
+      // npm run test:coverage. main.ts only starts the app, so it is left out.
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,vue}'],
+        exclude: ['src/main.ts', 'src/**/__tests__/**'],
+        reporter: ['text', 'html'],
+      },
     },
   }),
 )
