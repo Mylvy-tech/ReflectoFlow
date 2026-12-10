@@ -9,7 +9,7 @@ export class QuoteRequestPage {
   readonly confirmationTitle: Locator
   readonly reference: Locator
 
-  constructor(private readonly page: Page) {
+  constructor(readonly page: Page) {
     this.submitButton = page.locator('[data-test="submit"]')
     this.generalError = page.locator('[data-test="general-error"]')
     this.confirmationTitle = page.locator('#confirmation-title')
