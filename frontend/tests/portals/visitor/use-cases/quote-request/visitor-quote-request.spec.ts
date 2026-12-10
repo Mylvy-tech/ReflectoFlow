@@ -1,7 +1,10 @@
-import {buildQuoteRequest} from '../../../../shared/data/quote-request.data'
-import {deleteQuoteRequests, findQuoteRequests} from '../../../../shared/utils/database'
-import {expect, test} from '../../fixtures/base-pages'
 
+import { buildQuoteRequest } from '../../../../shared/data/quote-request.data'
+import {
+  deleteQuoteRequests,
+  findQuoteRequests,
+} from '../../../../shared/utils/database'
+import { expect, test } from '../../fixtures/base-pages'
 
 const emailsToClean: string[] = []
 
@@ -10,8 +13,8 @@ test.afterEach(async () => {
 })
 
 test('a guest submits the form and exactly one SUBMITTED request is saved', async ({
-                                                                                     quoteRequestPage,
-                                                                                   }) => {
+  quoteRequestPage,
+}) => {
   const data = buildQuoteRequest()
   emailsToClean.push(data.email)
 
@@ -19,14 +22,17 @@ test('a guest submits the form and exactly one SUBMITTED request is saved', asyn
   await quoteRequestPage.fillIn(data)
   await quoteRequestPage.submit()
 
-  // The confirmation is shown, and the focus is on it (it must be visible on a phone too)
-  await expect(quoteRequestPage.confirmationTitle).toBeVisible({timeout: 15_000})
+  // The confirmation is shown, and the focus is on it
+  await expect(quoteRequestPage.confirmationTitle).toBeVisible({
+    timeout: 15_000,
+  })
   await expect(quoteRequestPage.confirmationTitle).toBeInViewport()
   await expect(quoteRequestPage.confirmationTitle).toBeFocused()
   await expect(quoteRequestPage.reference).not.toBeEmpty()
 
-  // Exactly one row, with the status SUBMITTED and the cleaned values
+  // Exactly one row, with the expected status and cleaned values
   const saved = await findQuoteRequests(data.email)
+
   expect(saved).toHaveLength(1)
   expect(saved[0]).toMatchObject({
     status: 'SUBMITTED',
@@ -36,15 +42,18 @@ test('a guest submits the form and exactly one SUBMITTED request is saved', asyn
     requested_window_count: 6,
   })
 
-  // The reference shown to the visitor is the public id of the saved request
-  await expect(quoteRequestPage.reference).toHaveText(saved[0]!.quote_request_id)
+  // The displayed reference matches the saved public ID
+  await expect(quoteRequestPage.reference).toHaveText(
+    saved[0]!.quote_request_id,
+  )
 })
 
 test('an empty form shows the messages and sends nothing to the API', async ({
-                                                                               page,
-                                                                               quoteRequestPage,
-                                                                             }) => {
+  page,
+  quoteRequestPage,
+}) => {
   let apiCalls = 0
+
   await page.route('**/api/quote-requests', async (route) => {
     apiCalls += 1
     await route.continue()
@@ -55,17 +64,21 @@ test('an empty form shows the messages and sends nothing to the API', async ({
 
   await expect(quoteRequestPage.errorFor('name')).toBeVisible()
   await expect(quoteRequestPage.errorFor('email')).toBeVisible()
-  await expect(quoteRequestPage.errorFor('requestedWindowCount')).toBeVisible()
+  await expect(
+    quoteRequestPage.errorFor('requestedWindowCount'),
+  ).toBeVisible()
+
   await expect(quoteRequestPage.field('name')).toBeFocused()
+
   expect(apiCalls).toBe(0)
 })
-
 
 test('invalid email shows an error and does not call the API', async ({
   page,
   quoteRequestPage,
 }) => {
   let apiCalls = 0
+
   await page.route('**/api/quote-requests', async (route) => {
     apiCalls += 1
     await route.continue()
@@ -80,6 +93,7 @@ test('invalid email shows an error and does not call the API', async ({
 
   await expect(quoteRequestPage.errorFor('email')).toBeVisible()
   await expect(quoteRequestPage.field('email')).toBeFocused()
+
   expect(apiCalls).toBe(0)
 })
 
@@ -88,13 +102,14 @@ test('invalid phone shows an error and does not call the API', async ({
   quoteRequestPage,
 }) => {
   let apiCalls = 0
+
   await page.route('**/api/quote-requests', async (route) => {
     apiCalls += 1
     await route.continue()
   })
 
   const data = buildQuoteRequest()
-  data.phone = '123' // too short
+  data.phone = '123'
 
   await quoteRequestPage.goto()
   await quoteRequestPage.fillIn(data)
@@ -102,6 +117,7 @@ test('invalid phone shows an error and does not call the API', async ({
 
   await expect(quoteRequestPage.errorFor('phone')).toBeVisible()
   await expect(quoteRequestPage.field('phone')).toBeFocused()
+
   expect(apiCalls).toBe(0)
 })
 
@@ -110,6 +126,7 @@ test('invalid postal code shows an error and does not call the API', async ({
   quoteRequestPage,
 }) => {
   let apiCalls = 0
+
   await page.route('**/api/quote-requests', async (route) => {
     apiCalls += 1
     await route.continue()
@@ -124,11 +141,16 @@ test('invalid postal code shows an error and does not call the API', async ({
 
   await expect(quoteRequestPage.errorFor('postalCode')).toBeVisible()
   await expect(quoteRequestPage.field('postalCode')).toBeFocused()
+
   expect(apiCalls).toBe(0)
 })
 
-test('window count must be at least 1', async ({ page, quoteRequestPage }) => {
+test('window count must be at least 1', async ({
+  page,
+  quoteRequestPage,
+}) => {
   let apiCalls = 0
+
   await page.route('**/api/quote-requests', async (route) => {
     apiCalls += 1
     await route.continue()
@@ -141,8 +163,14 @@ test('window count must be at least 1', async ({ page, quoteRequestPage }) => {
   await quoteRequestPage.fillIn(data)
   await quoteRequestPage.submit()
 
-  await expect(quoteRequestPage.errorFor('requestedWindowCount')).toBeVisible()
-  await expect(quoteRequestPage.field('requestedWindowCount')).toBeFocused()
+  await expect(
+    quoteRequestPage.errorFor('requestedWindowCount'),
+  ).toBeVisible()
+
+  await expect(
+    quoteRequestPage.field('requestedWindowCount'),
+  ).toBeFocused()
+
   expect(apiCalls).toBe(0)
 })
 
@@ -156,16 +184,23 @@ test('successful submission works in English', async ({
   await quoteRequestPage.goto()
 
   // Switch to English
-  await page.getByTestId('language-en').click()
+  const englishButton = page.locator('[data-test="language-en"]')
+
+  await expect(englishButton).toBeVisible()
+  await englishButton.click()
 
   await quoteRequestPage.fillIn(data)
   await quoteRequestPage.submit()
 
-  await expect(quoteRequestPage.confirmationTitle).toBeVisible({ timeout: 15_000 })
+  await expect(quoteRequestPage.confirmationTitle).toBeVisible({
+    timeout: 15_000,
+  })
+
   await expect(quoteRequestPage.confirmationTitle).toBeFocused()
   await expect(quoteRequestPage.reference).not.toBeEmpty()
 
   const saved = await findQuoteRequests(data.email)
+
   expect(saved).toHaveLength(1)
   expect(saved[0]).toMatchObject({
     status: 'SUBMITTED',
@@ -183,10 +218,14 @@ test('after success, New request button resets the form', async ({
   await quoteRequestPage.fillIn(data)
   await quoteRequestPage.submit()
 
-  await expect(quoteRequestPage.confirmationTitle).toBeVisible({ timeout: 15_000 })
+  await expect(quoteRequestPage.confirmationTitle).toBeVisible({
+    timeout: 15_000,
+  })
 
-  // Click "New request"
-  await quoteRequestPage.page.locator('[data-test="new-request"]').click()
+  // Click New request
+  await quoteRequestPage.page
+    .locator('[data-test="new-request"]')
+    .click()
 
   // Form is back and empty
   await expect(quoteRequestPage.field('name')).toBeVisible()
