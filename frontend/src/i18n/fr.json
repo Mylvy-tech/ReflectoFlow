@@ -85,7 +85,8 @@
           "message": "Réessayez dans quelques instants."
         }
       },
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "assign": "Assigner une évaluation"
     }
   },
   "subcontractor": {
@@ -224,6 +225,7 @@
     "statuses": {
       "SUBMITTED": "Reçue",
       "UNDER_REVIEW": "En cours d'analyse",
+      "EVALUATION_SCHEDULED": "Évaluation planifiée",
       "QUOTED": "Soumission prête",
       "CANCELLED": "Annulée"
     },
@@ -240,5 +242,44 @@
       "message": "Veuillez réessayer dans quelques minutes."
     },
     "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
+  },
+  "siteEvaluation": {
+    "title": "Assigner une évaluation",
+    "intro": "Choisissez le sous-traitant qui mesurera les fenêtres et la date de l’évaluation.",
+    "loading": "Chargement de la demande…",
+    "subcontractorLabel": "Sous-traitant",
+    "startsAtSection": "Date de l’évaluation",
+    "startsAtLabel": "Date et heure de début",
+    "startsAtHint": "Choisissez une date à venir.",
+    "noSubcontractor": "Aucun sous-traitant actif. Ajoutez un sous-traitant avant d’assigner une évaluation.",
+    "submit": "Assigner l’évaluation",
+    "saving": "Assignation en cours…",
+    "assigned": "Évaluation assignée",
+    "assignedHelp": "L’évaluation est enregistrée. La demande n’est plus dans les nouvelles demandes.",
+    "scheduledStatus": "Évaluation planifiée",
+    "backToRequests": "Retour aux nouvelles demandes",
+    "cancel": "Annuler",
+    "conflictTitle": "Sous-traitant non disponible",
+    "errors": {
+      "notFound": "Cette demande n’existe pas ou n’est plus une nouvelle demande.",
+      "permission": "Connectez-vous comme propriétaire pour assigner une évaluation.",
+      "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
+      "load": "La demande n’a pas pu être chargée. Réessayez.",
+      "save": "L’assignation n’a pas pu être confirmée. Réessayez."
+    },
+    "subcontractorId": {
+      "required": "Choisissez un sous-traitant."
+    },
+    "startsAt": {
+      "required": "Choisissez une date et une heure.",
+      "past": "Choisissez une date et une heure à venir."
+    },
+    "subcontractor": {
+      "notAssignable": "Ce sous-traitant n’est plus disponible. Choisissez un autre sous-traitant.",
+      "unavailable": "Ce sous-traitant a déjà une évaluation à ce moment-là. Choisissez une autre heure ou un autre sous-traitant."
+    },
+    "quoteRequest": {
+      "notNew": "Cette demande n’est plus une nouvelle demande. Actualisez la liste des nouvelles demandes."
+    }
   }
 }

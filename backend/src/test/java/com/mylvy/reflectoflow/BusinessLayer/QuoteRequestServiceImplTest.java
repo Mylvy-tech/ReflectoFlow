@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.RequestedProjectType;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
@@ -86,6 +87,38 @@ class QuoteRequestServiceImplTest {
         when(repository.findAllByStatusOrderByRequestedAtDesc(QuoteRequestStatus.SUBMITTED)).thenReturn(Flux.empty());
 
         StepVerifier.create(service.getNewQuoteRequests()).verifyComplete();
+    }
+
+    @Test
+    void getNewQuoteRequest_returnsTheRequest_whenItIsStillNew() {
+        when(repository.findQuoteRequestByQuoteRequestId("request-1"))
+                .thenReturn(Mono.just(TestData.entity("request-1")));
+
+        StepVerifier.create(service.getNewQuoteRequest("request-1"))
+                .assertNext(response -> {
+                    assertThat(response.getQuoteRequestId()).isEqualTo("request-1");
+                    assertThat(response.getName()).isEqualTo("Marie Tremblay");
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void getNewQuoteRequest_isNotFound_whenTheRequestIsNoLongerNew() {
+        QuoteRequest assigned = TestData.entity("request-1", QuoteRequestStatus.EVALUATION_SCHEDULED, TestData.REQUESTED_AT);
+        when(repository.findQuoteRequestByQuoteRequestId("request-1")).thenReturn(Mono.just(assigned));
+
+        StepVerifier.create(service.getNewQuoteRequest("request-1"))
+                .expectError(ResourceNotFoundException.class)
+                .verify();
+    }
+
+    @Test
+    void getNewQuoteRequest_isNotFound_whenTheRequestDoesNotExist() {
+        when(repository.findQuoteRequestByQuoteRequestId("unknown")).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.getNewQuoteRequest("unknown"))
+                .expectError(ResourceNotFoundException.class)
+                .verify();
     }
 
     // ---------- getAllQuoteRequests ----------

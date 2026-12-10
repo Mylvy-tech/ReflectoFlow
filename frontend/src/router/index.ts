@@ -69,6 +69,12 @@ const router = createRouter({
           component: loadSubcontractorRecord,
           props: (route) => ({ id: Number(route.params.id) }),
         },
+        {
+          path: 'quote-requests/:quoteRequestId/site-evaluation',
+          name: 'owner-assign-site-evaluation',
+          component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
+          props: true,
+        },
       ],
     },
   ],

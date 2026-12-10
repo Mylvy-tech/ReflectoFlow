@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -25,6 +25,7 @@ describe('NewQuoteRequestsView', () => {
     const wrapper = mount(NewQuoteRequestsView, {
       global: {
         plugins: [i18n],
+        stubs: { RouterLink: RouterLinkStub },
         provide: {
           [accountSessionKey as symbol]: {
             account: shallowRef(owner),

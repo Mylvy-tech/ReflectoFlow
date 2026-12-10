@@ -17,4 +17,6 @@ public interface QuoteRequestService {
 
     Flux<NewQuoteRequestResponseModel> getNewQuoteRequests();
 
+    Mono<NewQuoteRequestResponseModel> getNewQuoteRequest(String quoteRequestId);
+
 }

@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -40,6 +40,7 @@ function mountWithSession(token: string | null = 'owner-token') {
   return mount(NewQuoteRequestList, {
     global: {
       plugins: [i18n],
+      stubs: { RouterLink: RouterLinkStub },
       provide: {
         [accountSessionKey as symbol]: {
           account: shallowRef(owner),
@@ -81,6 +82,11 @@ describe('NewQuoteRequestList', () => {
     const date = rows[0]?.find('[data-test="new-request-date"]')
     expect(date?.attributes('datetime')).toBe(newest.requestedAt)
     expect(date?.text()).toContain('2026')
+    expect(rows[0]?.findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'owner-assign-site-evaluation',
+      params: { quoteRequestId: 'newest' },
+    })
+    expect(rows[0]?.find('[data-test="new-request-assign"]').text()).toBe('Assigner une évaluation')
     expect(rows[1]?.text()).toContain('Jean Gagnon')
     expect(rows[1]?.text()).toContain('Commercial')
     expect(getNewQuoteRequestsMock).toHaveBeenCalledWith('owner-token', 'fr')

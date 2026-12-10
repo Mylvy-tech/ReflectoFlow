@@ -93,4 +93,32 @@ class OwnerQuoteRequestControllerTest {
         signedInAs(Role.SUBCONTRACTOR).get().uri(NEW_REQUESTS_URI).exchange()
                 .expectStatus().isForbidden();
     }
+
+    @Test
+    void owner_seesOneNewRequest() {
+        repository.save(TestData.entity("request-1")).block();
+
+        signedInAs(Role.OWNER).get().uri(NEW_REQUESTS_URI + "/request-1").exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.quoteRequestId").isEqualTo("request-1")
+                .jsonPath("$.name").isEqualTo("Marie Tremblay")
+                .jsonPath("$.email").doesNotExist();
+    }
+
+    @Test
+    void aRequestThatIsNoLongerNew_isNotFound() {
+        repository.save(TestData.entity("assigned", QuoteRequestStatus.EVALUATION_SCHEDULED, TestData.REQUESTED_AT)).block();
+
+        signedInAs(Role.OWNER).get().uri(NEW_REQUESTS_URI + "/assigned").exchange()
+                .expectStatus().isNotFound();
+    }
+
+    @Test
+    void client_cannotSeeOneNewRequest() {
+        repository.save(TestData.entity("request-1")).block();
+
+        signedInAs(Role.CLIENT).get().uri(NEW_REQUESTS_URI + "/request-1").exchange()
+                .expectStatus().isForbidden();
+    }
 }

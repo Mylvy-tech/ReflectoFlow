@@ -6,7 +6,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div class="owner-main new-quote-requests-page">
+  <div class="owner-main">
     <div class="owner-page-heading">
       <p>{{ t('owner.workspace') }}</p>
       <h1>{{ t('owner.incoming') }}</h1>
@@ -15,9 +15,3 @@ const { t } = useI18n()
     <NewQuoteRequestList />
   </div>
 </template>
-
-<style scoped>
-.new-quote-requests-page > * {
-  width: min(800px, 100%);
-}
-</style>

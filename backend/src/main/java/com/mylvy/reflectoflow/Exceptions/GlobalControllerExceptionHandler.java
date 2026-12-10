@@ -3,11 +3,14 @@ package com.mylvy.reflectoflow.Exceptions;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.TrackingLinkExpiredException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -70,6 +73,24 @@ public class GlobalControllerExceptionHandler {
         String message = translate(code, localeOf(exchange));
         return new ValidationErrorInfo(CONFLICT, exchange.getRequest().getPath().value(), message,
                 List.of(new ValidationErrorInfo.FieldValidationError("email", message, code)));
+    }
+
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(SubcontractorUnavailableException.class)
+    public ValidationErrorInfo handleSubcontractorUnavailable(ServerWebExchange exchange) {
+        return conflictOnField(exchange, "subcontractorId", "siteEvaluation.subcontractor.unavailable");
+    }
+
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(SubcontractorNotAssignableException.class)
+    public ValidationErrorInfo handleSubcontractorNotAssignable(ServerWebExchange exchange) {
+        return conflictOnField(exchange, "subcontractorId", "siteEvaluation.subcontractor.notAssignable");
+    }
+
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(QuoteRequestAlreadyHandledException.class)
+    public ValidationErrorInfo handleQuoteRequestAlreadyHandled(ServerWebExchange exchange) {
+        return conflictOnField(exchange, "quoteRequestId", "siteEvaluation.quoteRequest.notNew");
     }
 
     @ResponseStatus(SERVICE_UNAVAILABLE)
@@ -136,6 +157,12 @@ public class GlobalControllerExceptionHandler {
                 BAD_REQUEST,
                 exchange.getRequest().getPath().value(),
                 translate("quoteRequest.body.invalid", localeOf(exchange)));
+    }
+
+    private ValidationErrorInfo conflictOnField(ServerWebExchange exchange, String field, String code) {
+        String message = translate(code, localeOf(exchange));
+        return new ValidationErrorInfo(CONFLICT, exchange.getRequest().getPath().value(), message,
+                List.of(new ValidationErrorInfo.FieldValidationError(field, message, code)));
     }
 
     private Locale localeOf(ServerWebExchange exchange) {
