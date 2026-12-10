@@ -1,3 +1,4 @@
+
 import type { Locator, Page } from '@playwright/test'
 import type { QuoteRequestData } from '../../../../shared/data/quote-request.data'
 
@@ -8,12 +9,14 @@ export class QuoteRequestPage {
   readonly generalError: Locator
   readonly confirmationTitle: Locator
   readonly reference: Locator
+  readonly newRequestButton: Locator
 
   constructor(readonly page: Page) {
     this.submitButton = page.locator('[data-test="submit"]')
     this.generalError = page.locator('[data-test="general-error"]')
     this.confirmationTitle = page.locator('#confirmation-title')
     this.reference = page.locator('[data-test="reference"]')
+    this.newRequestButton = page.locator('[data-test="new-request"]')
   }
 
   async goto() {
@@ -34,6 +37,10 @@ export class QuoteRequestPage {
 
   async submit() {
     await this.submitButton.click()
+  }
+
+  async startNewRequest() {
+    await this.newRequestButton.click()
   }
 
   // The input of a field, for example field('email')

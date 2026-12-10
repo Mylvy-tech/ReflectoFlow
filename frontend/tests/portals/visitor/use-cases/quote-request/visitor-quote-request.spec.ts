@@ -1,4 +1,6 @@
 
+import type { Page } from '@playwright/test'
+
 import { buildQuoteRequest } from '../../../../shared/data/quote-request.data'
 import {
   deleteQuoteRequests,
@@ -7,6 +9,17 @@ import {
 import { expect, test } from '../../fixtures/base-pages'
 
 const emailsToClean: string[] = []
+
+async function countQuoteRequestCalls(page: Page) {
+  let apiCalls = 0
+
+  await page.route('**/api/quote-requests', async (route) => {
+    apiCalls++
+    await route.continue()
+  })
+
+  return () => apiCalls
+}
 
 test.afterEach(async () => {
   await deleteQuoteRequests(emailsToClean.splice(0))
@@ -52,12 +65,7 @@ test('an empty form shows the messages and sends nothing to the API', async ({
   page,
   quoteRequestPage,
 }) => {
-  let apiCalls = 0
-
-  await page.route('**/api/quote-requests', async (route) => {
-    apiCalls += 1
-    await route.continue()
-  })
+  const getApiCalls = await countQuoteRequestCalls(page)
 
   await quoteRequestPage.goto()
   await quoteRequestPage.submit()
@@ -70,19 +78,14 @@ test('an empty form shows the messages and sends nothing to the API', async ({
 
   await expect(quoteRequestPage.field('name')).toBeFocused()
 
-  expect(apiCalls).toBe(0)
+  expect(getApiCalls()).toBe(0)
 })
 
 test('invalid email shows an error and does not call the API', async ({
   page,
   quoteRequestPage,
 }) => {
-  let apiCalls = 0
-
-  await page.route('**/api/quote-requests', async (route) => {
-    apiCalls += 1
-    await route.continue()
-  })
+  const getApiCalls = await countQuoteRequestCalls(page)
 
   const data = buildQuoteRequest()
   data.email = 'not-an-email'
@@ -94,19 +97,14 @@ test('invalid email shows an error and does not call the API', async ({
   await expect(quoteRequestPage.errorFor('email')).toBeVisible()
   await expect(quoteRequestPage.field('email')).toBeFocused()
 
-  expect(apiCalls).toBe(0)
+  expect(getApiCalls()).toBe(0)
 })
 
 test('invalid phone shows an error and does not call the API', async ({
   page,
   quoteRequestPage,
 }) => {
-  let apiCalls = 0
-
-  await page.route('**/api/quote-requests', async (route) => {
-    apiCalls += 1
-    await route.continue()
-  })
+  const getApiCalls = await countQuoteRequestCalls(page)
 
   const data = buildQuoteRequest()
   data.phone = '123'
@@ -118,19 +116,14 @@ test('invalid phone shows an error and does not call the API', async ({
   await expect(quoteRequestPage.errorFor('phone')).toBeVisible()
   await expect(quoteRequestPage.field('phone')).toBeFocused()
 
-  expect(apiCalls).toBe(0)
+  expect(getApiCalls()).toBe(0)
 })
 
 test('invalid postal code shows an error and does not call the API', async ({
   page,
   quoteRequestPage,
 }) => {
-  let apiCalls = 0
-
-  await page.route('**/api/quote-requests', async (route) => {
-    apiCalls += 1
-    await route.continue()
-  })
+  const getApiCalls = await countQuoteRequestCalls(page)
 
   const data = buildQuoteRequest()
   data.postalCode = '12345'
@@ -142,19 +135,14 @@ test('invalid postal code shows an error and does not call the API', async ({
   await expect(quoteRequestPage.errorFor('postalCode')).toBeVisible()
   await expect(quoteRequestPage.field('postalCode')).toBeFocused()
 
-  expect(apiCalls).toBe(0)
+  expect(getApiCalls()).toBe(0)
 })
 
 test('window count must be at least 1', async ({
   page,
   quoteRequestPage,
 }) => {
-  let apiCalls = 0
-
-  await page.route('**/api/quote-requests', async (route) => {
-    apiCalls += 1
-    await route.continue()
-  })
+  const getApiCalls = await countQuoteRequestCalls(page)
 
   const data = buildQuoteRequest()
   data.windowCount = '0'
@@ -171,7 +159,7 @@ test('window count must be at least 1', async ({
     quoteRequestPage.field('requestedWindowCount'),
   ).toBeFocused()
 
-  expect(apiCalls).toBe(0)
+  expect(getApiCalls()).toBe(0)
 })
 
 test('successful submission works in English', async ({
@@ -195,6 +183,12 @@ test('successful submission works in English', async ({
   await expect(quoteRequestPage.confirmationTitle).toBeVisible({
     timeout: 15_000,
   })
+
+  // Verify that the application actually switched to English
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(quoteRequestPage.confirmationTitle).toHaveText(
+    'Thank you, your request was sent',
+  )
 
   await expect(quoteRequestPage.confirmationTitle).toBeFocused()
   await expect(quoteRequestPage.reference).not.toBeEmpty()
@@ -223,9 +217,7 @@ test('after success, New request button resets the form', async ({
   })
 
   // Click New request
-  await quoteRequestPage.page
-    .locator('[data-test="new-request"]')
-    .click()
+  await quoteRequestPage.startNewRequest()
 
   // Form is back and empty
   await expect(quoteRequestPage.field('name')).toBeVisible()
