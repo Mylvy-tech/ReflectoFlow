@@ -15,6 +15,10 @@ export class MyWorkPage {
     await this.page.goto('/subcontractor/work')
   }
 
+  async openDetails(siteEvaluationId: number) {
+    await this.page.goto(`/subcontractor/work/${siteEvaluationId}`)
+  }
+
   itemFor(clientName: string): Locator {
     return this.items.filter({ hasText: clientName })
   }

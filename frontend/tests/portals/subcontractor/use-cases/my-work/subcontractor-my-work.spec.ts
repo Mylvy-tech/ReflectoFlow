@@ -89,3 +89,47 @@ test('the Subcontractor is told when the Owner moves an evaluation, and can dism
   await expect(myWorkPage.itemFor(evaluation.name)).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
   await expect(myWorkPage.notificationAt(evaluation.street)).toHaveCount(0)
 })
+
+test('the Subcontractor opens the details of their evaluation, and loses access once it is reassigned', async ({
+  page, request, myWorkPage,
+}) => {
+  const evaluation = await scheduledFor(await me(), 'details', freeMorning())
+
+  await myWorkPage.open()
+  await myWorkPage.itemFor(evaluation.name).getByRole('link', { name: 'Voir les détails' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Détails du travail' })).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
+  await expect(page.locator('[data-test="detail-card"]')).toContainText(evaluation.street)
+
+  await page.reload()
+  await expect(page.locator('[data-test="detail-card"]')).toContainText(evaluation.street, { timeout: LOAD_TIMEOUT_MS })
+
+  const reassigned = await request.put(`${process.env.REFLECTOFLOW_TEST_API_URL}/api/owner/site-evaluations/${evaluation.id}`, {
+    headers: { Authorization: 'Bearer ' + testCredentials.ownerToken, 'Accept-Language': 'fr' },
+    data: { subcontractorId: await otherSubcontractor(), startsAt: freeMorning().toISOString() },
+  })
+  expect(reassigned.status()).toBe(200)
+
+  await myWorkPage.openDetails(evaluation.id)
+  await expect(page.locator('[data-test="detail-load-error"]'))
+    .toContainText('ne vous est plus assignée', { timeout: LOAD_TIMEOUT_MS })
+})
+
+test('My work can be used by keyboard in French and in English', async ({ page, myWorkPage }) => {
+  const evaluation = await scheduledFor(await me(), 'keyboard', freeMorning())
+
+  await myWorkPage.open()
+  await expect(myWorkPage.itemFor(evaluation.name)).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
+  const skipLink = page.getByRole('link', { name: 'Aller au contenu principal' })
+  await skipLink.focus()
+  await expect(skipLink).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#subcontractor-content')).toBeFocused()
+
+  await page.locator('.owner-language').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'My work' })).toBeVisible()
+  const details = myWorkPage.itemFor(evaluation.name).getByRole('link', { name: 'View details' })
+  await details.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Work details' })).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
+})

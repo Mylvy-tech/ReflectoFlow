@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { query } from './database'
 import { setQuoteRequestStatus } from './quote-request-database'
 
@@ -9,10 +10,10 @@ export interface SavedSiteEvaluation {
 
 export async function insertActiveSubcontractor(fullName: string, email: string): Promise<number> {
   const [row] = await query<{ id: number }>(
-    `INSERT INTO subcontractors (full_name, email, phone, active, invitation_status)
-     VALUES ($1, $2, '5145550100', TRUE, 'FAILED')
+    `INSERT INTO subcontractors (full_name, email, phone, active, clerk_user_id, invitation_status)
+     VALUES ($1, $2, '5145550100', TRUE, $3, 'FAILED')
      RETURNING id`,
-    [fullName, email],
+    [fullName, email, 'user_' + createHash('sha256').update(email).digest('hex').slice(0, 32)],
   )
   if (!row) throw new Error('The Subcontractor was not saved.')
   return row.id
