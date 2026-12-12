@@ -140,6 +140,20 @@ describe('useClerkAccountSession', () => {
     expect(session.account.value?.role).toBe('SUBCONTRACTOR')
   })
 
+  it('links again when the portal asks after a temporary failure', async () => {
+    apiSays('user_1', 'SUBCONTRACTOR')
+    linkMock.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ accountLinked: true })
+
+    const { session, accountLoading, accountError } = await startSession()
+
+    expect(accountLoading.value).toBe(false)
+    expect(accountError.value).toBe(false)
+    await session.ensureLinked?.()
+    await session.ensureLinked?.()
+
+    expect(linkMock).toHaveBeenCalledTimes(2)
+  })
+
   // Fails if "no invitation for this person" is logged as an error, or a real error is not logged
   it.each([
     [new ApiError('not-found'), 0],

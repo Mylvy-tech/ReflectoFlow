@@ -13,6 +13,7 @@ export function useClerkAccountSession() {
   const { account, loadAccount, clearAccount } = useAccount()
   const accountLoading = ref(false)
   const accountError = ref(false)
+  let linked = true
   const session: AccountSession = {
     account: computed(() => {
       const current = account.value
@@ -21,15 +22,20 @@ export function useClerkAccountSession() {
     }),
     getToken: () => getToken.value(),
     signOut: () => signOut.value(),
+    ensureLinked: async () => {
+      if (!linked) await linkSignedInSubcontractor()
+    },
   }
 
-  async function linkSignedInSubcontractor(signal: AbortSignal) {
+  async function linkSignedInSubcontractor() {
+    const token = await session.getToken()
+    if (!token) return
     try {
-      const token = await session.getToken()
-      if (token && !signal.aborted) await linkSubcontractorAccount(token, locale.value)
+      await linkSubcontractorAccount(token, locale.value)
+      linked = true
     } catch (error) {
-      if (error instanceof ApiError && error.kind === 'not-found') return
-      console.error('Could not link the signed-in Subcontractor.')
+      linked = error instanceof ApiError && error.kind === 'not-found'
+      if (!linked) throw error
     }
   }
 
@@ -37,6 +43,7 @@ export function useClerkAccountSession() {
     [isLoaded, isSignedIn, userId],
     async ([loaded, signedIn], _previous, onCleanup) => {
       clearAccount()
+      linked = true
       accountLoading.value = false
       accountError.value = false
       if (!loaded || !signedIn) return
@@ -46,7 +53,9 @@ export function useClerkAccountSession() {
       accountLoading.value = true
       try {
         await loadAccount(request.signal)
-        if (session.account.value?.role === 'SUBCONTRACTOR') await linkSignedInSubcontractor(request.signal)
+        if (session.account.value?.role === 'SUBCONTRACTOR') {
+          await linkSignedInSubcontractor().catch(() => console.error('Could not link the signed-in Subcontractor.'))
+        }
       } catch {
         if (!request.signal.aborted) {
           accountError.value = true
