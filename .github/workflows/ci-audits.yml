@@ -97,19 +97,21 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-  sonar-comment:
-    name: Publish SonarQube PR report
-    needs: sonar
+  audit-comment:
+    name: Publish PR audit reports
+    needs: [sonar, lighthouse]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.sonar.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       pull-requests: write
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           REPORT_URL: ${{ needs.sonar.outputs.report-url }}
           QUALITY_GATE: ${{ needs.sonar.outputs.quality-gate }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
         with:
           script: |
             const { owner, repo } = context.repo
@@ -121,11 +123,22 @@ jobs:
             const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
             const url = process.env.REPORT_URL
             const gate = { PASSED: 'Passed', WARN: 'Warning', FAILED: 'Failed' }[process.env.QUALITY_GATE]
+            const lighthouseStatus = { success: 'Passed', failure: 'Failed' }[process.env.LIGHTHOUSE_RESULT]
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner, repo, run_id: context.runId,
+            })
+            const lighthouseLinks = []
+            for (const [device, label] of [['mobile', 'Mobile'], ['desktop', 'Desktop']]) {
+              const artifact = artifacts.find((item) => item.name === `lighthouse-${device}` && !item.expired)
+              if (artifact) lighthouseLinks.push(`[${label} report](${run}/artifacts/${artifact.id})`)
+            }
             const body = [
               marker,
               '### ReflectoFlow quality audit',
               `**SonarQube Cloud quality gate:** ${gate ?? 'Unavailable'}`,
               url ? `[Open the SonarQube Cloud report](<${url}>)` : 'This run did not publish a SonarQube report.',
+              `**Lighthouse CI:** ${lighthouseStatus ?? 'Unavailable'}`,
+              lighthouseLinks.join(' · ') || 'No Lighthouse report artifacts are available.',
               `[View the audit run](${run}) · Commit \`${pr.head.sha.slice(0, 7)}\``,
             ].join('\n\n')
 
