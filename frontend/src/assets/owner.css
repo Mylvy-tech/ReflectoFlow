@@ -125,6 +125,17 @@
   color: var(--color-heading);
 }
 
+.owner-button--quiet {
+  box-shadow: none;
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.owner-button--quiet:hover:not(:disabled) {
+  background: var(--color-background-mute);
+  color: var(--color-heading);
+}
+
 @media (max-width: 700px) {
   .owner-layout h1 {
     font-size: var(--font-size-h1-mobile);

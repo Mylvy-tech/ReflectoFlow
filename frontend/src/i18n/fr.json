@@ -243,6 +243,124 @@
     },
     "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   },
+  "surfaceEvaluation": {
+    "title": "Évaluation du site",
+    "intro": "Rassemblez les relevés du site avant de soumettre l’évaluation.",
+    "formIntro": "Relevez les mesures et le type de pellicule pour chaque fenêtre ou surface.",
+    "step": "Étape 1 sur 3 · Surfaces",
+    "steps": "Surfaces / Conditions de pose / Vérification",
+    "appointment": "Rendez-vous",
+    "request": "Demande n° {id}",
+    "recorded": "Surfaces relevées",
+    "empty": "Aucune surface ajoutée. Commencez par relever une fenêtre ou une autre surface.",
+    "rowTitle": "Fenêtre ou surface {row}",
+    "added": "1 surface ajoutée | {count} surfaces ajoutées",
+    "updated": "Surface {row} modifiée",
+    "material": "Matériau : {amount} {unit}",
+    "add": "Ajouter une surface",
+    "addAnother": "Ajouter une surface",
+    "edit": "Modifier la surface {row}",
+    "saveChanges": "Enregistrer les modifications",
+    "back": "Retour",
+    "exit": "Quitter",
+    "continue": "Continuer",
+    "confirmExit": {
+      "title": "Quitter l’évaluation?",
+      "intro": "Les données saisies depuis l’ouverture de ce formulaire seront perdues si vous quittez.",
+      "prompt": "Revenir au formulaire ou quitter sans soumettre.",
+      "keepWorking": "Reprendre la saisie",
+      "discard": "Quitter sans soumettre"
+    },
+    "installation": {
+      "title": "Conditions de pose",
+      "intro": "Précisez les conditions de pose pour l’ensemble de la visite.",
+      "step": "Étape 2 sur 3 · Conditions de pose"
+    },
+    "unavailable": {
+      "title": "Évaluation indisponible",
+      "intro": "Cette évaluation ne peut pas être ouverte.",
+      "warning": "Accès à l’évaluation indisponible",
+      "help": "Ouvrez une évaluation assignée et encore en cours depuis votre travail assigné."
+    },
+    "requiredHint": "Les champs marqués d’un * sont obligatoires.",
+    "quantityHint": "Nombre entier supérieur à 0.",
+    "chooseFilm": "Choisir une pellicule",
+    "validation": {
+      "missing": "Il manque des données obligatoires",
+      "width": "Corrigez la largeur",
+      "invalid": "Corrigez les champs signalés",
+      "add": "La surface n’a pas été ajoutée. Les autres valeurs sont conservées.",
+      "edit": "Vos modifications n’ont pas été enregistrées. Les valeurs saisies sont conservées."
+    },
+    "fields": {
+      "location": {
+        "label": "Emplacement",
+        "example": "Ex. Salon"
+      },
+      "width": {
+        "label": "Largeur (cm)",
+        "example": "Ex. 152,5"
+      },
+      "height": {
+        "label": "Hauteur (cm)",
+        "example": "Ex. 118"
+      },
+      "quantity": {
+        "label": "Quantité",
+        "example": "Ex. 2"
+      },
+      "surfaceType": {
+        "label": "Type de surface",
+        "example": "Ex. Fenêtre fixe"
+      },
+      "recommendedFilm": {
+        "label": "Pellicule recommandée"
+      },
+      "materialAmount": {
+        "label": "Quantité de matériau (m²)",
+        "example": "Ex. 3,8"
+      }
+    },
+    "films": {
+      "SOLAR": "Protection solaire",
+      "PRIVACY": "Intimité",
+      "DECORATIVE": "Décorative",
+      "SECURITY": "Sécurité",
+      "HEAT": "Chaleur",
+      "GLARE": "Éblouissement",
+      "UV": "UV",
+      "APPEARANCE": "Apparence"
+    },
+    "errors": {
+      "width": {
+        "required": "Entrez la largeur.",
+        "positive": "Entrez une largeur supérieure à 0.",
+        "range": "Entrez une largeur entre 0,01 et 99 999,99 cm."
+      },
+      "height": {
+        "required": "Entrez la hauteur.",
+        "positive": "Entrez une hauteur supérieure à 0.",
+        "range": "Entrez une hauteur entre 0,01 et 99 999,99 cm."
+      },
+      "quantity": {
+        "required": "Entrez une quantité.",
+        "whole": "Entrez un nombre entier entre 1 et 2 147 483 647."
+      },
+      "recommendedFilm": {
+        "required": "Choisissez une pellicule recommandée."
+      },
+      "materialAmount": {
+        "decimal": "Entrez un nombre pour la quantité de matériau."
+      }
+    },
+    "address": "{street}, {city}, {province} {postalCode}",
+    "backToWork": "Retour au travail assign?",
+    "load": {
+      "loading": "Chargement de l??valuation?",
+      "failed": "Impossible de charger l??valuation.",
+      "network": "V?rifiez votre connexion et r?essayez."
+    }
+  },
   "siteEvaluation": {
     "title": "Assigner une évaluation",
     "intro": "Choisissez le sous-traitant qui mesurera les fenêtres et la date de l’évaluation.",

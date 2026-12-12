@@ -243,6 +243,124 @@
     },
     "contact": "To get a new link, contact Reflecto Prestige:"
   },
+  "surfaceEvaluation": {
+    "title": "Site evaluation",
+    "intro": "Collect the site measurements before submitting the evaluation.",
+    "formIntro": "Record the measurements and film type for each window or surface.",
+    "step": "Step 1 of 3 · Surfaces",
+    "steps": "Surfaces / Installation details / Review",
+    "appointment": "Appointment",
+    "request": "Request #{id}",
+    "recorded": "Recorded surfaces",
+    "empty": "No surfaces added. Start by recording a window or another surface.",
+    "rowTitle": "Window or surface {row}",
+    "added": "1 surface added | {count} surfaces added",
+    "updated": "Surface {row} updated",
+    "material": "Material: {amount} {unit}",
+    "add": "Add a surface",
+    "addAnother": "Add another surface",
+    "edit": "Edit surface {row}",
+    "saveChanges": "Save changes",
+    "back": "Back",
+    "exit": "Exit",
+    "continue": "Continue",
+    "confirmExit": {
+      "title": "Exit the evaluation?",
+      "intro": "Entries made since you opened this form will be lost if you exit.",
+      "prompt": "Return to the form or exit without submitting.",
+      "keepWorking": "Keep working",
+      "discard": "Exit without submitting"
+    },
+    "installation": {
+      "title": "Installation details",
+      "intro": "Record the installation conditions for the entire visit.",
+      "step": "Step 2 of 3 · Installation details"
+    },
+    "unavailable": {
+      "title": "Evaluation unavailable",
+      "intro": "This evaluation cannot be opened.",
+      "warning": "Evaluation access unavailable",
+      "help": "Open an assigned evaluation that is still in progress from your assigned work."
+    },
+    "requiredHint": "Fields marked with * are required.",
+    "quantityHint": "Whole number greater than 0.",
+    "chooseFilm": "Choose a film",
+    "validation": {
+      "missing": "Required information is missing",
+      "width": "Correct the width",
+      "invalid": "Correct the highlighted fields",
+      "add": "The surface was not added. Your other values are still here.",
+      "edit": "Your changes were not saved. Your values are still here."
+    },
+    "fields": {
+      "location": {
+        "label": "Location",
+        "example": "E.g. Living room"
+      },
+      "width": {
+        "label": "Width (cm)",
+        "example": "E.g. 152.5"
+      },
+      "height": {
+        "label": "Height (cm)",
+        "example": "E.g. 118"
+      },
+      "quantity": {
+        "label": "Quantity",
+        "example": "E.g. 2"
+      },
+      "surfaceType": {
+        "label": "Surface type",
+        "example": "E.g. Fixed window"
+      },
+      "recommendedFilm": {
+        "label": "Recommended film"
+      },
+      "materialAmount": {
+        "label": "Material amount (m²)",
+        "example": "E.g. 3.8"
+      }
+    },
+    "films": {
+      "SOLAR": "Solar",
+      "PRIVACY": "Privacy",
+      "DECORATIVE": "Decorative",
+      "SECURITY": "Security",
+      "HEAT": "Heat",
+      "GLARE": "Glare",
+      "UV": "UV",
+      "APPEARANCE": "Appearance"
+    },
+    "errors": {
+      "width": {
+        "required": "Enter the width.",
+        "positive": "Enter a width greater than 0.",
+        "range": "Enter a width between 0.01 and 99,999.99 cm."
+      },
+      "height": {
+        "required": "Enter the height.",
+        "positive": "Enter a height greater than 0.",
+        "range": "Enter a height between 0.01 and 99,999.99 cm."
+      },
+      "quantity": {
+        "required": "Enter a quantity.",
+        "whole": "Enter a whole number between 1 and 2,147,483,647."
+      },
+      "recommendedFilm": {
+        "required": "Choose a recommended film."
+      },
+      "materialAmount": {
+        "decimal": "Enter a number for the material amount."
+      }
+    },
+    "address": "{street}, {city}, {province} {postalCode}",
+    "backToWork": "Back to assigned work",
+    "load": {
+      "loading": "Loading the site evaluation?",
+      "failed": "The site evaluation could not be loaded.",
+      "network": "Check your connection and try again."
+    }
+  },
   "siteEvaluation": {
     "title": "Assign a site evaluation",
     "intro": "Choose the Subcontractor who will measure the windows and the date of the evaluation.",

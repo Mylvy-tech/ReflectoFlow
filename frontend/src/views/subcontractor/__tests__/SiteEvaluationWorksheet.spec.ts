@@ -1,0 +1,118 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { shallowRef } from 'vue'
+import { expect, it, vi } from 'vitest'
+import { type Account, accountSessionKey } from '@/auth/accountSession'
+import { i18n } from '@/i18n'
+import { withSiteEvaluationRoutes } from '@/router/siteEvaluationRoutes'
+
+it('records, corrects, and carries the assigned surfaces before a confirmed exit clears the draft', async () => {
+  const fixture = {
+    id: 42,
+    quoteRequestId: 'Q-1042',
+    clientName: 'Marie Tremblay',
+    street: '84 rue des Érables',
+    city: 'Longueuil',
+    province: 'QC',
+    postalCode: 'J4H 2C3',
+    startsAt: '2027-03-15T14:00:00Z',
+    endsAt: '2027-03-15T16:00:00Z',
+    status: 'IN_PROGRESS',
+  }
+  const readEvaluation = vi.fn(async () => Response.json(fixture))
+  vi.stubGlobal('fetch', readEvaluation)
+  const previousLocale = i18n.global.locale.value
+  i18n.global.locale.value = 'en'
+
+  const account = shallowRef<Account>({ role: 'SUBCONTRACTOR', name: 'Camille' })
+  const placeholder = { template: '<h1>Assigned work</h1>' }
+  const router = createRouter(withSiteEvaluationRoutes({
+    history: createMemoryHistory(),
+    routes: [{
+      path: '/subcontractor',
+      component: RouterView,
+      children: [
+        { path: 'work', name: 'subcontractor-work', component: placeholder },
+        { path: 'work/:siteEvaluationId', name: 'subcontractor-site-evaluation', component: placeholder },
+      ],
+    }],
+  }))
+  const surfacesUrl = '/subcontractor/work/42/surfaces'
+  await router.push(surfacesUrl)
+  const wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: {
+      plugins: [createPinia(), router, i18n],
+      provide: { [accountSessionKey as symbol]: { account, getToken: async () => 'sub-token' } },
+    },
+  })
+
+  async function click(label: string) {
+    const button = await vi.waitFor(() => {
+      const match = wrapper.findAll('button').find((candidate) => candidate.text() === label && candidate.isVisible())
+      if (!match) throw new Error(`Button not visible: ${label}`)
+      return match
+    })
+    button.element.click()
+    await flushPromises()
+  }
+
+  const set = (field: string, value: string) => wrapper.get(`#surface-${field}`).setValue(value)
+  const submit = () => wrapper.get('form[aria-labelledby="surface-form-title"]').trigger('submit')
+  const row = () => wrapper.get('ol.recorded-surfaces li').text()
+
+  try {
+    await click('Add a surface')
+    expect(readEvaluation).toHaveBeenCalledWith(
+      expect.stringMatching(/\/api\/site-evaluations\/42$/),
+      expect.objectContaining({ method: 'GET', headers: expect.objectContaining({ Authorization: 'Bearer sub-token' }) }),
+    )
+    expect(wrapper.get('aside').text()).toContain('Request #Q-1042')
+    await submit()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Required information is missing')
+
+    await set('location', 'Office window')
+    await set('width', '120,5')
+    await set('height', '80')
+    await set('quantity', '2')
+    await set('recommendedFilm', 'UV')
+    await set('materialAmount', '2.4')
+    await submit()
+    expect(row()).toContain('120.5 cm × 80 cm · 2')
+
+    await click('Edit surface 1')
+    await set('width', '0')
+    await submit()
+    expect(wrapper.get('#surface-width').attributes('aria-invalid')).toBe('true')
+    await set('width', '125')
+    await submit()
+    expect(row()).toContain('125 cm × 80 cm · 2')
+
+    await click('Continue')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
+    expect(row()).toContain('UV')
+    await wrapper.get('a[href$="/surfaces"]').trigger('click')
+    await flushPromises()
+    await click('Exit')
+    await click('Keep working')
+    expect(row()).toContain('Office window')
+
+    await click('Exit')
+    await click('Exit without submitting')
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Assigned work'))
+    await router.push(surfacesUrl)
+    await flushPromises()
+    expect(wrapper.text()).toContain('No surfaces added.')
+    expect(wrapper.text()).not.toContain('Office window')
+
+    readEvaluation.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await router.push('/subcontractor/work/43/surfaces')
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Evaluation unavailable'))
+    expect(wrapper.find('aside').exists()).toBe(false)
+  } finally {
+    wrapper.unmount()
+    i18n.global.locale.value = previousLocale
+    vi.unstubAllGlobals()
+  }
+})
