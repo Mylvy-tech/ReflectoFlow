@@ -128,7 +128,7 @@ function editSurface(selectedRow: number, surface: SurfaceInput, errors?: FieldE
 
 function readDecimal(value: string): number {
   const normalized = value.trim().replace(',', '.')
-  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? Number(normalized) : NaN
+  return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) ? Number(normalized) : Number.NaN
 }
 
 function dimensionError(field: 'width' | 'height', value: number) {
@@ -269,6 +269,7 @@ function formatNumber(value: number) {
                 v-model="form.recommendedFilm"
                 :class="{ 'choose-film': !form.recommendedFilm }"
                 required
+                :aria-label="t('surfaceEvaluation.fields.recommendedFilm.label')"
                 :aria-invalid="!!fieldErrors.recommendedFilm"
                 :aria-describedby="fieldDescription(field.key)"
               >

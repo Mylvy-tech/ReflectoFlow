@@ -21,6 +21,7 @@ const { pendingExit, exitEvaluation, keepWorking, discardAndExit } = useSiteEval
 
 const form = ref<HTMLFormElement>()
 const fieldErrors = ref<Record<string, string>>({})
+const fieldIds = { difficulty: 'evaluation-difficulty', hours: 'evaluation-hours', notes: 'evaluation-notes' }
 const params = computed(() => ({ siteEvaluationId: props.siteEvaluationId }))
 const surfacesRoute = computed(() => ({ name: 'subcontractor-surface-evaluation', params: params.value }))
 const hasDraft = computed(() => store.siteEvaluationId === props.siteEvaluationId && store.windowMeasurements.length > 0)
@@ -85,18 +86,21 @@ function errorMessage(field: string) {
       <form ref="form" class="owner-card evaluation-card" aria-labelledby="installation-details-title" novalidate @submit.prevent="continueToReview">
         <h2 id="installation-details-title">{{ t('surfaceEvaluation.installation.title') }}</h2>
         <div class="installation-fields">
-          <FormField id="evaluation-difficulty" :label="t('surfaceEvaluation.installation.difficulty')">
-            <input id="evaluation-difficulty" v-model="store.installationInput.difficulty" type="text">
+          <FormField :id="fieldIds.difficulty" :label="t('surfaceEvaluation.installation.difficulty')">
+            <input :id="fieldIds.difficulty" v-model="store.installationInput.difficulty" type="text"
+              :aria-label="t('surfaceEvaluation.installation.difficulty')">
           </FormField>
-          <FormField id="evaluation-hours" :label="t('surfaceEvaluation.installation.hours')" required
+          <FormField :id="fieldIds.hours" :label="t('surfaceEvaluation.installation.hours')" required
             :hint="t('surfaceEvaluation.installation.hoursHint')" :error="errorMessage('expectedWorkHours')">
-            <input id="evaluation-hours" v-model="store.installationInput.hours" type="text" inputmode="decimal" required
+            <input :id="fieldIds.hours" v-model="store.installationInput.hours" type="text" inputmode="decimal" required
+              :aria-label="t('surfaceEvaluation.installation.hours')"
               :aria-invalid="Boolean(fieldErrors.expectedWorkHours)"
               :aria-describedby="fieldErrors.expectedWorkHours ? 'evaluation-hours-hint evaluation-hours-error' : 'evaluation-hours-hint'">
           </FormField>
         </div>
-        <FormField id="evaluation-notes" :label="t('surfaceEvaluation.installation.notes')" :error="errorMessage('siteNotes')">
-          <textarea id="evaluation-notes" v-model="store.installationInput.notes" rows="1" :aria-invalid="Boolean(fieldErrors.siteNotes)"
+        <FormField :id="fieldIds.notes" :label="t('surfaceEvaluation.installation.notes')" :error="errorMessage('siteNotes')">
+          <textarea :id="fieldIds.notes" v-model="store.installationInput.notes" rows="1"
+            :aria-label="t('surfaceEvaluation.installation.notes')" :aria-invalid="Boolean(fieldErrors.siteNotes)"
             :aria-describedby="fieldErrors.siteNotes ? 'evaluation-notes-error' : undefined" />
         </FormField>
         <div class="evaluation-actions">
