@@ -5,6 +5,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
+import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.TestData;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,9 @@ class SiteEvaluationRepositoryIntegrationTest {
     private SiteEvaluationRepository siteEvaluations;
 
     @Autowired
+    private SubcontractorNotificationRepository notifications;
+
+    @Autowired
     private QuoteRequestRepository quoteRequests;
 
     @Autowired
@@ -39,6 +43,7 @@ class SiteEvaluationRepositoryIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        notifications.deleteAll().block();
         siteEvaluations.deleteAll().block();
         quoteRequests.deleteAll().block();
         subcontractors.deleteAll().block();
