@@ -24,3 +24,17 @@ export interface AssignedSiteEvaluation {
   startsAt: string
   endsAt: string
 }
+
+export interface ScheduledSiteEvaluation {
+  id: number
+  quoteRequestId: string
+  clientName: string
+  street: string
+  city: string
+  province: string
+  postalCode: string
+  subcontractorId: number
+  subcontractorName: string
+  startsAt: string
+  endsAt: string
+}

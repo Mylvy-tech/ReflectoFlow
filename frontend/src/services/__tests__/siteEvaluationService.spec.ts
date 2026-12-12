@@ -4,8 +4,11 @@ import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 import type { AssignedSiteEvaluation } from '@/types/siteEvaluation'
 import {
   assignSiteEvaluation,
+  changeSiteEvaluation,
   getNewQuoteRequest,
+  getScheduledSiteEvaluation,
   listAssignableSubcontractors,
+  listScheduledSiteEvaluations,
 } from '../siteEvaluationService'
 
 const API = 'http://localhost:8080'
@@ -91,4 +94,49 @@ describe('assignSiteEvaluation', () => {
       fieldErrors: [{ field: 'subcontractorId', code: 'siteEvaluation.subcontractor.unavailable' }],
     })
   })
+})
+
+describe('scheduled site evaluations', () => {
+  const scheduled = {
+    id: 5,
+    quoteRequestId: 'request-1',
+    clientName: 'Marie Tremblay',
+    street: '123 Rue Principale',
+    city: 'Chambly',
+    province: 'QC',
+    postalCode: 'J3L 1A1',
+    subcontractorId: 7,
+    subcontractorName: 'Camille Martin',
+    startsAt: '2099-01-15T14:00:00Z',
+    endsAt: '2099-01-15T16:00:00Z',
+  }
+
+  it('lists the scheduled evaluations and loads one of them', async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json([scheduled]))
+      .mockResolvedValueOnce(Response.json(scheduled))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(listScheduledSiteEvaluations('owner-token', 'fr')).resolves.toEqual([scheduled])
+    await expect(getScheduledSiteEvaluation(5, 'owner-token', 'fr')).resolves.toEqual(scheduled)
+    expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
+      `${API}/api/owner/site-evaluations`,
+      `${API}/api/owner/site-evaluations/5`,
+    ])
+  })
+
+  it('sends the change with PUT', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ subcontractorId: 8 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const assignment = { subcontractorId: 8, startsAt: '2099-01-16T14:00:00.000Z' }
+
+    await changeSiteEvaluation(5, assignment, 'owner-token', 'en')
+
+    const [url, options] = fetchMock.mock.calls[0] ?? []
+    expect(url).toBe(`${API}/api/owner/site-evaluations/5`)
+    expect(options?.method).toBe('PUT')
+    expect(options?.body).toBe(JSON.stringify(assignment))
+    expect(options?.headers).toMatchObject({ 'Content-Type': 'application/json', Authorization: 'Bearer owner-token' })
+  })
+
 })
