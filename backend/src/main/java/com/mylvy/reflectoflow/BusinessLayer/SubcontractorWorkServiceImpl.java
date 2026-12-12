@@ -2,8 +2,8 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
-import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
@@ -44,7 +44,15 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     public Flux<AssignedWorkResponseModel> getAssignedWork(String clerkUserId) {
         return currentSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> siteEvaluations.findScheduledForSubcontractorSince(
-                        QuoteRequestStatus.EVALUATION_SCHEDULED.name(), subcontractor.id(), businessDay.startOfToday()))
+                        SiteEvaluationStatus.IN_PROGRESS.name(), subcontractor.id(), businessDay.startOfToday()))
+                .map(responseMapper::toAssignedWork);
+    }
+
+    @Override
+    public Mono<AssignedWorkResponseModel> getAssignedSiteEvaluation(String clerkUserId, int siteEvaluationId) {
+        return currentSubcontractor(clerkUserId)
+                .flatMap(subcontractor -> siteEvaluations.findAssignedById(siteEvaluationId, subcontractor.id()))
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned site evaluation not found: " + siteEvaluationId)))
                 .map(responseMapper::toAssignedWork);
     }
 

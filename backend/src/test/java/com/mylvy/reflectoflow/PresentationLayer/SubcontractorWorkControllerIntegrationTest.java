@@ -33,6 +33,7 @@ class SubcontractorWorkControllerIntegrationTest {
 
     private static final String WORK_URI = "/api/subcontractors/me/work";
     private static final String NOTIFICATIONS_URI = "/api/subcontractors/me/notifications";
+    private static final String EVALUATION_URI = "/api/site-evaluations/";
     private static final String CAMILLE = "user_camille";
     private static final String JULES = "user_jules";
 
@@ -157,5 +158,27 @@ class SubcontractorWorkControllerIntegrationTest {
                 .expectBody().jsonPath("$.length()").isEqualTo(0);
         signedInAs(Role.SUBCONTRACTOR, JULES).get().uri(NOTIFICATIONS_URI).exchange()
                 .expectBody().jsonPath("$.length()").isEqualTo(1);
+    }
+
+    @Test
+    void theAssignee_opensTheirEvaluation_andTheFormerAssigneeIsDenied() {
+        int evaluation = scheduleEvaluation("request-1", "Marie Tremblay", camilleId, tomorrowNine);
+
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(EVALUATION_URI + evaluation).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.id").isEqualTo(evaluation)
+                .jsonPath("$.clientName").isEqualTo("Marie Tremblay")
+                .jsonPath("$.status").isEqualTo("IN_PROGRESS");
+
+        SiteEvaluation saved = siteEvaluations.findById(evaluation).block();
+        siteEvaluations.save(saved.withAssignment(julesId, saved.startsAt(), saved.endsAt())).block();
+
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(EVALUATION_URI + evaluation).exchange()
+                .expectStatus().isNotFound();
+        signedInAs(Role.SUBCONTRACTOR, JULES).get().uri(EVALUATION_URI + evaluation).exchange()
+                .expectStatus().isOk();
+        signedInAs(Role.OWNER, "user_owner").get().uri(EVALUATION_URI + evaluation).exchange()
+                .expectStatus().isForbidden();
     }
 }

@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
@@ -73,22 +74,22 @@ class OwnerSiteEvaluationChangeIntegrationTest {
         julesId = saveSubcontractor("Jules Tremblay", "jules@example.com", true);
         saveSubcontractor("Ancien Employé", "ancien@example.com", false);
         tomorrowNine = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
-        evaluationId = scheduleEvaluation("request-1", "Marie Tremblay", camilleId, tomorrowNine, QuoteRequestStatus.EVALUATION_SCHEDULED);
+        evaluationId = scheduleEvaluation("request-1", "Marie Tremblay", camilleId, tomorrowNine, SiteEvaluationStatus.IN_PROGRESS);
     }
 
     private int saveSubcontractor(String name, String email, boolean active) {
         return subcontractors.save(new Subcontractor(
-                null, name, email, "5145550100", active, null, InvitationStatus.SENT, "inv_" + email)).block().id();
+                null, name, email, "5145550100", active, "user_" + email, InvitationStatus.SENT, "inv_" + email)).block().id();
     }
 
     private int scheduleEvaluation(String requestId, String clientName, int subcontractorId, Instant startsAt,
-                                   QuoteRequestStatus status) {
+                                   SiteEvaluationStatus status) {
         QuoteRequest request = TestData.entity(requestId);
         request.setName(clientName);
-        request.setStatus(status);
+        request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         int quoteRequestDbId = quoteRequests.save(request).block().getId();
-        return siteEvaluations.save(SiteEvaluation.newAssignment(quoteRequestDbId, subcontractorId,
-                startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now())).block().id();
+        return siteEvaluations.save(new SiteEvaluation(null, quoteRequestDbId, subcontractorId,
+                startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now(), status)).block().id();
     }
 
     private WebTestClient signedInAs(Role role) {
@@ -108,22 +109,23 @@ class OwnerSiteEvaluationChangeIntegrationTest {
     }
 
     @Test
-    void owner_seesTheScheduledEvaluationsFromToday_sortedByDate() {
+    void owner_seesTheEvaluationsNotCompletedYet_includingMissedVisits_sortedByDate() {
         scheduleEvaluation("request-2", "Paul Gagnon", julesId, tomorrowNine.minus(12, ChronoUnit.HOURS),
-                QuoteRequestStatus.EVALUATION_SCHEDULED);
+                SiteEvaluationStatus.IN_PROGRESS);
         scheduleEvaluation("request-old", "Ancien Client", julesId, tomorrowNine.minus(3, ChronoUnit.DAYS),
-                QuoteRequestStatus.EVALUATION_SCHEDULED);
+                SiteEvaluationStatus.IN_PROGRESS);
         scheduleEvaluation("request-done", "Client Terminé", julesId, tomorrowNine.plus(2, ChronoUnit.DAYS),
-                QuoteRequestStatus.QUOTED);
+                SiteEvaluationStatus.COMPLETED);
 
         signedInAs(Role.OWNER).get().uri(LIST_URI).exchange()
                 .expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.length()").isEqualTo(2)
-                .jsonPath("$[0].clientName").isEqualTo("Paul Gagnon")
-                .jsonPath("$[0].subcontractorName").isEqualTo("Jules Tremblay")
-                .jsonPath("$[1].id").isEqualTo(evaluationId)
-                .jsonPath("$[1].quoteRequestId").isEqualTo("request-1");
+                .jsonPath("$.length()").isEqualTo(3)
+                .jsonPath("$[0].clientName").isEqualTo("Ancien Client")
+                .jsonPath("$[1].clientName").isEqualTo("Paul Gagnon")
+                .jsonPath("$[1].subcontractorName").isEqualTo("Jules Tremblay")
+                .jsonPath("$[2].id").isEqualTo(evaluationId)
+                .jsonPath("$[2].quoteRequestId").isEqualTo("request-1");
     }
 
     @Test
@@ -164,7 +166,7 @@ class OwnerSiteEvaluationChangeIntegrationTest {
 
     @Test
     void aSubcontractorBookedAtThatTime_isRefused_andNothingChanges() {
-        scheduleEvaluation("request-2", "Paul Gagnon", julesId, tomorrowNine, QuoteRequestStatus.EVALUATION_SCHEDULED);
+        scheduleEvaluation("request-2", "Paul Gagnon", julesId, tomorrowNine, SiteEvaluationStatus.IN_PROGRESS);
 
         change(signedInAs(Role.OWNER), evaluationId, julesId, tomorrowNine.plus(1, ChronoUnit.HOURS))
                 .expectStatus().isEqualTo(409)
@@ -177,9 +179,18 @@ class OwnerSiteEvaluationChangeIntegrationTest {
     }
 
     @Test
-    void anEvaluationThatIsNoLongerScheduled_cannotBeChanged() {
+    void aMissedVisit_isMovedToAFutureSlot() {
+        int missed = scheduleEvaluation("request-missed", "Visite Manquée", camilleId, tomorrowNine.minus(3, ChronoUnit.DAYS),
+                SiteEvaluationStatus.IN_PROGRESS);
+
+        change(signedInAs(Role.OWNER), missed, camilleId, tomorrowNine.plus(5, ChronoUnit.DAYS))
+                .expectStatus().isOk();
+    }
+
+    @Test
+    void aCompletedEvaluation_cannotBeChanged() {
         int done = scheduleEvaluation("request-done", "Client Terminé", camilleId, tomorrowNine.plus(3, ChronoUnit.DAYS),
-                QuoteRequestStatus.QUOTED);
+                SiteEvaluationStatus.COMPLETED);
 
         change(signedInAs(Role.OWNER), done, camilleId, tomorrowNine.plus(4, ChronoUnit.DAYS))
                 .expectStatus().isEqualTo(409)

@@ -16,6 +16,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
@@ -28,7 +29,6 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableExce
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
 import com.mylvy.reflectoflow.TestData;
-import com.mylvy.reflectoflow.configuration.BusinessDay;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -67,13 +67,12 @@ class SiteEvaluationServiceUnitTest {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
         service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
-                Clock.fixed(NOW, ZoneOffset.UTC), new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"),
-                DURATION_MINUTES);
+                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
     }
 
     private static Subcontractor subcontractor(int id, String name, boolean active) {
         return new Subcontractor(id, name, name.toLowerCase().replace(' ', '.') + "@example.com", "5145550100",
-                active, null, InvitationStatus.SENT, "inv_" + id);
+                active, "user_" + id, InvitationStatus.SENT, "inv_" + id);
     }
 
     private static QuoteRequest newRequest() {
@@ -214,7 +213,7 @@ class SiteEvaluationServiceUnitTest {
 
     @Test
     void assignableSubcontractors_keepTheOrderOfTheRepository_withOnlyTheIdAndName() {
-        when(subcontractors.findActiveOrderByFullName()).thenReturn(Flux.just(
+        when(subcontractors.findLinkedActiveOrderByFullName()).thenReturn(Flux.just(
                 subcontractor(3, "amélie Côté", true),
                 subcontractor(1, "Zoé Roy", true)));
 
@@ -228,8 +227,12 @@ class SiteEvaluationServiceUnitTest {
     }
 
     private static SiteEvaluation scheduledEvaluation() {
-        return new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, TOMORROW_NINE,
-                TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), NOW.minus(Duration.ofDays(1)));
+        return evaluationAt(TOMORROW_NINE, SiteEvaluationStatus.IN_PROGRESS);
+    }
+
+    private static SiteEvaluation evaluationAt(Instant startsAt, SiteEvaluationStatus status) {
+        return new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, startsAt,
+                startsAt.plus(Duration.ofMinutes(DURATION_MINUTES)), NOW.minus(Duration.ofDays(3)), status);
     }
 
     private static QuoteRequest scheduledRequest() {
@@ -301,13 +304,15 @@ class SiteEvaluationServiceUnitTest {
     }
 
     @Test
-    void change_inThePast_isRefused_withoutTouchingTheData() {
+    void change_toANewTimeInThePast_isRefused_withoutTouchingTheData() {
+        givenAChangeableEvaluation();
+
         StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(SUBCONTRACTOR_ID, NOW.minusSeconds(60))))
                 .expectErrorSatisfies(error -> assertThat(((RequestValidationException) error).getMessageKeyByField())
                         .isEqualTo(Map.of("startsAt", "siteEvaluation.startsAt.past")))
                 .verify();
 
-        verify(siteEvaluations, never()).findForUpdateById(EVALUATION_ID);
+        verify(siteEvaluations, never()).save(any());
     }
 
     @Test
@@ -325,26 +330,56 @@ class SiteEvaluationServiceUnitTest {
     }
 
     @Test
-    void change_whenTheRequestIsNoLongerScheduled_isRefused() {
+    void change_ofACompletedEvaluation_isRefused() {
         givenAChangeableEvaluation();
-        when(quoteRequests.findById(42)).thenReturn(Mono.just(newRequest()));
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
+                .thenReturn(Mono.just(evaluationAt(TOMORROW_NINE, SiteEvaluationStatus.COMPLETED)));
 
-        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(SUBCONTRACTOR_ID, TOMORROW_NINE)))
-                .expectError(SiteEvaluationNotChangeableException.class)
-                .verify();
-    }
-
-    @Test
-    void change_ofAnEvaluationThatAlreadyStarted_isRefused() {
-        givenAChangeableEvaluation();
-        when(siteEvaluations.findForUpdateById(EVALUATION_ID)).thenReturn(Mono.just(new SiteEvaluation(EVALUATION_ID, 42,
-                SUBCONTRACTOR_ID, NOW.minusSeconds(60), NOW.plusSeconds(7_140), NOW.minus(Duration.ofDays(1)))));
-
-        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(SUBCONTRACTOR_ID, TOMORROW_NINE)))
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(SUBCONTRACTOR_ID, TOMORROW_NINE.plusSeconds(3_600))))
                 .expectError(SiteEvaluationNotChangeableException.class)
                 .verify();
 
         verify(siteEvaluations, never()).save(any());
+    }
+
+    @Test
+    void change_ofAMissedVisit_toAFutureSlot_isAccepted() {
+        givenAChangeableEvaluation();
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
+                .thenReturn(Mono.just(evaluationAt(NOW.minus(Duration.ofDays(1)), SiteEvaluationStatus.IN_PROGRESS)));
+
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(SUBCONTRACTOR_ID, TOMORROW_NINE)))
+                .assertNext(response -> assertThat(response.startsAt()).isEqualTo(TOMORROW_NINE))
+                .verifyComplete();
+    }
+
+    @Test
+    void change_ofTheSubcontractorOnly_keepsTheExactAppointment_evenWhenItHasPassed() {
+        givenAChangeableEvaluation();
+        Instant missed = NOW.minus(Duration.ofHours(30)).plusSeconds(17);
+        SiteEvaluation current = new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, missed,
+                missed.plus(Duration.ofMinutes(90)), NOW.minus(Duration.ofDays(3)), SiteEvaluationStatus.IN_PROGRESS);
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID)).thenReturn(Mono.just(current));
+
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, missed)))
+                .assertNext(response -> {
+                    assertThat(response.subcontractorId()).isEqualTo(OTHER_SUBCONTRACTOR_ID);
+                    assertThat(response.startsAt()).isEqualTo(missed);
+                    assertThat(response.endsAt()).isEqualTo(current.endsAt());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void change_toASubcontractorWithoutALinkedAccount_isRefused() {
+        givenAChangeableEvaluation();
+        when(subcontractors.findForUpdateById(OTHER_SUBCONTRACTOR_ID)).thenReturn(Mono.just(new Subcontractor(
+                OTHER_SUBCONTRACTOR_ID, "Jules Tremblay", "jules@example.com", "5145550100", true, null,
+                InvitationStatus.SENT, "inv_8")));
+
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, TOMORROW_NINE)))
+                .expectError(SubcontractorNotAssignableException.class)
+                .verify();
     }
 
     @Test
@@ -357,11 +392,11 @@ class SiteEvaluationServiceUnitTest {
     }
 
     @Test
-    void scheduledEvaluations_startAtTheBeginningOfTodayInMontreal() {
+    void scheduledEvaluations_areTheOnesNotCompletedYet() {
         ScheduledSiteEvaluation scheduled = new ScheduledSiteEvaluation(EVALUATION_ID, QUOTE_REQUEST_ID, "Marie Tremblay",
                 "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)));
-        when(siteEvaluations.findScheduledSince("EVALUATION_SCHEDULED", Instant.parse("2026-12-08T05:00:00Z"))).thenReturn(Flux.just(scheduled));
+                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), "IN_PROGRESS");
+        when(siteEvaluations.findScheduledByStatus("IN_PROGRESS")).thenReturn(Flux.just(scheduled));
 
         StepVerifier.create(service.getScheduledSiteEvaluations())
                 .assertNext(model -> {
@@ -374,7 +409,7 @@ class SiteEvaluationServiceUnitTest {
 
     @Test
     void oneScheduledEvaluation_thatDoesNotExist_isNotFound() {
-        when(siteEvaluations.findScheduledById("EVALUATION_SCHEDULED", EVALUATION_ID)).thenReturn(Mono.empty());
+        when(siteEvaluations.findScheduledByStatusAndId("IN_PROGRESS", EVALUATION_ID)).thenReturn(Mono.empty());
 
         StepVerifier.create(service.getScheduledSiteEvaluation(EVALUATION_ID))
                 .expectError(ResourceNotFoundException.class)

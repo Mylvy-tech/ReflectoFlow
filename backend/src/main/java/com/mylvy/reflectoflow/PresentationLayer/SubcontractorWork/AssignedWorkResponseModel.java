@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork;
 
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import java.time.Instant;
 
 public record AssignedWorkResponseModel(
@@ -12,5 +13,6 @@ public record AssignedWorkResponseModel(
         String province,
         String postalCode,
         Instant startsAt,
-        Instant endsAt) {
+        Instant endsAt,
+        SiteEvaluationStatus status) {
 }

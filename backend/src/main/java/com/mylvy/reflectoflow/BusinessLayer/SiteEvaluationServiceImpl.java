@@ -7,6 +7,7 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
@@ -20,7 +21,6 @@ import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcont
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.ScheduledSiteEvaluationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationResponseModel;
-import com.mylvy.reflectoflow.configuration.BusinessDay;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,7 +37,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private static final String STARTS_AT_FIELD = "startsAt";
     private static final String STARTS_AT_IN_THE_PAST = "siteEvaluation.startsAt.past";
-    private static final String SCHEDULED = QuoteRequestStatus.EVALUATION_SCHEDULED.name();
+    private static final String IN_PROGRESS = SiteEvaluationStatus.IN_PROGRESS.name();
 
     private final QuoteRequestRepository quoteRequests;
     private final SubcontractorRepository subcontractors;
@@ -46,7 +46,6 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final SiteEvaluationResponseMapper responseMapper;
     private final TransactionalOperator transactions;
     private final Clock clock;
-    private final BusinessDay businessDay;
     private final Duration evaluationDuration;
 
     public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
@@ -56,7 +55,6 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      SiteEvaluationResponseMapper responseMapper,
                                      TransactionalOperator transactions,
                                      Clock clock,
-                                     BusinessDay businessDay,
                                      @Value("${app.site-evaluation.duration-minutes}") long durationMinutes) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
@@ -65,13 +63,12 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.responseMapper = responseMapper;
         this.transactions = transactions;
         this.clock = clock;
-        this.businessDay = businessDay;
         this.evaluationDuration = Duration.ofMinutes(durationMinutes);
     }
 
     @Override
     public Flux<AssignableSubcontractorResponseModel> getAssignableSubcontractors() {
-        return subcontractors.findActiveOrderByFullName()
+        return subcontractors.findLinkedActiveOrderByFullName()
                 .map(responseMapper::toAssignableSubcontractor);
     }
 
@@ -98,13 +95,13 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     @Override
     public Flux<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluations() {
-        return siteEvaluations.findScheduledSince(SCHEDULED, businessDay.startOfToday())
+        return siteEvaluations.findScheduledByStatus(IN_PROGRESS)
                 .map(responseMapper::toScheduled);
     }
 
     @Override
     public Mono<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluation(int siteEvaluationId) {
-        return siteEvaluations.findScheduledById(SCHEDULED, siteEvaluationId)
+        return siteEvaluations.findScheduledByStatusAndId(IN_PROGRESS, siteEvaluationId)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Scheduled site evaluation not found: " + siteEvaluationId)))
                 .map(responseMapper::toScheduled);
     }
@@ -112,13 +109,11 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     @Override
     public Mono<SiteEvaluationResponseModel> changeSiteEvaluation(int siteEvaluationId, SiteEvaluationRequestModel request) {
         Instant startsAt = request.getStartsAt();
-        if (!startsAt.isAfter(clock.instant())) {
-            return Mono.error(new RequestValidationException(Map.of(STARTS_AT_FIELD, STARTS_AT_IN_THE_PAST)));
-        }
 
         Mono<SiteEvaluationResponseModel> change = siteEvaluations.findForUpdateById(siteEvaluationId)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Site evaluation not found: " + siteEvaluationId)))
-                .flatMap(current -> findChangeableRequest(current)
+                .flatMap(current -> ensureChangeable(current, startsAt)
+                        .then(quoteRequests.findById(current.quoteRequestId()))
                         .flatMap(quoteRequest -> lockActiveSubcontractor(request.getSubcontractorId())
                                 .flatMap(subcontractor -> applyChange(current, quoteRequest, subcontractor, startsAt))));
 
@@ -127,20 +122,21 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private Mono<SiteEvaluationResponseModel> applyChange(SiteEvaluation current, QuoteRequest quoteRequest,
                                                           Subcontractor subcontractor, Instant startsAt) {
-        Instant endsAt = startsAt.plus(evaluationDuration);
+        Instant endsAt = startsAt.equals(current.startsAt()) ? current.endsAt() : startsAt.plus(evaluationDuration);
         return ensureAvailableExcept(subcontractor, startsAt, endsAt, current.id())
                 .then(Mono.defer(() -> siteEvaluations.save(current.withAssignment(subcontractor.id(), startsAt, endsAt))))
                 .flatMap(saved -> notifyChange(current, saved)
                         .thenReturn(responseMapper.toResponse(quoteRequest, subcontractor, saved)));
     }
 
-    private Mono<QuoteRequest> findChangeableRequest(SiteEvaluation siteEvaluation) {
-        if (!siteEvaluation.startsAt().isAfter(clock.instant())) {
-            return Mono.error(new SiteEvaluationNotChangeableException(siteEvaluation.id()));
+    private Mono<Void> ensureChangeable(SiteEvaluation current, Instant startsAt) {
+        if (current.status() == SiteEvaluationStatus.COMPLETED) {
+            return Mono.error(new SiteEvaluationNotChangeableException(current.id()));
         }
-        return quoteRequests.findById(siteEvaluation.quoteRequestId())
-                .filter(quoteRequest -> quoteRequest.getStatus() == QuoteRequestStatus.EVALUATION_SCHEDULED)
-                .switchIfEmpty(Mono.error(new SiteEvaluationNotChangeableException(siteEvaluation.id())));
+        if (!startsAt.equals(current.startsAt()) && !startsAt.isAfter(clock.instant())) {
+            return Mono.error(new RequestValidationException(Map.of(STARTS_AT_FIELD, STARTS_AT_IN_THE_PAST)));
+        }
+        return Mono.empty();
     }
 
     private Mono<Void> ensureAvailableExcept(Subcontractor subcontractor, Instant startsAt, Instant endsAt, int siteEvaluationId) {
@@ -171,7 +167,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private Mono<Subcontractor> lockActiveSubcontractor(int subcontractorId) {
         return subcontractors.findForUpdateById(subcontractorId)
-                .filter(Subcontractor::active)
+                .filter(subcontractor -> subcontractor.active() && subcontractor.clerkUserId() != null)
                 .switchIfEmpty(Mono.error(new SubcontractorNotAssignableException(subcontractorId)));
     }
 

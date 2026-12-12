@@ -14,5 +14,6 @@ public record ScheduledSiteEvaluation(
         Integer subcontractorId,
         String subcontractorName,
         Instant startsAt,
-        Instant endsAt) {
+        Instant endsAt,
+        String status) {
 }

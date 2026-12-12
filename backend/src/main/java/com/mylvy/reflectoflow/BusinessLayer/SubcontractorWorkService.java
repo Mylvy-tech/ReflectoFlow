@@ -9,6 +9,8 @@ public interface SubcontractorWorkService {
 
     Flux<AssignedWorkResponseModel> getAssignedWork(String clerkUserId);
 
+    Mono<AssignedWorkResponseModel> getAssignedSiteEvaluation(String clerkUserId, int siteEvaluationId);
+
     Flux<NotificationResponseModel> getNotifications(String clerkUserId);
 
     Mono<Void> dismissNotification(String clerkUserId, int notificationId);

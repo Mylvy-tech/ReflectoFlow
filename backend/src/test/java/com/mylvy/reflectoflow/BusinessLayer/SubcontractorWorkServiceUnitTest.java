@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationView;
@@ -60,10 +61,10 @@ class SubcontractorWorkServiceUnitTest {
     void assignedWork_isTheSubcontractorsEvaluationsFromTheStartOfToday() {
         givenTheSubcontractorIs(true);
         Instant tomorrow = NOW.plusSeconds(86_400);
-        when(siteEvaluations.findScheduledForSubcontractorSince("EVALUATION_SCHEDULED", SUBCONTRACTOR_ID, START_OF_TODAY_IN_MONTREAL))
+        when(siteEvaluations.findScheduledForSubcontractorSince("IN_PROGRESS", SUBCONTRACTOR_ID, START_OF_TODAY_IN_MONTREAL))
                 .thenReturn(Flux.just(new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
                         "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                        tomorrow, tomorrow.plusSeconds(7_200))));
+                        tomorrow, tomorrow.plusSeconds(7_200), "IN_PROGRESS")));
 
         StepVerifier.create(service.getAssignedWork(CLERK_USER_ID))
                 .assertNext(work -> {
@@ -73,6 +74,26 @@ class SubcontractorWorkServiceUnitTest {
                     assertThat(work.startsAt()).isEqualTo(tomorrow);
                 })
                 .verifyComplete();
+    }
+
+    @Test
+    void oneEvaluation_isOnlyReturnedToItsCurrentAssignee() {
+        givenTheSubcontractorIs(true);
+        Instant tomorrow = NOW.plusSeconds(86_400);
+        when(siteEvaluations.findAssignedById(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new ScheduledSiteEvaluation(5,
+                "request-1", "Marie Tremblay", "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1",
+                SUBCONTRACTOR_ID, "Camille Martin", tomorrow, tomorrow.plusSeconds(7_200), "IN_PROGRESS")));
+        when(siteEvaluations.findAssignedById(6, SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
+                .assertNext(work -> {
+                    assertThat(work.id()).isEqualTo(5);
+                    assertThat(work.status()).isEqualTo(SiteEvaluationStatus.IN_PROGRESS);
+                })
+                .verifyComplete();
+        StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 6))
+                .expectError(ResourceNotFoundException.class)
+                .verify();
     }
 
     @Test

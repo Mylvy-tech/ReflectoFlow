@@ -114,7 +114,7 @@ spring:
         - classpath:db/migration/V2__add_language_and_tracking_links.sql
         - classpath:db/migration/V3__create_subcontractors.sql
         - classpath:db/migration/V4__create_site_evaluations.sql
-        - classpath:db/migration/V5__create_subcontractor_notifications.sql
+        - classpath:db/migration/V7__add_evaluation_status_and_subcontractor_notifications.sql
 
 # Tests never send a real email, even when .env has a Resend key
 app:

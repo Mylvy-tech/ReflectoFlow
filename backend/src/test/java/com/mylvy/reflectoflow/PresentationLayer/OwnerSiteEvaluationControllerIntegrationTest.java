@@ -77,7 +77,7 @@ class OwnerSiteEvaluationControllerIntegrationTest {
 
     private int saveSubcontractor(String name, String email, boolean active) {
         return subcontractors.save(new Subcontractor(
-                null, name, email, "5145550100", active, null, InvitationStatus.SENT, "inv_" + email)).block().id();
+                null, name, email, "5145550100", active, "user_" + email, InvitationStatus.SENT, "inv_" + email)).block().id();
     }
 
     private WebTestClient signedInAs(Role role) {

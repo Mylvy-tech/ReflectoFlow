@@ -13,11 +13,10 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
     String SCHEDULED = """
             SELECT e.id, q.quote_request_id, q.name AS client_name, q.phone AS client_phone,
                    q.street, q.city, q.province, q.postal_code,
-                   s.id AS subcontractor_id, s.full_name AS subcontractor_name, e.starts_at, e.ends_at
+                   s.id AS subcontractor_id, s.full_name AS subcontractor_name, e.starts_at, e.ends_at, e.status
             FROM site_evaluations e
             JOIN quote_requests q ON q.id = e.quote_request_id
             JOIN subcontractors s ON s.id = e.subcontractor_id
-            WHERE q.status = :status
             """;
 
     Mono<Boolean> existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(
@@ -29,12 +28,18 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
     @Lock(LockMode.PESSIMISTIC_WRITE)
     Mono<SiteEvaluation> findForUpdateById(int id);
 
-    @Query(SCHEDULED + " AND e.starts_at >= :since ORDER BY e.starts_at, e.id")
-    Flux<ScheduledSiteEvaluation> findScheduledSince(String status, Instant since);
+    @Query(SCHEDULED + " WHERE e.status = :status ORDER BY e.starts_at, e.id")
+    Flux<ScheduledSiteEvaluation> findScheduledByStatus(String status);
 
-    @Query(SCHEDULED + " AND e.subcontractor_id = :subcontractorId AND e.starts_at >= :since ORDER BY e.starts_at, e.id")
+    @Query(SCHEDULED + " WHERE e.status = :status AND e.id = :id")
+    Mono<ScheduledSiteEvaluation> findScheduledByStatusAndId(String status, int id);
+
+    @Query(SCHEDULED + """
+             WHERE e.status = :status AND e.subcontractor_id = :subcontractorId AND e.starts_at >= :since
+            ORDER BY e.starts_at, e.id
+            """)
     Flux<ScheduledSiteEvaluation> findScheduledForSubcontractorSince(String status, int subcontractorId, Instant since);
 
-    @Query(SCHEDULED + " AND e.id = :id")
-    Mono<ScheduledSiteEvaluation> findScheduledById(String status, int id);
+    @Query(SCHEDULED + " WHERE e.id = :id AND e.subcontractor_id = :subcontractorId")
+    Mono<ScheduledSiteEvaluation> findAssignedById(int id, int subcontractorId);
 }

@@ -11,14 +11,16 @@ public record SiteEvaluation(
         Integer subcontractorId,
         Instant startsAt,
         Instant endsAt,
-        Instant assignedAt) {
+        Instant assignedAt,
+        SiteEvaluationStatus status) {
 
     public static SiteEvaluation newAssignment(
             Integer quoteRequestId, Integer subcontractorId, Instant startsAt, Instant endsAt, Instant assignedAt) {
-        return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, assignedAt);
+        return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, assignedAt,
+                SiteEvaluationStatus.IN_PROGRESS);
     }
 
     public SiteEvaluation withAssignment(Integer newSubcontractorId, Instant newStartsAt, Instant newEndsAt) {
-        return new SiteEvaluation(id, quoteRequestId, newSubcontractorId, newStartsAt, newEndsAt, assignedAt);
+        return new SiteEvaluation(id, quoteRequestId, newSubcontractorId, newStartsAt, newEndsAt, assignedAt, status);
     }
 }

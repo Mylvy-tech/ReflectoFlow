@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/subcontractors/me/account-link")
                         .hasRole(Role.SUBCONTRACTOR.name())
                         .pathMatchers("/api/subcontractors/me/**").hasRole(Role.SUBCONTRACTOR.name())
+                        .pathMatchers("/api/site-evaluations/**").hasRole(Role.SUBCONTRACTOR.name())
                         .pathMatchers("/api/subcontractors", "/api/subcontractors/**").hasRole(Role.OWNER.name())
                         .anyExchange().authenticated()
                 )
