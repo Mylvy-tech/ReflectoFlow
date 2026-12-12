@@ -98,10 +98,14 @@ test.finalizedBy jacocoTestReport
 
 sonar {
     properties {
-        // One SonarQube Cloud project analyzes both parts of ReflectoFlow.
+        // Analyze application code and GitHub Actions workflows from the repository root.
         def repoDir = projectDir.parentFile
         property 'sonar.projectBaseDir', repoDir
-        property 'sonar.sources', ['backend/src/main', 'frontend/src'].collect { new File(repoDir, it) }
+        property 'sonar.sources', [
+            'backend/src/main',
+            'frontend/src',
+            '.github/workflows'
+        ].collect { new File(repoDir, it) }
         property 'sonar.tests', ['backend/src/test', 'frontend/src', 'frontend/tests'].collect { new File(repoDir, it) }
         property 'sonar.test.inclusions', 'backend/src/test/**,frontend/src/**/__tests__/**,frontend/tests/**'
         property 'sonar.coverage.exclusions', 'frontend/src/main.ts'
