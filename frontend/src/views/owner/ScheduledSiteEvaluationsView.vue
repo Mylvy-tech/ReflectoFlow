@@ -7,6 +7,7 @@ import StatusNotice from '@/components/StatusNotice.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import { listScheduledSiteEvaluations } from '@/services/siteEvaluationService'
 import type { ScheduledSiteEvaluation } from '@/types/siteEvaluation'
+import { formatAddress } from '@/utils/formatAddress'
 
 type LoadError = 'permission' | 'network' | 'server'
 
@@ -37,16 +38,7 @@ async function load() {
 }
 
 function addressOf(evaluation: ScheduledSiteEvaluation): string {
-  return t('owner.newRequests.address', {
-    street: evaluation.street,
-    city: evaluation.city,
-    province: evaluation.province,
-    postalCode: evaluation.postalCode,
-  })
-}
-
-function hasStarted(evaluation: ScheduledSiteEvaluation): boolean {
-  return new Date(evaluation.startsAt).getTime() <= Date.now()
+  return formatAddress(t, evaluation)
 }
 
 onMounted(load)
@@ -92,7 +84,6 @@ onMounted(load)
             <p>{{ addressOf(evaluation) }}</p>
           </RecordRow>
           <RouterLink
-            v-if="!hasStarted(evaluation)"
             :to="{ name: 'owner-edit-site-evaluation', params: { siteEvaluationId: evaluation.id } }"
             class="owner-button owner-button--secondary change-button"
             data-test="scheduled-change"

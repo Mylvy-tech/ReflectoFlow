@@ -87,7 +87,7 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     expect(wrapper.find('button[type="submit"]').text()).toBe('Enregistrer les changements')
   })
 
-  it('reassigns the evaluation and confirms the change', async () => {
+  it('reassigns the evaluation at exactly the same time and confirms the change', async () => {
     changeMock.mockResolvedValue({
       quoteRequestId: 'request-1',
       quoteRequestStatus: 'EVALUATION_SCHEDULED',
@@ -105,13 +105,34 @@ describe('AssignSiteEvaluationView in edit mode', () => {
 
     expect(changeMock).toHaveBeenCalledWith(5, {
       subcontractorId: 8,
-      startsAt: new Date(toLocalInputValue(new Date(scheduled.startsAt))).toISOString(),
+      startsAt: scheduled.startsAt,
     }, 'owner-token', 'fr')
     const success = wrapper.find('[data-test="assign-success"]')
     expect(success.text()).toContain('Évaluation modifiée')
     expect(success.text()).toContain('Jules Tremblay')
     expect(wrapper.find('[data-test="assign-back"]').findComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'owner-scheduled-evaluations' })
+  })
+
+  it('gives a missed visit to another Subcontractor without asking for a new date', async () => {
+    getMock.mockResolvedValue({ ...scheduled, startsAt: '2020-01-15T14:00:30Z', endsAt: '2020-01-15T16:00:30Z' })
+    changeMock.mockResolvedValue({
+      quoteRequestId: 'request-1',
+      quoteRequestStatus: 'EVALUATION_SCHEDULED',
+      subcontractorId: 8,
+      subcontractorName: 'Jules Tremblay',
+      startsAt: '2020-01-15T14:00:30Z',
+      endsAt: '2020-01-15T16:00:30Z',
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    await wrapper.find('input[value="8"]').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('#startsAt-error').exists()).toBe(false)
+    expect(changeMock).toHaveBeenCalledWith(5, { subcontractorId: 8, startsAt: '2020-01-15T14:00:30Z' }, 'owner-token', 'fr')
   })
 
   it('explains that an evaluation that is no longer scheduled cannot be changed', async () => {

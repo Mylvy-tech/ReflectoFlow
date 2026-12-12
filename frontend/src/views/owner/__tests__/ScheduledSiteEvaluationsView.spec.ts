@@ -68,12 +68,12 @@ describe('ScheduledSiteEvaluationsView', () => {
       .toEqual({ name: 'owner-edit-site-evaluation', params: { siteEvaluationId: 5 } })
   })
 
-  it('does not offer to change an evaluation that already started', async () => {
+  it('offers to reschedule a missed visit', async () => {
     listMock.mockResolvedValue([{ ...evaluation, startsAt: '2020-01-15T14:00:00Z', endsAt: '2020-01-15T16:00:00Z' }])
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.get('[data-test="scheduled-row"]').find('[data-test="scheduled-change"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="scheduled-row"]').find('[data-test="scheduled-change"]').exists()).toBe(true)
   })
 
   it('says when nothing is scheduled', async () => {

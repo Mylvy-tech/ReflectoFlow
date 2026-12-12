@@ -38,19 +38,3 @@ watch(
   </div>
 </template>
 
-<style scoped>
-.owner-skip-link {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: var(--space-8);
-  inset-inline-start: var(--owner-gutter);
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--radius-control);
-  background: var(--color-brand);
-  color: var(--color-text-inverse);
-}
-
-.owner-skip-link:not(:focus) {
-  clip-path: inset(50%);
-}
-</style>

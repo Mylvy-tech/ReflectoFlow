@@ -22,6 +22,7 @@ import type {
   SiteEvaluationForm,
 } from '@/types/siteEvaluation'
 import { toLocalInputValue, validateSiteEvaluation } from '@/utils/validateSiteEvaluation'
+import { formatAddress } from '@/utils/formatAddress'
 
 const props = defineProps<{ quoteRequestId?: string, siteEvaluationId?: string }>()
 const session = inject(accountSessionKey, null)
@@ -43,6 +44,7 @@ const saving = ref(false)
 const requestError = ref<string | null>(null)
 const assigned = ref<AssignedSiteEvaluation | null>(null)
 const earliestStart = ref(toLocalInputValue(new Date()))
+const initialStartsAt = ref('')
 
 const editing = computed(() => props.siteEvaluationId !== undefined)
 const place = computed(() => request.value ?? scheduled.value)
@@ -50,12 +52,7 @@ const clientName = computed(() => request.value?.name ?? scheduled.value?.client
 const listRoute = computed(() => ({ name: editing.value ? 'owner-scheduled-evaluations' : 'owner-new-quote-requests' }))
 const backLabel = computed(() => (editing.value ? 'siteEvaluation.backToScheduled' : 'siteEvaluation.backToRequests'))
 
-const address = computed(() => place.value && t('owner.newRequests.address', {
-  street: place.value.street,
-  city: place.value.city,
-  province: place.value.province,
-  postalCode: place.value.postalCode,
-}))
+const address = computed(() => place.value && formatAddress(t, place.value))
 
 const subcontractorConflict = computed(() => {
   const code = errors.value.subcontractorId
@@ -95,6 +92,7 @@ watch(() => [props.quoteRequestId, props.siteEvaluationId], async (_ids, _previo
     if (subject.scheduled) {
       values.subcontractorId = String(subject.scheduled.subcontractorId)
       values.startsAt = toLocalInputValue(new Date(subject.scheduled.startsAt))
+      initialStartsAt.value = values.startsAt
     }
     subcontractors.value = available
   } catch (error) {
@@ -140,7 +138,9 @@ function showRequestError(error: unknown) {
 async function submit() {
   if (saving.value) return
   requestError.value = null
+  const keptAppointment = editing.value && values.startsAt === initialStartsAt.value ? scheduled.value?.startsAt : undefined
   errors.value = validateSiteEvaluation(values, new Date())
+  if (keptAppointment) delete errors.value.startsAt
   if (Object.keys(errors.value).length) {
     await focusFirstError()
     return
@@ -151,7 +151,7 @@ async function submit() {
     const token = await requireAccountToken(session)
     const assignment = {
       subcontractorId: Number(values.subcontractorId),
-      startsAt: new Date(values.startsAt).toISOString(),
+      startsAt: keptAppointment ?? new Date(values.startsAt).toISOString(),
     }
     assigned.value = editing.value
       ? await changeSiteEvaluation(Number(props.siteEvaluationId), assignment, token, locale.value)
