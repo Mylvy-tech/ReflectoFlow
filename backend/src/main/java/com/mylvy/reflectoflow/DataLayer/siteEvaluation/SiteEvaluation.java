@@ -17,4 +17,8 @@ public record SiteEvaluation(
             Integer quoteRequestId, Integer subcontractorId, Instant startsAt, Instant endsAt, Instant assignedAt) {
         return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, assignedAt);
     }
+
+    public SiteEvaluation withAssignment(Integer newSubcontractorId, Instant newStartsAt, Instant newEndsAt) {
+        return new SiteEvaluation(id, quoteRequestId, newSubcontractorId, newStartsAt, newEndsAt, assignedAt);
+    }
 }

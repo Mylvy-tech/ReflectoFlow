@@ -42,6 +42,7 @@ app:
     allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
   site-evaluation:
     duration-minutes: ${SITE_EVALUATION_DURATION_MINUTES:120}
+  time-zone: ${APP_TIME_ZONE:America/Toronto}
 
   # Address of the website. The tracking link in the email is <base-url>/track/<token>.
   base-url: ${APP_BASE_URL:http://localhost:5173}
@@ -113,6 +114,7 @@ spring:
         - classpath:db/migration/V2__add_language_and_tracking_links.sql
         - classpath:db/migration/V3__create_subcontractors.sql
         - classpath:db/migration/V4__create_site_evaluations.sql
+        - classpath:db/migration/V5__create_subcontractor_notifications.sql
 
 # Tests never send a real email, even when .env has a Resend key
 app:

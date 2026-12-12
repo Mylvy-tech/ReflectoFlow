@@ -1,18 +1,24 @@
 import { shallowRef } from 'vue'
 import type { App } from 'vue'
 import { accountSessionKey, type Account } from '../../../../src/auth/accountSession'
-import { testOwner } from '../../../shared/data/accountDetails'
+import { testLinkedSubcontractor, testOwner } from '../../../shared/data/accountDetails'
 import { testCredentials } from '../../../shared/data/credentials'
 
 export function installTestAccount(app: App) {
   const role = sessionStorage.getItem(testCredentials.roleKey)
-  const account = shallowRef<Account | null>(
-    role === testCredentials.ownerRole ? testOwner : null,
-  )
+  const accounts: Record<string, { account: Account, token: string }> = {
+    [testCredentials.ownerRole]: { account: testOwner, token: testCredentials.ownerToken },
+    [testCredentials.subcontractorRole]: {
+      account: { role: testLinkedSubcontractor.role, name: testLinkedSubcontractor.name },
+      token: testCredentials.subcontractorToken,
+    },
+  }
+  const signedIn = role ? accounts[role] : undefined
+  const account = shallowRef<Account | null>(signedIn?.account ?? null)
 
   app.provide(accountSessionKey, {
     account,
-    getToken: async () => account.value && testCredentials.ownerToken,
+    getToken: async () => (account.value && signedIn ? signedIn.token : null),
     signOut: async () => {
       if (sessionStorage.getItem(testCredentials.failSignOutKey)) {
         sessionStorage.removeItem(testCredentials.failSignOutKey)

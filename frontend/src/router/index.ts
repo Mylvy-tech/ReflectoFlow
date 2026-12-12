@@ -75,6 +75,33 @@ const router = createRouter({
           component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
           props: true,
         },
+        {
+          path: 'site-evaluations',
+          name: 'owner-scheduled-evaluations',
+          component: () => import('../views/owner/ScheduledSiteEvaluationsView.vue'),
+        },
+        {
+          path: 'site-evaluations/:siteEvaluationId(\\d+)/edit',
+          name: 'owner-edit-site-evaluation',
+          component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
+          props: true,
+        },
+      ],
+    },
+    {
+      path: '/subcontractor',
+      meta: { ownerOnly: true, allowedRoles: ['SUBCONTRACTOR'] },
+      component: () => import('../views/subcontractor/SubcontractorLayout.vue'),
+      children: [
+        {
+          path: '',
+          redirect: { name: 'subcontractor-work' },
+        },
+        {
+          path: 'work',
+          name: 'subcontractor-work',
+          component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
+        },
       ],
     },
   ],

@@ -68,6 +68,8 @@ watch(
 
     if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
       await router.replace({ name: 'owner-dashboard' })
+    } else if (account.value.role === 'SUBCONTRACTOR' && route.redirectedFrom?.path === '/') {
+      await router.replace({ name: 'subcontractor-work' })
     } else if (!allowedRoles.includes(account.value.role)) {
       await router.replace('/forbidden')
     }

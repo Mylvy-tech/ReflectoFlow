@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import type { AccountSession } from '@/auth/accountSession'
 import { site } from '@/content/landing'
 
-const props = defineProps<{ session: AccountSession }>()
+const props = withDefaults(defineProps<{ session: AccountSession, portal?: 'owner' | 'subcontractor' }>(), {
+  portal: 'owner',
+})
+const homeRoute = computed(() => ({ name: props.portal === 'owner' ? 'owner-dashboard' : 'subcontractor-work' }))
 const { t, locale } = useI18n()
 const signingOut = ref(false)
 const signOutFailed = ref(false)
@@ -34,7 +37,7 @@ async function signOut() {
 
 <template>
   <header class="owner-header">
-    <RouterLink :to="{ name: 'owner-dashboard' }" class="owner-brand">
+    <RouterLink :to="homeRoute" class="owner-brand">
       {{ site.name }}
     </RouterLink>
 
@@ -48,16 +51,22 @@ async function signOut() {
     </button>
 
     <nav class="owner-navigation" :aria-label="t('owner.navigation')">
-      <RouterLink :to="{ name: 'owner-dashboard' }">
-        <span class="desktop-label">{{ t('owner.dashboard') }}</span>
-        <span class="mobile-label">{{ t('owner.mobileDashboard') }}</span>
-      </RouterLink>
-      <button type="button" disabled>
-        <span class="desktop-label">{{ t('owner.incoming') }}</span>
-        <span class="mobile-label">{{ t('owner.mobileIncoming') }}</span>
-      </button>
-      <button class="desktop-label" type="button" disabled>{{ t('owner.pricing') }}</button>
-      <button class="desktop-label" type="button" disabled>{{ t('owner.reports') }}</button>
+      <template v-if="portal === 'subcontractor'">
+        <RouterLink :to="homeRoute">{{ t('subcontractorWork.navigation') }}</RouterLink>
+        <button class="desktop-label" type="button" disabled>{{ t('subcontractorWork.today') }}</button>
+      </template>
+      <template v-else>
+        <RouterLink :to="homeRoute">
+          <span class="desktop-label">{{ t('owner.dashboard') }}</span>
+          <span class="mobile-label">{{ t('owner.mobileDashboard') }}</span>
+        </RouterLink>
+        <button type="button" disabled>
+          <span class="desktop-label">{{ t('owner.incoming') }}</span>
+          <span class="mobile-label">{{ t('owner.mobileIncoming') }}</span>
+        </button>
+        <button class="desktop-label" type="button" disabled>{{ t('owner.pricing') }}</button>
+        <button class="desktop-label" type="button" disabled>{{ t('owner.reports') }}</button>
+      </template>
       <span v-if="name" class="owner-account desktop-label">
         <span aria-hidden="true">{{ initials }}</span>
         {{ name }}

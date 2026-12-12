@@ -7,28 +7,33 @@ import RecordRow from '@/components/RecordRow.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import {
   assignSiteEvaluation,
+  changeSiteEvaluation,
   getNewQuoteRequest,
+  getScheduledSiteEvaluation,
   listAssignableSubcontractors,
 } from '@/services/siteEvaluationService'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
 import type {
   AssignableSubcontractor,
   AssignedSiteEvaluation,
+  ScheduledSiteEvaluation,
   SiteEvaluationField,
   SiteEvaluationFieldErrors,
   SiteEvaluationForm,
 } from '@/types/siteEvaluation'
 import { toLocalInputValue, validateSiteEvaluation } from '@/utils/validateSiteEvaluation'
 
-const props = defineProps<{ quoteRequestId: string }>()
+const props = defineProps<{ quoteRequestId?: string, siteEvaluationId?: string }>()
 const session = inject(accountSessionKey, null)
 const { t, te, d, locale } = useI18n()
 
 const FIELDS: SiteEvaluationField[] = ['startsAt', 'subcontractorId']
 const SUBCONTRACTOR_CONFLICTS = ['siteEvaluation.subcontractor.unavailable', 'siteEvaluation.subcontractor.notAssignable']
+const REQUEST_CONFLICTS = ['siteEvaluation.quoteRequest.notNew', 'siteEvaluation.notChangeable']
 
 const form = ref<HTMLFormElement | null>(null)
 const request = ref<NewQuoteRequest | null>(null)
+const scheduled = ref<ScheduledSiteEvaluation | null>(null)
 const subcontractors = ref<AssignableSubcontractor[]>([])
 const loading = ref(true)
 const loadError = ref<string | null>(null)
@@ -39,11 +44,17 @@ const requestError = ref<string | null>(null)
 const assigned = ref<AssignedSiteEvaluation | null>(null)
 const earliestStart = ref(toLocalInputValue(new Date()))
 
-const address = computed(() => request.value && t('owner.newRequests.address', {
-  street: request.value.street,
-  city: request.value.city,
-  province: request.value.province,
-  postalCode: request.value.postalCode,
+const editing = computed(() => props.siteEvaluationId !== undefined)
+const place = computed(() => request.value ?? scheduled.value)
+const clientName = computed(() => request.value?.name ?? scheduled.value?.clientName ?? '')
+const listRoute = computed(() => ({ name: editing.value ? 'owner-scheduled-evaluations' : 'owner-new-quote-requests' }))
+const backLabel = computed(() => (editing.value ? 'siteEvaluation.backToScheduled' : 'siteEvaluation.backToRequests'))
+
+const address = computed(() => place.value && t('owner.newRequests.address', {
+  street: place.value.street,
+  city: place.value.city,
+  province: place.value.province,
+  postalCode: place.value.postalCode,
 }))
 
 const subcontractorConflict = computed(() => {
@@ -58,7 +69,15 @@ function loadErrorKey(error: unknown): string {
   return 'siteEvaluation.errors.load'
 }
 
-watch(() => props.quoteRequestId, async (quoteRequestId, _previous, onCleanup) => {
+async function loadSubject(token: string) {
+  if (editing.value) {
+    const found = await getScheduledSiteEvaluation(Number(props.siteEvaluationId), token, locale.value)
+    return { scheduled: found, request: null }
+  }
+  return { scheduled: null, request: await getNewQuoteRequest(props.quoteRequestId ?? '', token, locale.value) }
+}
+
+watch(() => [props.quoteRequestId, props.siteEvaluationId], async (_ids, _previous, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
   loading.value = true
@@ -66,12 +85,17 @@ watch(() => props.quoteRequestId, async (quoteRequestId, _previous, onCleanup) =
   assigned.value = null
   try {
     const token = await requireAccountToken(session)
-    const [found, available] = await Promise.all([
-      getNewQuoteRequest(quoteRequestId, token, locale.value),
+    const [subject, available] = await Promise.all([
+      loadSubject(token),
       listAssignableSubcontractors(token, locale.value),
     ])
     if (!current) return
-    request.value = found
+    request.value = subject.request
+    scheduled.value = subject.scheduled
+    if (subject.scheduled) {
+      values.subcontractorId = String(subject.scheduled.subcontractorId)
+      values.startsAt = toLocalInputValue(new Date(subject.scheduled.startsAt))
+    }
     subcontractors.value = available
   } catch (error) {
     if (current) loadError.value = loadErrorKey(error)
@@ -98,7 +122,7 @@ function showRequestError(error: unknown) {
     for (const problem of error.fieldErrors) {
       const field = FIELDS.find((name) => name === problem.field)
       if (field && problem.code && te(problem.code)) errors.value[field] = problem.code
-      if (problem.code === 'siteEvaluation.quoteRequest.notNew') requestError.value = problem.code
+      if (problem.code && REQUEST_CONFLICTS.includes(problem.code)) requestError.value = problem.code
     }
     if (Object.keys(errors.value).length || requestError.value) return
   }
@@ -125,10 +149,13 @@ async function submit() {
   saving.value = true
   try {
     const token = await requireAccountToken(session)
-    assigned.value = await assignSiteEvaluation(props.quoteRequestId, {
+    const assignment = {
       subcontractorId: Number(values.subcontractorId),
       startsAt: new Date(values.startsAt).toISOString(),
-    }, token, locale.value)
+    }
+    assigned.value = editing.value
+      ? await changeSiteEvaluation(Number(props.siteEvaluationId), assignment, token, locale.value)
+      : await assignSiteEvaluation(props.quoteRequestId ?? '', assignment, token, locale.value)
   } catch (error) {
     showRequestError(error)
     await focusFirstError()
@@ -142,8 +169,8 @@ async function submit() {
 <template>
   <div class="owner-main assign-page">
     <div class="owner-page-heading">
-      <p>{{ t('owner.workspace') }} · {{ t('owner.incoming') }}</p>
-      <h1>{{ t('siteEvaluation.title') }}</h1>
+      <p>{{ t('owner.workspace') }} · {{ t(editing ? 'owner.scheduledEvaluations.title' : 'owner.incoming') }}</p>
+      <h1>{{ t(editing ? 'siteEvaluation.editTitle' : 'siteEvaluation.title') }}</h1>
     </div>
 
     <p v-if="loading" class="owner-card" role="status" data-test="assign-loading">
@@ -152,30 +179,41 @@ async function submit() {
 
     <template v-else-if="loadError">
       <p class="owner-request-error" role="alert" data-test="assign-load-error">{{ t(loadError) }}</p>
-      <RouterLink :to="{ name: 'owner-new-quote-requests' }" class="owner-button owner-button--secondary">
-        {{ t('siteEvaluation.backToRequests') }}
+      <RouterLink :to="listRoute" class="owner-button owner-button--secondary">
+        {{ t(backLabel) }}
       </RouterLink>
     </template>
 
-    <div v-else-if="request && assigned" class="assign-section" data-test="assign-success">
+    <div v-else-if="place && assigned" class="assign-section" data-test="assign-success">
       <div class="owner-notice" role="status">
-        <p class="notice-title">{{ t('siteEvaluation.assigned') }}</p>
-        <p>{{ t('siteEvaluation.assignedHelp') }}</p>
+        <p class="notice-title">{{ t(editing ? 'siteEvaluation.changed' : 'siteEvaluation.assigned') }}</p>
+        <p>{{ t(editing ? 'siteEvaluation.changedHelp' : 'siteEvaluation.assignedHelp') }}</p>
       </div>
-      <RecordRow :title="request.name" :status="t('siteEvaluation.scheduledStatus')">
+      <RecordRow :title="clientName" :status="t('siteEvaluation.scheduledStatus')">
         <p>{{ assigned.subcontractorName }}</p>
         <p>
           <time :datetime="assigned.startsAt">{{ d(new Date(assigned.startsAt), 'submittedAt') }}</time>
         </p>
         <p>{{ address }}</p>
       </RecordRow>
-      <RouterLink :to="{ name: 'owner-new-quote-requests' }" class="owner-button" data-test="assign-back">
-        {{ t('siteEvaluation.backToRequests') }}
+      <RouterLink :to="listRoute" class="owner-button" data-test="assign-back">
+        {{ t(backLabel) }}
       </RouterLink>
     </div>
 
-    <template v-else-if="request">
-      <RecordRow :title="request.name" :status="t(`form.projectTypes.${request.projectType}`)">
+    <template v-else-if="place">
+      <RecordRow v-if="scheduled" :title="clientName" :status="t('siteEvaluation.scheduledStatus')">
+        <p data-test="assign-request-address">{{ address }}</p>
+        <p data-test="assign-current">
+          <i18n-t keypath="siteEvaluation.currentAssignment" scope="global">
+            <template #subcontractor>{{ scheduled.subcontractorName }}</template>
+            <template #date>
+              <time :datetime="scheduled.startsAt">{{ d(new Date(scheduled.startsAt), 'submittedAt') }}</time>
+            </template>
+          </i18n-t>
+        </p>
+      </RecordRow>
+      <RecordRow v-else-if="request" :title="clientName" :status="t(`form.projectTypes.${request.projectType}`)">
         <p data-test="assign-request-address">{{ address }}</p>
         <p>
           <i18n-t keypath="owner.newRequests.submittedAt" scope="global">
@@ -199,7 +237,7 @@ async function submit() {
       </div>
 
       <form v-else ref="form" class="assign-section" novalidate @submit.prevent="submit">
-        <p class="instructions">{{ t('siteEvaluation.intro') }}</p>
+        <p class="instructions">{{ t(editing ? 'siteEvaluation.editIntro' : 'siteEvaluation.intro') }}</p>
 
         <section class="assign-section" aria-labelledby="starts-at-title">
           <h2 id="starts-at-title">{{ t('siteEvaluation.startsAtSection') }}</h2>
@@ -271,9 +309,9 @@ async function submit() {
 
         <div class="form-actions">
           <button type="submit" class="owner-button" :disabled="saving" :aria-busy="saving">
-            {{ t(saving ? 'siteEvaluation.saving' : 'siteEvaluation.submit') }}
+            {{ t(saving ? 'siteEvaluation.saving' : editing ? 'siteEvaluation.saveChanges' : 'siteEvaluation.submit') }}
           </button>
-          <RouterLink :to="{ name: 'owner-new-quote-requests' }" class="owner-button owner-button--secondary">
+          <RouterLink :to="listRoute" class="owner-button owner-button--secondary">
             {{ t('siteEvaluation.cancel') }}
           </RouterLink>
         </div>

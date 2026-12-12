@@ -83,3 +83,24 @@ describe('OwnerHeader', () => {
     expect(signOutButton(wrapper).attributes('aria-busy')).toBe('true')
   })
 })
+
+describe('OwnerHeader in the Subcontractor portal', () => {
+  it('only links to My work', () => {
+    const session: AccountSession = {
+      account: ref({ role: 'SUBCONTRACTOR', name: 'Camille Martin' }),
+      getToken: async () => 'sub-token',
+      signOut: vi.fn<AccountSession['signOut']>(),
+    }
+    const i18n = createI18n({ legacy: false, locale: 'en', messages: { fr, en } })
+    const wrapper = mount(OwnerHeader, {
+      props: { session, portal: 'subcontractor' },
+      global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    const links = wrapper.findAllComponents(RouterLinkStub)
+    expect(links.map((link) => link.props('to'))).toEqual([{ name: 'subcontractor-work' }, { name: 'subcontractor-work' }])
+    expect(wrapper.text()).toContain('My work')
+    expect(wrapper.findAll('button').find((button) => button.text() === 'Today')?.attributes('disabled')).toBeDefined()
+    expect(wrapper.text()).not.toContain(en.owner.pricing)
+  })
+})

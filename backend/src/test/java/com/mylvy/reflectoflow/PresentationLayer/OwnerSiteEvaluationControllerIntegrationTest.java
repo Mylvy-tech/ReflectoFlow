@@ -7,6 +7,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
+import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.Security.Role;
@@ -47,6 +48,9 @@ class OwnerSiteEvaluationControllerIntegrationTest {
     @Autowired
     private SiteEvaluationRepository siteEvaluations;
 
+    @Autowired
+    private SubcontractorNotificationRepository notifications;
+
     private WebTestClient webTestClient;
     private int camilleId;
     private int julesId;
@@ -59,6 +63,7 @@ class OwnerSiteEvaluationControllerIntegrationTest {
                 .apply(springSecurity())
                 .configureClient()
                 .build();
+        notifications.deleteAll().block();
         siteEvaluations.deleteAll().block();
         quoteRequests.deleteAll().block();
         subcontractors.deleteAll().block();
