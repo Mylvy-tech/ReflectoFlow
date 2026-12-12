@@ -16,6 +16,8 @@ Lighthouse can audit fork and Dependabot PRs. SonarQube analysis and its comment
 
 Open the workflow run summary for the **mobile (390 px)** and **desktop (1440 px)** score tables. Download `lighthouse-mobile` or `lighthouse-desktop` for the HTML, JSON and `manifest.json`. The artifacts are retained for 90 days. Use the entry marked `isRepresentativeRun` to select the representative result from the three runs for each page. [Lighthouse CI report format](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md#outputdir)
 
+To run locally with Chrome installed, run `npm ci --ignore-scripts` and `npm run audit:lighthouse` from `frontend`. Set `LIGHTHOUSE_DEVICE` to `desktop` to use the desktop profile. The local HTML and JSON reports are in `frontend/lighthouse-reports/`.
+
 The workflow audits the Visitor quote request form, the Owner dashboard and the Owner queue with one synthetic quote. It uses the French default and a loopback Vite test server with a fixture Owner session. Performance and SEO reflect this lab environment. Lighthouse reports the Performance, Accessibility, Best Practices and SEO categories. The initial accessibility target of 95 is advisory while the team establishes a baseline. Include keyboard and assistive-technology results when assessing overall accessibility. [Lighthouse accessibility scoring](https://developer.chrome.com/docs/lighthouse/accessibility/scoring) · [Lighthouse variability](https://github.com/GoogleChrome/lighthouse/blob/main/docs/variability.md)
 
 ## Use the evidence each sprint

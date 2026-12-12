@@ -55,7 +55,7 @@ jobs:
       - name: Generate Vitest LCOV
         working-directory: frontend
         run: |
-          npm ci
+          npm ci --ignore-scripts
           npm run test:coverage
           test -s coverage/lcov.info
       - name: Compile Java and generate JaCoCo XML
@@ -158,11 +158,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Audit main pages
         env:
           LIGHTHOUSE_DEVICE: ${{ matrix.device }}
-        run: npm exec --yes --package=@lhci/cli@0.17.0 -- lhci autorun --failOnUploadFailure
+        run: npm run audit:lighthouse
       - name: Summarize Lighthouse scores
         if: ${{ !cancelled() && hashFiles('frontend/lighthouse-reports/manifest.json') != '' }}
         env:
