@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
-    "audit:lighthouse": "lhci autorun --failOnUploadFailure",
+    "audit:lighthouse": "npm run build-only -- --mode e2e --config tests/audits/vite.config.ts && lhci autorun --failOnUploadFailure",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "run-s \"lint:*\"",

@@ -4,7 +4,7 @@ const desktop = process.env.LIGHTHOUSE_DEVICE === 'desktop'
 module.exports = {
   ci: {
     collect: {
-      startServerCommand: 'npm run dev -- --mode e2e --config tests/audits/vite.config.ts',
+      startServerCommand: 'npm run preview -- --mode e2e --config tests/audits/vite.config.ts',
       startServerReadyPattern: '127.0.0.1:4175',
       url: ['/quote-request', '/owner', '/owner/quote-requests'].map((path) => origin + path),
       numberOfRuns: 3,

@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig, mergeConfig, type Plugin } from 'vite'
-import appConfig from '../../vite.config'
+import appConfig from '../../vite.config.ts'
 import type { NewQuoteRequest } from '../../src/types/newQuoteRequest'
-import { testCredentials } from '../shared/data/credentials'
+import { testCredentials } from '../shared/data/credentials.ts'
 
 const origin = 'http://127.0.0.1:4175'
 const auditQuote: NewQuoteRequest = {
@@ -21,33 +23,42 @@ const ownerReads = new Map([
 
 const auditFixtures: Plugin = {
   name: 'reflectoflow-lighthouse-fixtures',
-  apply: 'serve',
-  transformIndexHtml(_html, context) {
-    const pathname = new URL(context.originalUrl ?? context.path, origin).pathname
-    if (pathname !== '/owner' && pathname !== '/owner/quote-requests') return
-
+  configurePreviewServer(server) {
+    const { root, build } = server.config
+    const indexHtml = readFileSync(resolve(root, build.outDir, 'index.html'), 'utf8')
     const { roleKey, ownerRole } = testCredentials
-    return [{
-      tag: 'script',
-      children: `sessionStorage.setItem(${JSON.stringify(roleKey)}, ${JSON.stringify(ownerRole)})`,
-      injectTo: 'head-prepend',
-    }]
-  },
-  configureServer(server) {
-    server.middlewares.use((request, response, next) => {
-      const fixture = ownerReads.get(request.url ?? '')
-      if (request.method !== 'GET' || !fixture) return next()
+    const ownerHtml = indexHtml.replace(
+      '<head>',
+      `<head><script>sessionStorage.setItem(${JSON.stringify(roleKey)}, ${JSON.stringify(ownerRole)})</script>`,
+    )
 
-      response.setHeader('Content-Type', 'application/json')
-      response.end(JSON.stringify(fixture))
+    server.middlewares.use((request, response, next) => {
+      if (request.method !== 'GET') return next()
+      const pathname = new URL(request.url ?? '/', origin).pathname
+      const fixture = ownerReads.get(pathname)
+      if (fixture) {
+        response.setHeader('Content-Type', 'application/json')
+        return response.end(JSON.stringify(fixture))
+      }
+
+      if (pathname === '/owner' || pathname === '/owner/quote-requests') {
+        response.setHeader('Content-Type', 'text/html; charset=utf-8')
+        return response.end(ownerHtml)
+      }
+
+      next()
     })
   },
 }
 
 export default defineConfig((env) =>
   mergeConfig(appConfig(env), {
-    server: { host: '127.0.0.1', port: 4175, strictPort: true },
-    define: { 'import.meta.env.VITE_API_URL': JSON.stringify(origin) },
+    build: { outDir: 'node_modules/.cache/reflectoflow-lighthouse' },
+    preview: { host: '127.0.0.1', port: 4175, strictPort: true },
+    define: {
+      'import.meta.env.REFLECTOFLOW_LIGHTHOUSE': 'true',
+      'import.meta.env.VITE_API_URL': JSON.stringify(origin),
+    },
     plugins: [auditFixtures],
   }),
 )
