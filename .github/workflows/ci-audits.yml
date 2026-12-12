@@ -34,7 +34,7 @@ jobs:
           SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
         run: |
           if [[ -z "$SONAR_TOKEN" || -z "$SONAR_ORGANIZATION" || -z "$SONAR_PROJECT_KEY" ]]; then
-            echo '::error::Configure SONAR_TOKEN, SONAR_ORGANIZATION and SONAR_PROJECT_KEY. See docs/ci-audits.md.'
+            echo '::error::Set the SONAR_TOKEN secret and the SONAR_ORGANIZATION and SONAR_PROJECT_KEY variables in GitHub Actions settings.'
             exit 1
           fi
       - uses: actions/checkout@v7
