@@ -36,6 +36,10 @@ clerk:
   secret-key: ${CLERK_SECRET_KEY}
   authorized-origin: ${CLERK_AUTHORIZED_ORIGIN}
 
+# Geoapify
+geoapify:
+  api-key: ${GEOAPIFY_KEY}
+  base-url: https://api.geoapify.com
 
 app:
   cors:

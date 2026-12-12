@@ -1,17 +1,6 @@
 package com.mylvy.reflectoflow.Exceptions;
 
-import com.mylvy.reflectoflow.Exceptions.Exceptions.DuplicateSubcontractorEmailException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.InvalidInputException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.TrackingLinkExpiredException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -157,6 +146,13 @@ public class GlobalControllerExceptionHandler {
                 BAD_REQUEST,
                 exchange.getRequest().getPath().value(),
                 translate("quoteRequest.body.invalid", localeOf(exchange)));
+    }
+
+    @ResponseStatus(SERVICE_UNAVAILABLE)
+    @ExceptionHandler(AddressAutocompleteException.class)
+    public HttpErrorInfo handleAddressAutocompleteException(
+            ServerHttpRequest request, Exception ex){
+        return createHttpErrorInfo(SERVICE_UNAVAILABLE, request, ex);
     }
 
     private ValidationErrorInfo conflictOnField(ServerWebExchange exchange, String field, String code) {

@@ -1,0 +1,21 @@
+package com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos;
+
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+@JsonIgnoreProperties(ignoreUnknown=true)
+public record GeoapifyAddressDTO (
+
+    @JsonProperty("address_line1")
+    String addressLine1,
+    String city,
+    String state,
+    @JsonProperty("state_code")
+    String stateCode,
+    @JsonProperty("postcode")
+    String postalCode,
+    String formatted,
+    @JsonProperty("result_type")
+    String resultType
+) { }

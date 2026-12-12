@@ -1,0 +1,42 @@
+package com.mylvy.reflectoflow.BusinessLayer.QuoteRequest;
+
+import com.mylvy.reflectoflow.BusinessLayer.Geopify.GeoapifyClient;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.AddressAutocompleteException;
+import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.dtos.AddressResponseDTO;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientException;
+import reactor.core.publisher.Mono;
+
+import java.util.List;
+import java.util.concurrent.TimeoutException;
+
+@Service
+public class AddressServiceImpl implements AddressService {
+    private final GeoapifyClient geoapifyClient;
+
+    public AddressServiceImpl(GeoapifyClient geoapifyClient) {
+        this.geoapifyClient = geoapifyClient;
+    }
+
+    @Override
+    public Mono<List<AddressResponseDTO>> autocomplete(String text, String lang){
+
+        return geoapifyClient.autocomplete(text, lang)
+                .map(response -> response.results()
+                        .stream()
+                        .map(address -> new AddressResponseDTO(
+                                address.addressLine1(),
+                                address.city(),
+                                address.stateCode(),
+                                address.postalCode(),
+                                address.formatted()
+                        ))
+                        .toList())
+                .onErrorMap(
+                        error -> error instanceof WebClientException || error instanceof TimeoutException,
+                        error -> new AddressAutocompleteException(
+                                "Address autocomplete is currently unavailable", error
+                        )
+                );
+    }
+}
