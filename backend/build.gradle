@@ -98,14 +98,24 @@ test.finalizedBy jacocoTestReport
 
 sonar {
     properties {
-        // Analyze application code and GitHub Actions workflows from the repository root.
+        // Analyze application code, build configuration, and CI files from the repository root.
         def repoDir = projectDir.parentFile
         property 'sonar.projectBaseDir', repoDir
-        property 'sonar.sources', [
-            'backend/src/main',
-            'frontend/src',
-            '.github/workflows'
-        ].collect { new File(repoDir, it) }
+        property 'sonar.sources', repoDir
+        property 'sonar.inclusions', [
+            'backend/src/main/**',
+            'backend/*.gradle',
+            'backend/Dockerfile',
+            'backend/lombok.config',
+            'docker-compose.yml',
+            'frontend/src/**',
+            'frontend/*.ts',
+            'frontend/*.cjs',
+            'frontend/*.json',
+            'frontend/index.html',
+            '.github/workflows/**',
+            '.github/scripts/**'
+        ].join(',')
         property 'sonar.tests', ['backend/src/test', 'frontend/src', 'frontend/tests'].collect { new File(repoDir, it) }
         property 'sonar.test.inclusions', 'backend/src/test/**,frontend/src/**/__tests__/**,frontend/tests/**'
         property 'sonar.coverage.exclusions', 'frontend/src/main.ts'

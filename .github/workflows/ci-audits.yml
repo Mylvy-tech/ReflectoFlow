@@ -23,9 +23,6 @@ jobs:
       github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      report-url: ${{ steps.report.outputs.url }}
-      quality-gate: ${{ steps.gate.outputs.quality-gate-status }}
     steps:
       - name: Verify SonarQube Cloud configuration
         env:
@@ -83,14 +80,11 @@ jobs:
             -Dsonar.organization="$SONAR_ORGANIZATION" \
             -Dsonar.projectKey="$SONAR_PROJECT_KEY"
       - name: Read the analysis report link
-        id: report
         run: |
           url=$(sed -n 's/^dashboardUrl=//p' backend/build/sonar/report-task.txt)
           [[ "$url" == https://sonarcloud.io/dashboard\?* ]]
-          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
           printf '[Open the SonarQube Cloud report](<%s>)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
       - name: Check the SonarQube Cloud quality gate
-        id: gate
         uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
         with:
           scanMetadataReportFile: backend/build/sonar/report-task.txt
@@ -98,9 +92,12 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   audit-comment:
-    name: Publish PR audit reports
-    needs: [sonar, lighthouse]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.sonar.result != 'skipped' }}
+    name: Publish PR Lighthouse reports
+    needs: [lighthouse]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -109,8 +106,6 @@ jobs:
     steps:
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          REPORT_URL: ${{ needs.sonar.outputs.report-url }}
-          QUALITY_GATE: ${{ needs.sonar.outputs.quality-gate }}
           LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
         with:
           script: |
@@ -119,10 +114,9 @@ jobs:
             const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number })
             if (pr.state !== 'open' || pr.head.sha !== context.payload.pull_request.head.sha) return
 
+            // Reuse existing audit comments when updating them to show Lighthouse alone.
             const marker = '<!-- reflectoflow-sonarqube-cloud -->'
             const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
-            const url = process.env.REPORT_URL
-            const gate = { PASSED: 'Passed', WARN: 'Warning', FAILED: 'Failed' }[process.env.QUALITY_GATE]
             const lighthouseStatus = { success: 'Passed', failure: 'Failed' }[process.env.LIGHTHOUSE_RESULT]
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
               owner, repo, run_id: context.runId,
@@ -134,9 +128,7 @@ jobs:
             }
             const body = [
               marker,
-              '### ReflectoFlow quality audit',
-              `**SonarQube Cloud quality gate:** ${gate ?? 'Unavailable'}`,
-              url ? `[Open the SonarQube Cloud report](<${url}>)` : 'This run did not publish a SonarQube report.',
+              '### ReflectoFlow accessibility audit',
               `**Lighthouse CI:** ${lighthouseStatus ?? 'Unavailable'}`,
               lighthouseLinks.join(' · ') || 'No Lighthouse report artifacts are available.',
               `[View the audit run](${run}) · Commit \`${pr.head.sha.slice(0, 7)}\``,
