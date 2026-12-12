@@ -29,6 +29,7 @@ async function load() {
   loading.value = true
   loadError.value = null
   try {
+    await session?.ensureLinked?.()
     const token = await requireAccountToken(session)
     const [assigned, unread] = await Promise.all([
       listMyWork(token, locale.value),

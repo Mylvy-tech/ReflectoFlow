@@ -30,6 +30,7 @@ const evaluation: AssignedWork = {
   startsAt: '2099-01-15T14:00:00Z',
   endsAt: '2099-01-15T16:00:00Z',
   status: 'IN_PROGRESS',
+  quoteRequestId: 'request-1',
 }
 
 const moved: WorkNotification = {
@@ -49,7 +50,7 @@ const removed: WorkNotification = { ...moved, id: 4, kind: 'REASSIGNED', newStar
 
 const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille Martin' }
 
-function mountView() {
+function mountView(ensureLinked?: () => Promise<void>) {
   return mount(SubcontractorWorkView, {
     global: {
       plugins: [i18n],
@@ -59,6 +60,7 @@ function mountView() {
           account: shallowRef(subcontractor),
           getToken: async () => 'sub-token',
           signOut: async () => {},
+          ensureLinked,
         },
       },
     },
@@ -90,6 +92,39 @@ describe('SubcontractorWorkView', () => {
     expect(item.findComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'subcontractor-site-evaluation', params: { siteEvaluationId: 5 } })
     expect(workMock).toHaveBeenCalledWith('sub-token', 'fr')
+  })
+
+  it('waits for the account to be linked, then loads the assignments', async () => {
+    let finishLink!: () => void
+    const ensureLinked = vi.fn<() => Promise<void>>(() => new Promise((resolve) => { finishLink = resolve }))
+    const wrapper = mountView(ensureLinked)
+    await flushPromises()
+
+    expect(workMock).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-test="work-loading"]').exists()).toBe(true)
+
+    finishLink()
+    await flushPromises()
+
+    expect(workMock).toHaveBeenCalledOnce()
+    expect(wrapper.find('[data-test="work-item"]').exists()).toBe(true)
+  })
+
+  it('links again when the Subcontractor retries after a failed link', async () => {
+    const ensureLinked = vi.fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new ApiError('network'))
+      .mockResolvedValueOnce(undefined)
+    const wrapper = mountView(ensureLinked)
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="work-load-error"]').exists()).toBe(true)
+    expect(workMock).not.toHaveBeenCalled()
+
+    await wrapper.get('[data-test="work-load-error"] button').trigger('click')
+    await flushPromises()
+
+    expect(ensureLinked).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="work-item"]').exists()).toBe(true)
   })
 
   it('says when no work is assigned', async () => {

@@ -1,6 +1,7 @@
 export interface AssignedWork {
   type: 'SITE_EVALUATION'
   id: number
+  quoteRequestId: string
   clientName: string
   clientPhone: string
   street: string

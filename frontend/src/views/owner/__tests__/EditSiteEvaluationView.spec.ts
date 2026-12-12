@@ -114,16 +114,8 @@ describe('AssignSiteEvaluationView in edit mode', () => {
       .toEqual({ name: 'owner-scheduled-evaluations' })
   })
 
-  it('gives a missed visit to another Subcontractor without asking for a new date', async () => {
-    getMock.mockResolvedValue({ ...scheduled, startsAt: '2020-01-15T14:00:30Z', endsAt: '2020-01-15T16:00:30Z' })
-    changeMock.mockResolvedValue({
-      quoteRequestId: 'request-1',
-      quoteRequestStatus: 'EVALUATION_SCHEDULED',
-      subcontractorId: 8,
-      subcontractorName: 'Jules Tremblay',
-      startsAt: '2020-01-15T14:00:30Z',
-      endsAt: '2020-01-15T16:00:30Z',
-    })
+  it('asks for a new future date when a missed visit is given to another Subcontractor', async () => {
+    getMock.mockResolvedValue({ ...scheduled, startsAt: '2020-01-15T14:00:00Z', endsAt: '2020-01-15T16:00:00Z' })
     const wrapper = mountView()
     await flushPromises()
 
@@ -131,8 +123,8 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.find('#startsAt-error').exists()).toBe(false)
-    expect(changeMock).toHaveBeenCalledWith(5, { subcontractorId: 8, startsAt: '2020-01-15T14:00:30Z' }, 'owner-token', 'fr')
+    expect(wrapper.find('#startsAt-error').exists()).toBe(true)
+    expect(changeMock).not.toHaveBeenCalled()
   })
 
   it('explains that an evaluation that is no longer scheduled cannot be changed', async () => {

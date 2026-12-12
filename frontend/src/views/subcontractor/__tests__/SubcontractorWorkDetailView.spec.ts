@@ -14,9 +14,9 @@ vi.mock('@/services/subcontractorWorkService', () => ({
 const getMock = vi.mocked(getAssignedSiteEvaluation)
 const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille Martin' }
 
-function mountView() {
+function mountView(siteEvaluationId = '5') {
   return mount(SubcontractorWorkDetailView, {
-    props: { siteEvaluationId: '5' },
+    props: { siteEvaluationId },
     global: {
       plugins: [i18n],
       stubs: { RouterLink: RouterLinkStub },
@@ -44,6 +44,7 @@ describe('SubcontractorWorkDetailView', () => {
     getMock.mockResolvedValue({
       type: 'SITE_EVALUATION',
       id: 5,
+      quoteRequestId: 'request-1',
       clientName: 'Marie Tremblay',
       clientPhone: '5145551234',
       street: '123 Rue Principale',
@@ -68,6 +69,23 @@ describe('SubcontractorWorkDetailView', () => {
     expect(card.get('[data-test="detail-phone"]').attributes('href')).toBe('tel:5145551234')
     expect(wrapper.get('[data-test="detail-back"]').findComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'subcontractor-work' })
+  })
+
+  it('clears the previous client while another evaluation loads', async () => {
+    getMock.mockResolvedValueOnce({
+      type: 'SITE_EVALUATION', id: 5, quoteRequestId: 'request-1', clientName: 'Marie Tremblay', clientPhone: '5145551234',
+      street: '123 Rue Principale', city: 'Chambly', province: 'QC', postalCode: 'J3L 1A1',
+      startsAt: '2099-01-15T14:00:00Z', endsAt: '2099-01-15T16:00:00Z', status: 'IN_PROGRESS',
+    }).mockRejectedValueOnce(new ApiError('not-found'))
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Marie Tremblay')
+
+    await wrapper.setProps({ siteEvaluationId: '6' })
+    await flushPromises()
+
+    expect(getMock).toHaveBeenLastCalledWith(6, 'sub-token', 'fr')
+    expect(wrapper.text()).not.toContain('Marie Tremblay')
   })
 
   it('tells a Subcontractor when the evaluation is no longer theirs', async () => {

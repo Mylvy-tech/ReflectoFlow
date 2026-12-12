@@ -28,9 +28,11 @@ function loadErrorKey(error: unknown) {
 watch(() => props.siteEvaluationId, async (siteEvaluationId, _previous, onCleanup) => {
   let current = true
   onCleanup(() => { current = false })
+  work.value = null
   loading.value = true
   loadError.value = null
   try {
+    await session?.ensureLinked?.()
     const token = await requireAccountToken(session)
     const found = await getAssignedSiteEvaluation(Number(siteEvaluationId), token, locale.value)
     if (current) work.value = found
