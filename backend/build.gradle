@@ -118,7 +118,12 @@ sonar {
         ].join(',')
         property 'sonar.tests', ['backend/src/test', 'frontend/src', 'frontend/tests'].collect { new File(repoDir, it) }
         property 'sonar.test.inclusions', 'backend/src/test/**,frontend/src/**/__tests__/**,frontend/tests/**'
-        property 'sonar.coverage.exclusions', 'frontend/src/main.ts'
+        // Coverage comes from application tests. Lighthouse tooling still gets static analysis.
+        property 'sonar.coverage.exclusions', [
+            'frontend/src/main.ts',
+            'frontend/lighthouserc.cjs',
+            '.github/scripts/summarize-lighthouse.cjs'
+        ].join(',')
         property 'sonar.coverage.jacoco.xmlReportPaths', file('build/reports/jacoco/test/jacocoTestReport.xml')
         property 'sonar.javascript.lcov.reportPaths', new File(repoDir, 'frontend/coverage/lcov.info')
         property 'sonar.scanner.metadataFilePath', file('build/sonar/report-task.txt')
