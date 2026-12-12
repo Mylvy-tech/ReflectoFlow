@@ -88,6 +88,22 @@ const router = createRouter({
         },
       ],
     },
+    {
+      path: '/subcontractor',
+      meta: { ownerOnly: true, allowedRoles: ['SUBCONTRACTOR'] },
+      component: () => import('../views/subcontractor/SubcontractorLayout.vue'),
+      children: [
+        {
+          path: '',
+          redirect: { name: 'subcontractor-work' },
+        },
+        {
+          path: 'work',
+          name: 'subcontractor-work',
+          component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
+        },
+      ],
+    },
   ],
 
   scrollBehavior(_to, _from, savedPosition) {
