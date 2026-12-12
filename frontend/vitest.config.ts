@@ -13,7 +13,11 @@ export default defineConfig((env) =>
         provider: 'v8',
         include: ['src/**/*.{ts,vue}'],
         exclude: ['src/main.ts', 'src/**/__tests__/**'],
-        reporter: ['text', 'html'],
+        reporter: [
+          'text',
+          'html',
+          ['lcov', { projectRoot: fileURLToPath(new URL('../', import.meta.url)) }],
+        ],
       },
     },
   }),

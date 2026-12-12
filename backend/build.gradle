@@ -3,6 +3,7 @@ plugins {
     id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
+    id 'org.sonarqube' version '7.6.0.18749'
 }
 
 group = 'com.mylvy'
@@ -94,6 +95,21 @@ jacocoTestReport {
     }
 }
 test.finalizedBy jacocoTestReport
+
+sonar {
+    properties {
+        // One SonarQube Cloud project analyzes both parts of ReflectoFlow.
+        def repoDir = projectDir.parentFile
+        property 'sonar.projectBaseDir', repoDir
+        property 'sonar.sources', ['backend/src/main', 'frontend/src'].collect { new File(repoDir, it) }
+        property 'sonar.tests', ['backend/src/test', 'frontend/src', 'frontend/tests'].collect { new File(repoDir, it) }
+        property 'sonar.test.inclusions', 'backend/src/test/**,frontend/src/**/__tests__/**,frontend/tests/**'
+        property 'sonar.coverage.exclusions', 'frontend/src/main.ts'
+        property 'sonar.coverage.jacoco.xmlReportPaths', file('build/reports/jacoco/test/jacocoTestReport.xml')
+        property 'sonar.javascript.lcov.reportPaths', new File(repoDir, 'frontend/coverage/lcov.info')
+        property 'sonar.scanner.metadataFilePath', file('build/sonar/report-task.txt')
+    }
+}
 
 // Run the app from the repo root, so Spring finds docker-compose.yml there
 tasks.named('bootRun') {
