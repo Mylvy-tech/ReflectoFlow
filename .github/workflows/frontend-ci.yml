@@ -21,6 +21,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Check frontend coding standards
+        run: |
+          npx oxlint .
+          npx eslint .
       - name: Build (type-check + Vite build)
         run: npm run build
       - name: Run unit tests (Vitest)

@@ -6,6 +6,8 @@ import App from '@/App.vue'
 import { i18n } from '@/i18n'
 import router from '@/router'
 
+type FetchApi = (url: string, request?: RequestInit) => Promise<Response>
+
 let clerkUserId = 'user_owner'
 
 vi.mock('@clerk/vue', () => ({
@@ -52,7 +54,7 @@ it('opens the incoming quote requests page from the Owner dashboard when the rou
 })
 
 it('opens the Owner form and sends an invitation with the Clerk session token', async () => {
-  const fetchApi = vi.fn(async (url: string, request?: RequestInit) => {
+  const fetchApi = vi.fn<FetchApi>(async (url, request) => {
     const token = new Headers(request?.headers).get('Authorization')
     expect(token).toBe('Bearer user_owner-session-token')
     if (url.endsWith('/api/auth/me')) {
@@ -96,7 +98,7 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
 
 it('links the invited Subcontractor after loading the signed-in account', async () => {
   clerkUserId = 'user_subcontractor'
-  const fetchApi = vi.fn(async (url: string, request?: RequestInit) => {
+  const fetchApi = vi.fn<FetchApi>(async (url, request) => {
     const token = new Headers(request?.headers).get('Authorization')
     expect(token).toBe('Bearer user_subcontractor-session-token')
     if (url.endsWith('/api/auth/me')) {
