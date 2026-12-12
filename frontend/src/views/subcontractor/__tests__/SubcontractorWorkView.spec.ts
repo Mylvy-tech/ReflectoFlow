@@ -1,6 +1,5 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { shallowRef } from 'vue'
-import { createRouter, createMemoryHistory } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
@@ -30,6 +29,7 @@ const evaluation: AssignedWork = {
   postalCode: 'J3L 1A1',
   startsAt: '2099-01-15T14:00:00Z',
   endsAt: '2099-01-15T16:00:00Z',
+  status: 'IN_PROGRESS',
 }
 
 const moved: WorkNotification = {
@@ -49,15 +49,10 @@ const removed: WorkNotification = { ...moved, id: 4, kind: 'REASSIGNED', newStar
 
 const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille Martin' }
 
-function mountView(withEvaluationPage = false) {
-  const routes = [{ path: '/', name: 'subcontractor-work', component: { template: '<div />' } }]
-  if (withEvaluationPage) {
-    routes.push({ path: '/e/:siteEvaluationId', name: 'subcontractor-site-evaluation', component: { template: '<div />' } })
-  }
-  const router = createRouter({ history: createMemoryHistory(), routes })
+function mountView() {
   return mount(SubcontractorWorkView, {
     global: {
-      plugins: [i18n, router],
+      plugins: [i18n],
       stubs: { RouterLink: RouterLinkStub },
       provide: {
         [accountSessionKey as symbol]: {
@@ -81,7 +76,7 @@ describe('SubcontractorWorkView', () => {
     vi.clearAllMocks()
   })
 
-  it('lists the assigned site evaluations with the address and a phone link', async () => {
+  it('lists the assigned site evaluations with the address, a phone link and their details', async () => {
     const wrapper = mountView()
     expect(wrapper.find('[data-test="work-loading"]').exists()).toBe(true)
     await flushPromises()
@@ -92,16 +87,9 @@ describe('SubcontractorWorkView', () => {
     expect(item.text()).toContain('Évaluation de chantier')
     expect(item.get('[data-test="work-phone"]').attributes('href')).toBe('tel:5145551234')
     expect(item.get('[data-test="work-phone"]').text()).toBe('514 555-1234')
-    expect(item.findComponent(RouterLinkStub).exists()).toBe(false)
-    expect(workMock).toHaveBeenCalledWith('sub-token', 'fr')
-  })
-
-  it('opens the evaluation page when it exists', async () => {
-    const wrapper = mountView(true)
-    await flushPromises()
-
-    expect(wrapper.get('[data-test="work-item"]').findComponent(RouterLinkStub).props('to'))
+    expect(item.findComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'subcontractor-site-evaluation', params: { siteEvaluationId: 5 } })
+    expect(workMock).toHaveBeenCalledWith('sub-token', 'fr')
   })
 
   it('says when no work is assigned', async () => {

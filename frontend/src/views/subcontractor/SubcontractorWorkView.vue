@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import RecordRow from '@/components/RecordRow.vue'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -9,27 +8,16 @@ import { ApiError, requireAccountToken } from '@/services/api'
 import { dismissNotification, listMyNotifications, listMyWork } from '@/services/subcontractorWorkService'
 import type { AssignedWork, WorkNotification } from '@/types/subcontractorWork'
 import { formatPhone } from '@/utils/formatPhone'
-
-const EVALUATION_ROUTE = 'subcontractor-site-evaluation'
+import { formatAddress } from '@/utils/formatAddress'
 
 const session = inject(accountSessionKey, null)
 const { t, d, locale } = useI18n()
-const canOpenEvaluation = useRouter().hasRoute(EVALUATION_ROUTE)
 const work = ref<AssignedWork[]>([])
 const notifications = ref<WorkNotification[]>([])
 const loading = ref(true)
 const loadError = ref<string | null>(null)
 const dismissError = ref(false)
 const dismissing = ref<number | null>(null)
-
-function address(place: Pick<AssignedWork, 'street' | 'city' | 'province' | 'postalCode'>) {
-  return t('owner.newRequests.address', {
-    street: place.street,
-    city: place.city,
-    province: place.province,
-    postalCode: place.postalCode,
-  })
-}
 
 function loadErrorKey(error: unknown) {
   if (error instanceof ApiError && error.kind === 'permission') return 'subcontractorWork.errors.permission'
@@ -99,7 +87,7 @@ onMounted(load)
           data-test="work-notification"
         >
           <p class="notice-title">{{ t(`subcontractorWork.notification.${notification.kind}`) }}</p>
-          <p>{{ address(notification) }}</p>
+          <p>{{ formatAddress(t, notification) }}</p>
           <p v-if="notification.kind === 'RESCHEDULED' && notification.newStartsAt">
             <i18n-t keypath="subcontractorWork.notification.movedFromTo" scope="global">
               <template #previous>
@@ -143,12 +131,11 @@ onMounted(load)
           <li v-for="item in work" :key="item.id" data-test="work-item">
             <RecordRow :title="item.clientName" :status="t('subcontractorWork.types.SITE_EVALUATION')">
               <p><time :datetime="item.startsAt">{{ d(new Date(item.startsAt), 'submittedAt') }}</time></p>
-              <p>{{ address(item) }}</p>
+              <p>{{ formatAddress(t, item) }}</p>
               <p><a :href="`tel:${item.clientPhone}`" data-test="work-phone">{{ formatPhone(item.clientPhone) }}</a></p>
             </RecordRow>
             <RouterLink
-              v-if="canOpenEvaluation"
-              :to="{ name: EVALUATION_ROUTE, params: { siteEvaluationId: item.id } }"
+              :to="{ name: 'subcontractor-site-evaluation', params: { siteEvaluationId: item.id } }"
               class="owner-button owner-button--secondary work-open"
             >
               {{ t('subcontractorWork.open') }}

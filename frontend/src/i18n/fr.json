@@ -301,7 +301,7 @@
   "subcontractorWork": {
     "navigation": "Mon travail",
     "today": "Aujourd’hui",
-    "open": "Ouvrir l’évaluation",
+    "open": "Voir les détails",
     "workspace": "Espace sous-traitant",
     "title": "Mon travail",
     "loading": "Chargement de votre travail…",
@@ -323,7 +323,23 @@
       "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
       "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "load": "Votre travail n’a pas pu être chargé. Réessayez.",
-      "dismiss": "La notification n’a pas pu être masquée. Réessayez."
+      "dismiss": "La notification n’a pas pu être masquée. Réessayez.",
+      "notAssigned": "Cette évaluation n’existe pas ou ne vous est plus assignée.",
+      "loadOne": "L’évaluation n’a pas pu être chargée. Réessayez."
+    },
+    "status": {
+      "IN_PROGRESS": "À faire",
+      "COMPLETED": "Terminée"
+    },
+    "detail": {
+      "title": "Détails du travail",
+      "loading": "Chargement de l’évaluation…",
+      "intro": "Les informations utiles sur place, sans encombrer l’écran.",
+      "at": "Évaluation chez {client}",
+      "visitTitle": "Relevé de la visite",
+      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
+      "record": "Consigner l’évaluation",
+      "back": "Retour au travail assigné"
     }
   }
 }

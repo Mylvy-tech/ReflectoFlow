@@ -7,6 +7,14 @@ export function listMyWork(token: string, language: string): Promise<AssignedWor
   return getJson<AssignedWork[]>(`${myPath}/work`, language, token)
 }
 
+export function getAssignedSiteEvaluation(
+  siteEvaluationId: number,
+  token: string,
+  language: string,
+): Promise<AssignedWork> {
+  return getJson<AssignedWork>(`/api/site-evaluations/${siteEvaluationId}`, language, token)
+}
+
 export function listMyNotifications(token: string, language: string): Promise<WorkNotification[]> {
   return getJson<WorkNotification[]>(`${myPath}/notifications`, language, token)
 }

@@ -38,7 +38,7 @@ const router = createRouter({
     },
     {
       path: '/owner',
-      meta: { ownerOnly: true, allowedRoles: ['OWNER'] },
+      meta: { portal: true, allowedRoles: ['OWNER'] },
       component: () => import('../views/owner/OwnerLayout.vue'),
       children: [
         {
@@ -90,7 +90,7 @@ const router = createRouter({
     },
     {
       path: '/subcontractor',
-      meta: { ownerOnly: true, allowedRoles: ['SUBCONTRACTOR'] },
+      meta: { portal: true, allowedRoles: ['SUBCONTRACTOR'] },
       component: () => import('../views/subcontractor/SubcontractorLayout.vue'),
       children: [
         {
@@ -101,6 +101,12 @@ const router = createRouter({
           path: 'work',
           name: 'subcontractor-work',
           component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)',
+          name: 'subcontractor-site-evaluation',
+          component: () => import('../views/subcontractor/SubcontractorWorkDetailView.vue'),
+          props: true,
         },
       ],
     },

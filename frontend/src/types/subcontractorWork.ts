@@ -9,6 +9,7 @@ export interface AssignedWork {
   postalCode: string
   startsAt: string
   endsAt: string
+  status: 'IN_PROGRESS' | 'COMPLETED'
 }
 
 export interface WorkNotification {

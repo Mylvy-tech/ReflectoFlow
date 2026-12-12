@@ -301,7 +301,7 @@
   "subcontractorWork": {
     "navigation": "My work",
     "today": "Today",
-    "open": "Open the evaluation",
+    "open": "View details",
     "workspace": "Subcontractor workspace",
     "title": "My work",
     "loading": "Loading your work…",
@@ -323,7 +323,23 @@
       "permission": "Sign in with your Subcontractor account to see your work.",
       "network": "We could not reach the server. Check your connection and try again.",
       "load": "Your work could not be loaded. Try again.",
-      "dismiss": "The notification could not be dismissed. Try again."
+      "dismiss": "The notification could not be dismissed. Try again.",
+      "notAssigned": "This evaluation does not exist or is no longer assigned to you.",
+      "loadOne": "The evaluation could not be loaded. Try again."
+    },
+    "status": {
+      "IN_PROGRESS": "To do",
+      "COMPLETED": "Completed"
+    },
+    "detail": {
+      "title": "Work details",
+      "loading": "Loading the evaluation…",
+      "intro": "What you need on site, without the clutter.",
+      "at": "Evaluation at {client}’s",
+      "visitTitle": "Visit record",
+      "visitHelp": "After the visit, record the measurements and installation conditions.",
+      "record": "Record the evaluation",
+      "back": "Back to assigned work"
     }
   }
 }

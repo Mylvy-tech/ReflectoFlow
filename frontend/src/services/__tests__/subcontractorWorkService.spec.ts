@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dismissNotification, listMyNotifications, listMyWork } from '../subcontractorWorkService'
+import { dismissNotification, getAssignedSiteEvaluation, listMyNotifications, listMyWork } from '../subcontractorWorkService'
 
 const API = 'http://localhost:8080'
 
@@ -21,6 +21,14 @@ describe('subcontractorWorkService', () => {
       `${API}/api/subcontractors/me/notifications`,
     ])
     expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer sub-token' })
+  })
+
+  it('loads one assigned evaluation by its id', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 5 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(getAssignedSiteEvaluation(5, 'sub-token', 'fr')).resolves.toEqual({ id: 5 })
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(`${API}/api/site-evaluations/5`)
   })
 
   it('dismisses a notification and accepts the empty answer', async () => {

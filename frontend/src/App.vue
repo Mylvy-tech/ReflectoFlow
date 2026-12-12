@@ -79,7 +79,7 @@ watch(
 </script>
 
 <template>
-  <header v-if="!route.meta.ownerOnly" class="app-header">
+  <header v-if="!route.meta.portal" class="app-header">
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>
