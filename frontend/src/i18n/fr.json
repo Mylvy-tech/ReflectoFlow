@@ -9,6 +9,14 @@
     "checkingAccess": "Vérification des droits d’accès..."
   },
   "owner": {
+    "scheduledEvaluations": {
+      "title": "Évaluations planifiées",
+      "open": "Voir les évaluations planifiées",
+      "upcoming": "À venir",
+      "loading": "Chargement des évaluations planifiées…",
+      "empty": "Aucune évaluation planifiée à venir.",
+      "change": "Modifier"
+    },
     "skipToContent": "Aller au contenu principal",
     "workspace": "Espace propriétaire",
     "navigation": "Navigation propriétaire",
@@ -244,6 +252,14 @@
     "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   },
   "siteEvaluation": {
+    "editTitle": "Modifier l’évaluation",
+    "editIntro": "Changez le sous-traitant ou la date de l’évaluation. Le sous-traitant concerné sera avisé.",
+    "currentAssignment": "Actuellement : {subcontractor}, le {date}",
+    "saveChanges": "Enregistrer les changements",
+    "changed": "Évaluation modifiée",
+    "changedHelp": "Le changement est enregistré et le sous-traitant concerné a été avisé.",
+    "backToScheduled": "Retour aux évaluations planifiées",
+    "notChangeable": "Cette évaluation ne peut plus être modifiée. Actualisez la liste des évaluations planifiées.",
     "title": "Assigner une évaluation",
     "intro": "Choisissez le sous-traitant qui mesurera les fenêtres et la date de l’évaluation.",
     "loading": "Chargement de la demande…",
@@ -280,6 +296,34 @@
     },
     "quoteRequest": {
       "notNew": "Cette demande n’est plus une nouvelle demande. Actualisez la liste des nouvelles demandes."
+    }
+  },
+  "subcontractorWork": {
+    "navigation": "Mon travail",
+    "today": "Aujourd’hui",
+    "open": "Ouvrir l’évaluation",
+    "workspace": "Espace sous-traitant",
+    "title": "Mon travail",
+    "loading": "Chargement de votre travail…",
+    "retry": "Réessayer",
+    "upcoming": "Travail assigné",
+    "empty": "Aucun travail assigné pour le moment.",
+    "notificationsTitle": "Changements à votre horaire",
+    "dismiss": "Masquer",
+    "types": {
+      "SITE_EVALUATION": "Évaluation de chantier"
+    },
+    "notification": {
+      "RESCHEDULED": "Évaluation déplacée",
+      "REASSIGNED": "Évaluation retirée de votre horaire",
+      "movedFromTo": "Déplacée du {previous} au {next}",
+      "wasPlannedOn": "Elle était prévue le {date}"
+    },
+    "errors": {
+      "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
+      "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
+      "load": "Votre travail n’a pas pu être chargé. Réessayez.",
+      "dismiss": "La notification n’a pas pu être masquée. Réessayez."
     }
   }
 }

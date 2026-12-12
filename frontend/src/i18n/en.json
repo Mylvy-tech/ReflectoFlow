@@ -9,6 +9,14 @@
     "checkingAccess": "Checking access..."
   },
   "owner": {
+    "scheduledEvaluations": {
+      "title": "Scheduled evaluations",
+      "open": "View scheduled evaluations",
+      "upcoming": "Upcoming",
+      "loading": "Loading scheduled evaluations…",
+      "empty": "No upcoming site evaluation.",
+      "change": "Change"
+    },
     "skipToContent": "Skip to main content",
     "workspace": "Owner workspace",
     "navigation": "Owner navigation",
@@ -244,6 +252,14 @@
     "contact": "To get a new link, contact Reflecto Prestige:"
   },
   "siteEvaluation": {
+    "editTitle": "Change the evaluation",
+    "editIntro": "Change the Subcontractor or the date of the evaluation. The Subcontractor concerned will be notified.",
+    "currentAssignment": "Currently: {subcontractor}, on {date}",
+    "saveChanges": "Save changes",
+    "changed": "Evaluation changed",
+    "changedHelp": "The change is saved and the Subcontractor concerned was notified.",
+    "backToScheduled": "Back to scheduled evaluations",
+    "notChangeable": "This evaluation can no longer be changed. Refresh the list of scheduled evaluations.",
     "title": "Assign a site evaluation",
     "intro": "Choose the Subcontractor who will measure the windows and the date of the evaluation.",
     "loading": "Loading the request…",
@@ -280,6 +296,34 @@
     },
     "quoteRequest": {
       "notNew": "This request is no longer a new request. Refresh the list of new requests."
+    }
+  },
+  "subcontractorWork": {
+    "navigation": "My work",
+    "today": "Today",
+    "open": "Open the evaluation",
+    "workspace": "Subcontractor workspace",
+    "title": "My work",
+    "loading": "Loading your work…",
+    "retry": "Try again",
+    "upcoming": "Assigned work",
+    "empty": "No work assigned yet.",
+    "notificationsTitle": "Changes to your schedule",
+    "dismiss": "Dismiss",
+    "types": {
+      "SITE_EVALUATION": "Site evaluation"
+    },
+    "notification": {
+      "RESCHEDULED": "Evaluation moved",
+      "REASSIGNED": "Evaluation removed from your schedule",
+      "movedFromTo": "Moved from {previous} to {next}",
+      "wasPlannedOn": "It was planned on {date}"
+    },
+    "errors": {
+      "permission": "Sign in with your Subcontractor account to see your work.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "load": "Your work could not be loaded. Try again.",
+      "dismiss": "The notification could not be dismissed. Try again."
     }
   }
 }
