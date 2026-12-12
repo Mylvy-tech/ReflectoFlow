@@ -5,7 +5,7 @@ import { ApiError, getJson, requireAccountToken } from '@/services/api'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
 
-export function useAssignedSiteEvaluation(siteEvaluationId: () => number) {
+export function useAssignedSiteEvaluation(siteEvaluationId: () => number, { showCompleted = false } = {}) {
   const session = inject(accountSessionKey, null)
   const store = useSiteEvaluationStore()
   const { locale } = useI18n()
@@ -30,8 +30,10 @@ export function useAssignedSiteEvaluation(siteEvaluationId: () => number) {
       if (found.id !== id) throw new ApiError('not-found')
       if (found.status !== 'IN_PROGRESS') {
         store.discard(id)
-        unavailable.value = true
-        return
+        if (!showCompleted) {
+          unavailable.value = true
+          return
+        }
       }
 
       evaluation.value = found

@@ -6,6 +6,7 @@ export interface AssignedSiteEvaluation {
   id: number
   quoteRequestId: string
   clientName: string
+  clientPhone: string
   street: string
   city: string
   province: string

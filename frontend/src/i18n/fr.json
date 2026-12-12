@@ -355,6 +355,13 @@
     },
     "address": "{street}, {city}, {province} {postalCode}",
     "backToWork": "Retour au travail assigné",
+    "workDetails": {
+      "title": "Détails du travail",
+      "visitTitle": "Relevé du site",
+      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
+      "record": "Consigner l’évaluation",
+      "completed": "Évaluation terminée"
+    },
     "load": {
       "loading": "Chargement de l’évaluation…",
       "failed": "Impossible de charger l’évaluation.",

@@ -1,8 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { withSiteEvaluationRoutes } from './siteEvaluationRoutes'
 
 const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
 
-const router = createRouter({
+const router = createRouter(withSiteEvaluationRoutes({
   history: createWebHistory(import.meta.env.BASE_URL),
 
   routes: [
@@ -82,6 +83,6 @@ const router = createRouter({
   scrollBehavior(_to, _from, savedPosition) {
     return savedPosition ?? { top: 0 }
   },
-})
+}))
 
 export default router

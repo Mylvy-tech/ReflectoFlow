@@ -355,6 +355,13 @@
     },
     "address": "{street}, {city}, {province} {postalCode}",
     "backToWork": "Back to assigned work",
+    "workDetails": {
+      "title": "Work details",
+      "visitTitle": "Site visit record",
+      "visitHelp": "After the visit, record the measurements and installation conditions.",
+      "record": "Record site evaluation",
+      "completed": "Evaluation completed"
+    },
     "load": {
       "loading": "Loading the site evaluation…",
       "failed": "The site evaluation could not be loaded.",

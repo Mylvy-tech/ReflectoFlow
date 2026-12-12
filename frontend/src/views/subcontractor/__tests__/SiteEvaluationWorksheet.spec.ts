@@ -3,15 +3,17 @@ import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { shallowRef } from 'vue'
 import { expect, it, vi } from 'vitest'
+import App from '@/App.vue'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
-import { siteEvaluationRoutes } from '@/router/siteEvaluationRoutes'
+import { withSiteEvaluationRoutes } from '@/router/siteEvaluationRoutes'
 
 it('records, corrects, and carries the assigned surfaces before a confirmed exit clears the draft', async () => {
   const fixture = {
     id: 42,
     quoteRequestId: 'Q-1042',
     clientName: 'Marie Tremblay',
+    clientPhone: '5145550130',
     street: '84 rue des Érables',
     city: 'Longueuil',
     province: 'QC',
@@ -25,9 +27,10 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const previousLocale = i18n.global.locale.value
   i18n.global.locale.value = 'en'
 
-  const account = shallowRef<Account>({ role: 'SUBCONTRACTOR', name: 'Camille' })
+  const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille' }
+  const account = shallowRef<Account | null>(subcontractor)
   const placeholder = { template: '<h1>Assigned work</h1>' }
-  const router = createRouter({
+  const router = createRouter(withSiteEvaluationRoutes({
     history: createMemoryHistory(),
     routes: [{
       path: '/subcontractor',
@@ -35,13 +38,13 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
       children: [
         { path: 'work', name: 'subcontractor-work', component: placeholder },
         { path: 'work/:siteEvaluationId', name: 'subcontractor-site-evaluation', component: placeholder },
-        ...siteEvaluationRoutes,
       ],
     }],
-  })
+  }))
   const surfacesUrl = '/subcontractor/work/42/surfaces'
-  await router.push(surfacesUrl)
-  const wrapper = mount(RouterView, {
+  const detailsUrl = '/subcontractor/work/42'
+  await router.push(detailsUrl)
+  const wrapper = mount(App, {
     attachTo: document.body,
     global: {
       plugins: [createPinia(), router, i18n],
@@ -64,6 +67,8 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const row = () => wrapper.get('ol.recorded-surfaces li').text()
 
   try {
+    await click('Record site evaluation')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl))
     await click('Add a surface')
     expect(readEvaluation).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/site-evaluations\/42$/),
@@ -114,6 +119,25 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     i18n.global.locale.value = 'fr'
     await flushPromises()
     expect(wrapper.get('a[href="/subcontractor/work"]').text()).toBe('Retour au travail assigné')
+
+    i18n.global.locale.value = 'en'
+    await router.push(surfacesUrl)
+    await click('Add a surface')
+    await set('location', 'Private window')
+    await set('width', '90')
+    await set('height', '80')
+    await set('quantity', '1')
+    await set('recommendedFilm', 'HEAT')
+    await submit()
+    expect(row()).toContain('Private window')
+
+    account.value = null
+    await router.push('/subcontractor/work')
+    account.value = { ...subcontractor }
+    await router.push(detailsUrl)
+    await click('Record site evaluation')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('No surfaces added.'))
+    expect(wrapper.text()).not.toContain('Private window')
   } finally {
     wrapper.unmount()
     i18n.global.locale.value = previousLocale

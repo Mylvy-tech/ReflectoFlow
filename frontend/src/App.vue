@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
+import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import { frFR, enUS } from '@clerk/localizations'
 
 const { t, locale } = useI18n()
@@ -21,6 +22,14 @@ const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
 const account = computed(() => clerk?.session.account.value ?? null)
 const accountLoading = computed(() => clerk?.accountLoading.value ?? false)
 const accountError = computed(() => clerk?.accountError.value ?? false)
+
+watch(
+  () => (testSession ?? clerk?.session)?.account.value?.role,
+  (role, previous) => {
+    if (previous === 'SUBCONTRACTOR' && role !== previous) useSiteEvaluationStore().$reset()
+  },
+  { flush: 'sync' },
+)
 
 const canAccessRoute = computed(() => {
   const allowedRoles = route.meta.allowedRoles as Role[] | undefined
