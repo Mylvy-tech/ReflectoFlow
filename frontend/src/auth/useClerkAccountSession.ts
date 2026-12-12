@@ -23,6 +23,16 @@ export function useClerkAccountSession() {
     signOut: () => signOut.value(),
   }
 
+  async function linkSignedInSubcontractor(signal: AbortSignal) {
+    try {
+      const token = await session.getToken()
+      if (token && !signal.aborted) await linkSubcontractorAccount(token, locale.value)
+    } catch (error) {
+      if (error instanceof ApiError && error.kind === 'not-found') return
+      console.error('Could not link the signed-in Subcontractor.')
+    }
+  }
+
   watch(
     [isLoaded, isSignedIn, userId],
     async ([loaded, signedIn], _previous, onCleanup) => {
@@ -36,25 +46,16 @@ export function useClerkAccountSession() {
       accountLoading.value = true
       try {
         await loadAccount(request.signal)
+        if (session.account.value?.role === 'SUBCONTRACTOR') await linkSignedInSubcontractor(request.signal)
       } catch {
         if (!request.signal.aborted) {
           accountError.value = true
           console.error('Could not load the signed-in account.')
         }
-        return
       } finally {
         if (!request.signal.aborted) {
           accountLoading.value = false
         }
-      }
-
-      if (session.account.value?.role !== 'SUBCONTRACTOR' || request.signal.aborted) return
-      try {
-        const token = await session.getToken()
-        if (token && !request.signal.aborted) await linkSubcontractorAccount(token, locale.value)
-      } catch (error) {
-        if (error instanceof ApiError && error.kind === 'not-found') return
-        console.error('Could not link the signed-in Subcontractor.')
       }
     },
     { immediate: true },
