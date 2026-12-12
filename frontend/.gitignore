@@ -45,5 +45,9 @@ __screenshots__/
 /.env.e2e
 /.env.e2e.local
 
+# Lighthouse CI
+/.lighthouseci/
+/lighthouse-reports/
+
 # Vite
 *.timestamp-*-*.mjs

@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
+    "audit:lighthouse": "lhci autorun --failOnUploadFailure",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "run-s \"lint:*\"",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@clerk/testing": "^2.3.15",
+    "@lhci/cli": "0.17.0",
     "@playwright/test": "^1.65.1",
     "@tsconfig/node24": "^24.0.5",
     "@types/jsdom": "^30.0.0",

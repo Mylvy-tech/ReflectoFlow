@@ -1,0 +1,183 @@
+name: Quality and Accessibility Audits
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-audits-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    name: SonarQube Cloud
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify SonarQube Cloud configuration
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [[ -z "$SONAR_TOKEN" || -z "$SONAR_ORGANIZATION" || -z "$SONAR_PROJECT_KEY" ]]; then
+            echo '::error::Set the SONAR_TOKEN secret and the SONAR_ORGANIZATION and SONAR_PROJECT_KEY variables in GitHub Actions settings.'
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Generate Vitest LCOV
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run test:coverage
+          test -s coverage/lcov.info
+      - name: Compile Java and generate JaCoCo XML
+        working-directory: backend
+        env:
+          SPRING_PROFILES_ACTIVE: test
+          SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+          CLERK_ISSUER: https://test.example.com
+          CLERK_JWKS_URL: https://test.example.com/.well-known/jwks.json
+          CLERK_SECRET_KEY: sk_test_dummy
+          CLERK_AUTHORIZED_ORIGIN: http://localhost:5173
+          FRONTEND_ORIGIN: http://localhost:5173
+        run: |
+          ./gradlew --no-daemon jacocoTestReport
+          test -s build/reports/jacoco/test/jacocoTestReport.xml
+      - name: Analyze ReflectoFlow
+        working-directory: backend
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          ./gradlew --no-daemon sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="$SONAR_ORGANIZATION" \
+            -Dsonar.projectKey="$SONAR_PROJECT_KEY"
+      - name: Read the analysis report link
+        run: |
+          url=$(sed -n 's/^dashboardUrl=//p' backend/build/sonar/report-task.txt)
+          [[ "$url" == https://sonarcloud.io/dashboard\?* ]]
+          printf '[Open the SonarQube Cloud report](<%s>)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check the SonarQube Cloud quality gate
+        uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+        with:
+          scanMetadataReportFile: backend/build/sonar/report-task.txt
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  audit-comment:
+    name: Publish PR Lighthouse reports
+    needs: [lighthouse]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            const issue_number = context.issue.number
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number })
+            if (pr.state !== 'open' || pr.head.sha !== context.payload.pull_request.head.sha) return
+
+            // Reuse existing audit comments when updating them to show Lighthouse alone.
+            const marker = '<!-- reflectoflow-sonarqube-cloud -->'
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
+            const lighthouseStatus = { success: 'Passed', failure: 'Failed' }[process.env.LIGHTHOUSE_RESULT]
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner, repo, run_id: context.runId,
+            })
+            const lighthouseLinks = []
+            for (const [device, label] of [['mobile', 'Mobile'], ['desktop', 'Desktop']]) {
+              const artifact = artifacts.find((item) => item.name === `lighthouse-${device}` && !item.expired)
+              if (artifact) lighthouseLinks.push(`[${label} report](${run}/artifacts/${artifact.id})`)
+            }
+            const body = [
+              marker,
+              '### ReflectoFlow accessibility audit',
+              `**Lighthouse CI:** ${lighthouseStatus ?? 'Unavailable'}`,
+              lighthouseLinks.join(' · ') || 'No Lighthouse report artifacts are available.',
+              `[View the audit run](${run}) · Commit \`${pr.head.sha.slice(0, 7)}\``,
+            ].join('\n\n')
+
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const previous = comments.find((comment) =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker))
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body })
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body })
+            }
+
+  lighthouse:
+    name: Lighthouse CI (${{ matrix.device }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mobile, desktop]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts
+      - name: Audit main pages
+        env:
+          LIGHTHOUSE_DEVICE: ${{ matrix.device }}
+        run: npm run audit:lighthouse
+      - name: Summarize Lighthouse scores
+        if: ${{ !cancelled() && hashFiles('frontend/lighthouse-reports/manifest.json') != '' }}
+        env:
+          LIGHTHOUSE_DEVICE: ${{ matrix.device }}
+        run: node ../.github/scripts/summarize-lighthouse.cjs >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-${{ matrix.device }}
+          path: frontend/lighthouse-reports/
+          if-no-files-found: error
+          retention-days: 90

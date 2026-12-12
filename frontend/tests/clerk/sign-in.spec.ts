@@ -83,7 +83,7 @@ async function signIn(
   ).first()
 
   const sessionEstablished = page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 }
   )
@@ -103,7 +103,7 @@ async function signIn(
   }
 
   await page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 }
   )
@@ -167,7 +167,7 @@ test.describe('Sign In Interface', () => {
     await expect(page).toHaveURL(/\/sign-in/)
 
     const hasSession = await page.evaluate(() => {
-      return Boolean((window as any).Clerk?.session)
+      return Boolean(window.Clerk?.session)
     })
 
     expect(hasSession).toBe(false)
@@ -187,7 +187,7 @@ test.describe('Sign In Interface', () => {
     await expect(page).toHaveURL(/\/sign-in/)
 
     const hasSession = await page.evaluate(() => {
-      return Boolean((window as any).Clerk?.session)
+      return Boolean(window.Clerk?.session)
     })
 
     expect(hasSession).toBe(false)
