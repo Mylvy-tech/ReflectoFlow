@@ -357,6 +357,12 @@
     "backToWork": "Retour au travail assigné",
     "workDetails": {
       "title": "Détails du travail",
+      "context": "Demande n° {id} · {client}, {city}",
+      "intro": "Les renseignements nécessaires avant de consigner le relevé du site.",
+      "evaluation": "Évaluation de site · n° {id}",
+      "pending": "À faire",
+      "at": "Évaluation chez {client}",
+      "notAssigned": "Cette évaluation est indisponible ou ne vous est plus assignée.",
       "visitTitle": "Relevé du site",
       "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
       "record": "Consigner l’évaluation",

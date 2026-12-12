@@ -357,6 +357,12 @@
     "backToWork": "Back to assigned work",
     "workDetails": {
       "title": "Work details",
+      "context": "Request #{id} · {client}, {city}",
+      "intro": "The information you need before recording the site visit.",
+      "evaluation": "Site evaluation · #{id}",
+      "pending": "To do",
+      "at": "Evaluation at {client}’s",
+      "notAssigned": "This evaluation is unavailable or no longer assigned to you.",
       "visitTitle": "Site visit record",
       "visitHelp": "After the visit, record the measurements and installation conditions.",
       "record": "Record site evaluation",

@@ -136,7 +136,7 @@ watch(
     {{ t('errors.account') }}
   </div>
 
-  <RouterView v-else-if="canAccessRoute" />
+  <RouterView v-else-if="canAccessRoute" :class="{ 'site-evaluation-worksheet': route.meta.evaluationWorksheet }" />
 
   <div v-else class="account-status">
     {{ t('app.checkingAccess') }}

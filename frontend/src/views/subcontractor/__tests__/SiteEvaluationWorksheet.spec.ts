@@ -7,11 +7,13 @@ import App from '@/App.vue'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
 import { withSiteEvaluationRoutes } from '@/router/siteEvaluationRoutes'
+import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
 
 it('records, corrects, and carries the assigned surfaces before a confirmed exit clears the draft', async () => {
   const fixture = {
+    type: 'SITE_EVALUATION',
     id: 42,
-    quoteRequestId: 'Q-1042',
+    quoteRequestId: '328c5cd5-7432-4e39-8bb0-62d03a9278cc',
     clientName: 'Marie Tremblay',
     clientPhone: '5145550130',
     street: '84 rue des Érables',
@@ -21,7 +23,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     startsAt: '2027-03-15T14:00:00Z',
     endsAt: '2027-03-15T16:00:00Z',
     status: 'IN_PROGRESS',
-  }
+  } satisfies AssignedSiteEvaluation
   const readEvaluation = vi.fn(async () => Response.json(fixture))
   vi.stubGlobal('fetch', readEvaluation)
   const previousLocale = i18n.global.locale.value
@@ -32,7 +34,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const placeholder = { template: '<h1>Assigned work</h1>' }
   const router = createRouter(withSiteEvaluationRoutes({
     history: createMemoryHistory(),
-    routes: [{
+    routes: [{ name: 'quote-request', path: '/quote-request', component: placeholder }, {
       path: '/subcontractor',
       component: RouterView,
       children: [
@@ -67,6 +69,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const row = () => wrapper.get('ol.recorded-surfaces li').text()
 
   try {
+    await vi.waitFor(() => expect(wrapper.get('[data-test="detail-card"]').get('h2').text()).toBe(`Site evaluation · #${fixture.quoteRequestId}`))
     await click('Record site evaluation')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl))
     await click('Add a surface')
@@ -74,7 +77,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
       expect.stringMatching(/\/api\/site-evaluations\/42$/),
       expect.objectContaining({ method: 'GET', headers: expect.objectContaining({ Authorization: 'Bearer sub-token' }) }),
     )
-    expect(wrapper.get('aside').text()).toContain('Request #Q-1042')
+    expect(wrapper.get('aside').text()).toContain(`Request #${fixture.quoteRequestId}`)
     await submit()
     expect(wrapper.get('[role="alert"]').text()).toContain('Required information is missing')
 
@@ -104,11 +107,12 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await click('Keep working')
     expect(row()).toContain('Office window')
 
-    readEvaluation.mockResolvedValueOnce(Response.json({ ...fixture, id: 43, quoteRequestId: 'Q-1043' }))
+    const secondReference = '8645cbf2-1cb6-4e15-af4c-8b53aeb69e0d'
+    readEvaluation.mockResolvedValueOnce(Response.json({ ...fixture, id: 43, quoteRequestId: secondReference }))
     const secondEvaluation = router.push('/subcontractor/work/43/surfaces')
     await click('Exit without submitting')
     await secondEvaluation
-    await vi.waitFor(() => expect(wrapper.get('aside').text()).toContain('Request #Q-1043'))
+    await vi.waitFor(() => expect(wrapper.get('aside').text()).toContain(`Request #${secondReference}`))
     expect(wrapper.text()).toContain('No surfaces added.')
     expect(wrapper.text()).not.toContain('Office window')
 
@@ -138,6 +142,11 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await click('Record site evaluation')
     await vi.waitFor(() => expect(wrapper.text()).toContain('No surfaces added.'))
     expect(wrapper.text()).not.toContain('Private window')
+
+    i18n.global.locale.value = 'fr'
+    readEvaluation.mockResolvedValueOnce(new Response(null, { status: 404 }))
+    await router.push(detailsUrl)
+    await vi.waitFor(() => expect(wrapper.get('[data-test="detail-load-error"]').text()).toContain('ne vous est plus assignée'))
   } finally {
     wrapper.unmount()
     i18n.global.locale.value = previousLocale

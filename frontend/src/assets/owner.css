@@ -136,6 +136,10 @@
   color: var(--color-heading);
 }
 
+.owner-layout.site-evaluation-worksheet > .site-footer {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .owner-layout h1 {
     font-size: var(--font-size-h1-mobile);

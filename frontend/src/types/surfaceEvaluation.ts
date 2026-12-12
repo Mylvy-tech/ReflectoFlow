@@ -3,6 +3,7 @@ export const recommendedFilms = [
 ] as const
 
 export interface AssignedSiteEvaluation {
+  type: 'SITE_EVALUATION'
   id: number
   quoteRequestId: string
   clientName: string
