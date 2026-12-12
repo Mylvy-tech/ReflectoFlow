@@ -5,21 +5,37 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcontractorResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SubmissionOutcome;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
+import com.mylvy.reflectoflow.Validation.SiteEvaluationSubmissionValidator;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -32,18 +48,22 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private static final String STARTS_AT_FIELD = "startsAt";
     private static final String STARTS_AT_IN_THE_PAST = "siteEvaluation.startsAt.past";
+    private static final Logger log = LoggerFactory.getLogger(SiteEvaluationServiceImpl.class);
 
     private final QuoteRequestRepository quoteRequests;
     private final SubcontractorRepository subcontractors;
     private final SiteEvaluationRepository siteEvaluations;
+    private final WindowMeasurementRepository windows;
     private final SiteEvaluationResponseMapper responseMapper;
     private final TransactionalOperator transactions;
     private final Clock clock;
     private final Duration evaluationDuration;
+    private QuoteService quoteService;
 
     public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
                                      SubcontractorRepository subcontractors,
                                      SiteEvaluationRepository siteEvaluations,
+                                     WindowMeasurementRepository windows,
                                      SiteEvaluationResponseMapper responseMapper,
                                      TransactionalOperator transactions,
                                      Clock clock,
@@ -51,10 +71,16 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
+        this.windows = windows;
         this.responseMapper = responseMapper;
         this.transactions = transactions;
         this.clock = clock;
         this.evaluationDuration = Duration.ofMinutes(durationMinutes);
+    }
+
+    @Autowired(required = false)
+    void setQuoteService(QuoteService quoteService) {
+        this.quoteService = quoteService;
     }
 
     @Override
@@ -82,6 +108,86 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
         return transactions.transactional(assignment)
                 .onErrorMap(DuplicateKeyException.class, QuoteRequestAlreadyHandledException::new);
+    }
+
+    @Override
+    public Mono<SiteEvaluationSubmissionResponseDTO> submitSiteEvaluation(
+            int id, String clerkSubject, SiteEvaluationSubmissionRequest request) {
+        return subcontractors.findByClerkUserId(clerkSubject)
+                .filter(Subcontractor::active)
+                .switchIfEmpty(Mono.error(new SubcontractorAccountLinkDeniedException()))
+                .flatMap(actor -> submitAssignedEvaluation(id, actor.id(), request));
+    }
+
+    private Mono<SiteEvaluationSubmissionResponseDTO> submitAssignedEvaluation(
+            int id, int subcontractorId, SiteEvaluationSubmissionRequest request) {
+        Map<String, String> errors = SiteEvaluationSubmissionValidator.validateRequest(request);
+        Mono<SiteEvaluation> assigned = findAssignedInProgress(id, subcontractorId);
+        if (!errors.isEmpty()) {
+            return transactions.transactional(assigned.then())
+                    .thenReturn(new SiteEvaluationSubmissionResponseDTO(SubmissionOutcome.INVALID_DETAILS, null, null, errors));
+        }
+
+        return Mono.defer(() -> {
+            Instant completedAt = clock.instant().truncatedTo(ChronoUnit.MICROS);
+            Mono<Void> save = assigned.flatMap(evaluation -> {
+                List<WindowMeasurement> measurements = request.windowMeasurements().stream()
+                        .map(input -> buildMeasurement(id, input)).toList();
+                SiteEvaluation completed = complete(evaluation, request, completedAt);
+                return saveCompleted(completed, measurements);
+            });
+            return transactions.transactional(save).then(Mono.defer(() -> calculateQuote(id, completedAt)));
+        });
+    }
+
+    private SiteEvaluation complete(SiteEvaluation evaluation, SiteEvaluationSubmissionRequest request,
+                                    Instant completedAt) {
+        return new SiteEvaluation(evaluation.id(), evaluation.quoteRequestId(), evaluation.subcontractorId(),
+                evaluation.startsAt(), evaluation.endsAt(), evaluation.assignedAt(), SiteEvaluationStatus.COMPLETED,
+                completedAt, cleanText(request.installationDifficulty()), request.expectedWorkHours(),
+                cleanText(request.siteNotes()));
+    }
+
+    private Mono<SiteEvaluation> findAssignedInProgress(int id, int subcontractorId) {
+        return siteEvaluations.findForUpdateById(id)
+                .filter(evaluation -> evaluation.subcontractorId() == subcontractorId
+                        && evaluation.status() == SiteEvaluationStatus.IN_PROGRESS)
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned in-progress site evaluation not found")));
+    }
+
+    private Mono<Void> saveCompleted(SiteEvaluation completed, List<WindowMeasurement> measurements) {
+        return siteEvaluations.save(completed)
+                .thenMany(windows.saveAll(measurements))
+                .then();
+    }
+
+    private Mono<SiteEvaluationSubmissionResponseDTO> calculateQuote(int id, Instant completedAt) {
+        SiteEvaluationSubmissionResponseDTO failed = new SiteEvaluationSubmissionResponseDTO(
+                SubmissionOutcome.SAVED_QUOTE_FAILED, completedAt, null, Map.of());
+        return Mono.defer(() -> {
+                    if (quoteService == null) {
+                        log.warn("UC-14 is unavailable for completed site evaluation {}", id);
+                        return Mono.empty();
+                    }
+                    return quoteService.calculateQuote(id);
+                })
+                .map(quote -> new SiteEvaluationSubmissionResponseDTO(SubmissionOutcome.SAVED_QUOTE_READY,
+                        completedAt, new QuoteSummaryResponseDTO(quote.quoteId(), quote.totalAmount(), quote.status()), Map.of()))
+                .defaultIfEmpty(failed)
+                .onErrorResume(error -> {
+                    log.warn("UC-14 failed for completed site evaluation {}", id, error);
+                    return Mono.just(failed);
+                });
+    }
+
+    private static WindowMeasurement buildMeasurement(int siteEvaluationId, WindowMeasurementRequestDto input) {
+        return new WindowMeasurement(null, siteEvaluationId, cleanText(input.location()), input.width(), input.height(),
+                input.quantity().intValueExact(), cleanText(input.surfaceType()), QuoteFilmType.valueOf(input.recommendedFilm()),
+                input.materialAmount(), input.materialAmount() == null ? null : input.materialUnit());
+    }
+
+    private static String cleanText(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private Mono<QuoteRequest> findNewRequest(String quoteRequestId) {

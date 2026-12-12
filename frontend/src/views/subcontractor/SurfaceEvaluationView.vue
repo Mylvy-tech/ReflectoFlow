@@ -70,14 +70,24 @@ const acknowledgementMessage = computed(() => {
   return t('surfaceEvaluation.added', surfaceCount.value)
 })
 
-function open() {
+async function open() {
   store.start(props.siteEvaluationId)
   row.value = null
   acknowledgement.value = undefined
+  const [affected] = store.correction.surfaces
+  if (affected) {
+    const [index, errors] = affected
+    const surface = store.windowMeasurements[index]
+    if (surface) return editSurface(index, surface, errors)
+  }
+  if (store.correction.missingSurfaces) {
+    await nextTick()
+    listHeading.value?.focus()
+  }
 }
 
 watch(evaluation, (assigned) => {
-  if (assigned) open()
+  if (assigned) void open()
 })
 
 function continueToDetails() {
@@ -88,10 +98,14 @@ function continueToDetails() {
   })
 }
 
-async function openSurfaceForm(selectedRow: number, values: Record<Field, string>) {
+async function openSurfaceForm(selectedRow: number, values: Record<Field, string>, errors: FieldErrors = {}) {
   row.value = selectedRow
   form.value = values
-  fieldErrors.value = {}
+  if (Object.keys(errors).length) {
+    await showFieldErrors(errors)
+    return
+  }
+  fieldErrors.value = errors
   await nextTick()
   formPanel.value?.querySelector('input')?.focus()
 }
@@ -100,8 +114,8 @@ function addSurface() {
   void openSurfaceForm(surfaceCount.value, blankForm())
 }
 
-function editSurface(selectedRow: number, surface: SurfaceInput) {
-  void openSurfaceForm(selectedRow, {
+function editSurface(selectedRow: number, surface: SurfaceInput, errors?: FieldErrors) {
+  return openSurfaceForm(selectedRow, {
     location: surface.location,
     width: formatNumber(surface.width),
     height: formatNumber(surface.height),
@@ -109,7 +123,7 @@ function editSurface(selectedRow: number, surface: SurfaceInput) {
     surfaceType: surface.surfaceType,
     recommendedFilm: surface.recommendedFilm,
     materialAmount: surface.materialAmount === null ? '' : formatNumber(surface.materialAmount),
-  })
+  }, errors)
 }
 
 function readDecimal(value: string): number {
@@ -169,6 +183,8 @@ function submitSurface() {
 function confirmSurface(row: number, input: SurfaceInput) {
   const updating = row < surfaceCount.value
   store.recordSurface(row, input)
+  store.fieldErrors = Object.fromEntries(Object.entries(store.fieldErrors)
+    .filter(([field]) => field !== 'windowMeasurements' && !field.startsWith(`windowMeasurements[${row}]`)))
   acknowledgement.value = updating ? { kind: 'updated', row } : { kind: 'added' }
   void showRecordedSurfaces()
 }
@@ -188,6 +204,9 @@ function fieldDescription(field: Field) {
 
 function fieldError(field: Field) {
   const error = fieldErrors.value[field]
+  if (error === 'unit') return t(`surfaceEvaluation.units.${field === 'materialAmount' ? 'material' : 'dimensions'}`)
+  if (error === 'unsupported') return t('surfaceEvaluation.errors.recommendedFilm.required')
+  if (error === 'positive' && field === 'quantity') return t('surfaceEvaluation.quantityHint')
   if (error) return t(`surfaceEvaluation.errors.${field}.${error}`)
 }
 
@@ -286,6 +305,9 @@ function formatNumber(value: number) {
 
         <section v-else class="owner-card surface-card" aria-labelledby="recorded-surfaces-title">
           <h2 id="recorded-surfaces-title" ref="listHeading" tabindex="-1">{{ t('surfaceEvaluation.recorded') }}</h2>
+          <p v-if="store.correction.missingSurfaces" class="owner-request-error" role="alert">
+            {{ t('surfaceEvaluation.validation.surfaceRequired') }}
+          </p>
           <template v-if="surfaceCount">
             <p v-if="acknowledgementMessage" class="owner-badge" aria-hidden="true">
               {{ acknowledgementMessage }}

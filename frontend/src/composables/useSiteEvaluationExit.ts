@@ -67,7 +67,7 @@ export function useSiteEvaluationExit(
     if (isUnavailable() || session?.account.value?.role !== 'SUBCONTRACTOR' || store.siteEvaluationId !== siteEvaluationId()) return
     const staysInEvaluation =
       Number(to.params.siteEvaluationId) === siteEvaluationId() &&
-      (to.name === 'subcontractor-surface-evaluation' || to.name === 'subcontractor-installation-details')
+      to.meta.evaluationWorksheet === true
     if (staysInEvaluation || (!store.windowMeasurements.length && !hasUnconfirmedInput())) return
 
     return new Promise<boolean>((resolveNavigation) => requestExit({ resolveNavigation }))

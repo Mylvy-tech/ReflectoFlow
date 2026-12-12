@@ -24,7 +24,12 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     endsAt: '2027-03-15T16:00:00Z',
     status: 'IN_PROGRESS',
   } satisfies AssignedSiteEvaluation
-  const readEvaluation = vi.fn(async () => Response.json(fixture))
+  let fieldErrors: Record<string, string> = { expectedWorkHours: 'required' }
+  const readEvaluation = vi.fn(async (_url: string, options?: RequestInit) => Response.json(
+    options?.method === 'PATCH'
+      ? { outcome: 'INVALID_DETAILS', fieldErrors }
+      : fixture,
+  ))
   vi.stubGlobal('fetch', readEvaluation)
   const previousLocale = i18n.global.locale.value
   i18n.global.locale.value = 'en'
@@ -60,7 +65,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
       if (!match) throw new Error(`Button not visible: ${label}`)
       return match
     })
-    button.element.click()
+    await button.trigger('click')
     await flushPromises()
   }
 
@@ -71,7 +76,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   try {
     await vi.waitFor(() => expect(wrapper.get('[data-test="detail-card"]').get('h2').text()).toBe(`Site evaluation · #${fixture.quoteRequestId}`))
     await click('Record site evaluation')
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl), { timeout: 5000 })
     await click('Add a surface')
     expect(readEvaluation).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/site-evaluations\/42$/),
@@ -100,9 +105,30 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
 
     await click('Continue')
     await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
-    expect(row()).toContain('UV')
+    await click('Review evaluation')
+    expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.')
+    await wrapper.get('#evaluation-hours').setValue('2,5')
+    await wrapper.get('#evaluation-notes').setValue('Use the side door.')
     await wrapper.get('a[href$="/surfaces"]').trigger('click')
-    await flushPromises()
+    await click('Continue')
+    expect((wrapper.get('#evaluation-notes').element as HTMLTextAreaElement).value).toBe('Use the side door.')
+    await click('Review evaluation')
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Review evaluation'))
+    await vi.waitFor(() => expect(row()).toContain('UV'))
+    await click('Submit evaluation')
+    await vi.waitFor(() => expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.'))
+    expect((wrapper.get('#evaluation-notes').element as HTMLTextAreaElement).value).toBe('Use the side door.')
+    expect(document.activeElement?.id).toBe('evaluation-hours')
+
+    fieldErrors = { 'windowMeasurements[0].width': 'positive' }
+    await wrapper.get('#evaluation-hours').setValue('3')
+    await click('Review evaluation')
+    await click('Submit evaluation')
+    await vi.waitFor(() => expect(wrapper.get('#surface-width').attributes('aria-invalid')).toBe('true'))
+    expect(document.activeElement?.id).toBe('surface-width')
+    expect((wrapper.get('#surface-location').element as HTMLInputElement).value).toBe('Office window')
+    await set('width', '126')
+    await submit()
     await click('Exit')
     await click('Keep working')
     expect(row()).toContain('Office window')
@@ -152,4 +178,4 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     i18n.global.locale.value = previousLocale
     vi.unstubAllGlobals()
   }
-})
+}, 15_000)

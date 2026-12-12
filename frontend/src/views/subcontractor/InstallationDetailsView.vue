@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import EvaluationDecision from '@/components/EvaluationDecision.vue'
-import RecordedSurfaceList from '@/components/RecordedSurfaceList.vue'
+import FormField from '@/components/FormField.vue'
 import SiteEvaluationStep from '@/components/SiteEvaluationStep.vue'
 import StatusNotice from '@/components/StatusNotice.vue'
 import { useAssignedSiteEvaluation } from '@/composables/useAssignedSiteEvaluation'
@@ -16,30 +16,61 @@ const router = useRouter()
 const store = useSiteEvaluationStore()
 const { evaluation, loading, loadError, unavailable } = useAssignedSiteEvaluation(() => props.siteEvaluationId)
 const { pendingExit, exitEvaluation, keepWorking, discardAndExit } = useSiteEvaluationExit(
-  () => props.siteEvaluationId,
-  { isUnavailable: () => unavailable.value },
+  () => props.siteEvaluationId, { isUnavailable: () => unavailable.value },
 )
-const surfacesRoute = computed(() => ({
-  name: 'subcontractor-surface-evaluation',
-  params: { siteEvaluationId: props.siteEvaluationId },
-}))
-const hasDraft = computed(() =>
-  store.siteEvaluationId === props.siteEvaluationId && store.windowMeasurements.length > 0,
-)
+
+const form = ref<HTMLFormElement>()
+const fieldErrors = ref<Record<string, string>>({})
+const params = computed(() => ({ siteEvaluationId: props.siteEvaluationId }))
+const surfacesRoute = computed(() => ({ name: 'subcontractor-surface-evaluation', params: params.value }))
+const hasDraft = computed(() => store.siteEvaluationId === props.siteEvaluationId && store.windowMeasurements.length > 0)
 
 function open() {
-  if (!hasDraft.value) void router.replace(surfacesRoute.value)
+  if (!hasDraft.value) {
+    void router.replace(surfacesRoute.value)
+    return
+  }
+  const errors = store.correction.installation
+  if (Object.keys(errors).length) void showFieldErrors(errors)
 }
 
-watch(evaluation, (assigned) => {
-  if (assigned) open()
-})
+watch(evaluation, (assigned) => { if (assigned) open() })
+
+async function showFieldErrors(errors: Record<string, string>) {
+  fieldErrors.value = errors
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
+function continueToReview() {
+  const { difficulty, hours, notes } = store.installationInput
+  const entered = hours.trim().replace(',', '.')
+  const workHours = Number(entered)
+  const errors: Record<string, string> = {}
+  if (!entered) errors.expectedWorkHours = 'required'
+  else if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(entered) || workHours < 0.01 || workHours > 999.99) {
+    errors.expectedWorkHours = 'range'
+  }
+  if ([...notes.trim()].length > 1000) errors.siteNotes = 'length'
+  if (Object.keys(errors).length) {
+    void showFieldErrors(errors)
+    return
+  }
+  store.recordDetails(difficulty.trim(), workHours, notes.trim())
+  store.fieldErrors = {}
+  void router.push({ name: 'subcontractor-evaluation-review', params: params.value })
+}
+
+function errorMessage(field: string) {
+  const error = fieldErrors.value[field]
+  return error ? t(`surfaceEvaluation.installation.errors.${field}.${error}`) : undefined
+}
 </script>
 
 <template>
   <EvaluationDecision v-if="unavailable" kind="unavailable" />
   <EvaluationDecision v-else-if="pendingExit" kind="exit" @keep-working="keepWorking" @discard="discardAndExit" />
-  <div v-show="!unavailable && !pendingExit" class="owner-main installation-details">
+  <div v-show="!unavailable && !pendingExit" class="owner-main evaluation-page">
     <header>
       <h1>{{ t('surfaceEvaluation.title') }}</h1>
       <p>{{ t('surfaceEvaluation.installation.intro') }}</p>
@@ -51,66 +82,29 @@ watch(evaluation, (assigned) => {
       </RouterLink>
     </StatusNotice>
     <SiteEvaluationStep v-else-if="evaluation && hasDraft" :evaluation="evaluation" :step="t('surfaceEvaluation.installation.step')">
-      <section class="owner-card installation-card" aria-labelledby="installation-details-title">
+      <form ref="form" class="owner-card evaluation-card" aria-labelledby="installation-details-title" novalidate @submit.prevent="continueToReview">
         <h2 id="installation-details-title">{{ t('surfaceEvaluation.installation.title') }}</h2>
-        <RecordedSurfaceList :surfaces="store.windowMeasurements" />
-        <div class="installation-actions">
-          <RouterLink class="owner-button owner-button--secondary" :to="surfacesRoute">
-            {{ t('surfaceEvaluation.back') }}
-          </RouterLink>
-          <button class="owner-button owner-button--quiet" type="button" @click="exitEvaluation">
-            {{ t('surfaceEvaluation.exit') }}
-          </button>
+        <div class="installation-fields">
+          <FormField id="evaluation-difficulty" :label="t('surfaceEvaluation.installation.difficulty')">
+            <input id="evaluation-difficulty" v-model="store.installationInput.difficulty" type="text">
+          </FormField>
+          <FormField id="evaluation-hours" :label="t('surfaceEvaluation.installation.hours')" required
+            :hint="t('surfaceEvaluation.installation.hoursHint')" :error="errorMessage('expectedWorkHours')">
+            <input id="evaluation-hours" v-model="store.installationInput.hours" type="text" inputmode="decimal" required
+              :aria-invalid="Boolean(fieldErrors.expectedWorkHours)"
+              :aria-describedby="fieldErrors.expectedWorkHours ? 'evaluation-hours-hint evaluation-hours-error' : 'evaluation-hours-hint'">
+          </FormField>
         </div>
-      </section>
+        <FormField id="evaluation-notes" :label="t('surfaceEvaluation.installation.notes')" :error="errorMessage('siteNotes')">
+          <textarea id="evaluation-notes" v-model="store.installationInput.notes" rows="1" :aria-invalid="Boolean(fieldErrors.siteNotes)"
+            :aria-describedby="fieldErrors.siteNotes ? 'evaluation-notes-error' : undefined" />
+        </FormField>
+        <div class="evaluation-actions">
+          <button class="owner-button" type="submit">{{ t('surfaceEvaluation.installation.review') }}</button>
+          <RouterLink class="owner-button owner-button--secondary" :to="surfacesRoute">{{ t('surfaceEvaluation.back') }}</RouterLink>
+          <button class="owner-button owner-button--quiet" type="button" @click="exitEvaluation">{{ t('surfaceEvaluation.exit') }}</button>
+        </div>
+      </form>
     </SiteEvaluationStep>
   </div>
 </template>
-
-<style scoped>
-.installation-details {
-  overflow-wrap: anywhere;
-}
-
-header,
-.installation-card {
-  display: grid;
-}
-
-header {
-  gap: var(--space-8);
-}
-
-header p {
-  color: var(--color-text-muted);
-}
-
-.installation-card {
-  gap: var(--space-16);
-  border-color: var(--color-border);
-}
-
-.installation-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12);
-}
-
-.installation-actions .owner-button {
-  width: min(220px, 100%);
-}
-
-@media (max-width: 700px) {
-  .installation-details {
-    gap: var(--space-24);
-  }
-
-  .installation-card {
-    padding: var(--space-16);
-  }
-
-  .installation-actions .owner-button {
-    width: 100%;
-  }
-}
-</style>

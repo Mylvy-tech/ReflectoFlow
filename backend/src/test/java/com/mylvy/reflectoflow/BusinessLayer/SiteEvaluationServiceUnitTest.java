@@ -2,9 +2,11 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
@@ -15,6 +17,8 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
@@ -22,11 +26,15 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableEx
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
 import com.mylvy.reflectoflow.TestData;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +57,7 @@ class SiteEvaluationServiceUnitTest {
     private final QuoteRequestRepository quoteRequests = mock(QuoteRequestRepository.class);
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
+    private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final TransactionalOperator transactions = mock(TransactionalOperator.class);
 
     private SiteEvaluationServiceImpl service;
@@ -57,8 +66,33 @@ class SiteEvaluationServiceUnitTest {
     void setUp() {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
         service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations,
-                Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
+                windows, Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
                 Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
+    }
+
+    @Test
+    void submissionDoesNotStartQuoteCalculationWhenSavingMeasurementsFails() {
+        int evaluationId = 42;
+        String clerkSubject = "assigned-subcontractor";
+        QuoteService quotes = mock(QuoteService.class);
+        service.setQuoteService(quotes);
+        SiteEvaluation evaluation = new SiteEvaluation(evaluationId, 1, SUBCONTRACTOR_ID, TOMORROW_NINE,
+                TOMORROW_NINE.plusSeconds(3600), NOW, SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
+        when(subcontractors.findByClerkUserId(clerkSubject))
+                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+        when(siteEvaluations.findForUpdateById(evaluationId)).thenReturn(Mono.just(evaluation));
+        when(siteEvaluations.save(any(SiteEvaluation.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        IllegalStateException saveFailure = new IllegalStateException("Measurements could not be saved");
+        when(windows.saveAll(anyList())).thenReturn(Flux.error(saveFailure));
+        WindowMeasurementRequestDto row = new WindowMeasurementRequestDto("Living room", new BigDecimal("120"),
+                new BigDecimal("118"), "cm", BigDecimal.ONE, null, "SOLAR", null, null);
+        SiteEvaluationSubmissionRequest request = new SiteEvaluationSubmissionRequest(List.of(row), null,
+                new BigDecimal("2.5"), null);
+
+        StepVerifier.create(service.submitSiteEvaluation(evaluationId, clerkSubject, request))
+                .expectErrorMatches(error -> error == saveFailure)
+                .verify();
+        verifyNoInteractions(quotes);
     }
 
     private static Subcontractor subcontractor(int id, String name, boolean active) {

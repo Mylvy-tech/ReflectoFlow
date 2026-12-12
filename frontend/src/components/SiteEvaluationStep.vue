@@ -3,14 +3,14 @@ import { useI18n } from 'vue-i18n'
 import SurfaceEvaluationAppointment from '@/components/SurfaceEvaluationAppointment.vue'
 import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
 
-defineProps<{ evaluation: AssignedSiteEvaluation; step: string }>()
+defineProps<{ evaluation: AssignedSiteEvaluation; step?: string }>()
 const { t } = useI18n()
 </script>
 
 <template>
   <div class="evaluation-layout">
     <div class="evaluation-task">
-      <div class="evaluation-steps">
+      <div v-if="step" class="evaluation-steps">
         <p aria-current="step">{{ step }}</p>
         <p>{{ t('surfaceEvaluation.steps') }}</p>
       </div>

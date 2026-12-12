@@ -1,7 +1,8 @@
 import { inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey, type AccountSession } from '@/auth/accountSession'
-import { ApiError, getJson, requireAccountToken } from '@/services/api'
+import { ApiError } from '@/services/api'
+import { SiteEvaluationApiService } from '@/services/siteEvaluationApiService'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
 
@@ -27,8 +28,7 @@ export function useAssignedSiteEvaluation(siteEvaluationId: () => number, { show
     try {
       if (!Number.isSafeInteger(id) || id < 1 || id > 2_147_483_647) throw new ApiError('not-found')
       await session?.ensureLinked?.()
-      const token = await requireAccountToken(session)
-      const found = await getJson<AssignedSiteEvaluation>(`/api/site-evaluations/${id}`, locale.value, token)
+      const found = await new SiteEvaluationApiService(session, locale.value).open(id)
       if (!current) return
       if (found.id !== id) throw new ApiError('not-found')
       if (found.status !== 'IN_PROGRESS') {

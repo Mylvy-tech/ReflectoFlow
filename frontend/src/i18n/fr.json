@@ -274,7 +274,50 @@
     "installation": {
       "title": "Conditions de pose",
       "intro": "Précisez les conditions de pose pour l’ensemble de la visite.",
-      "step": "Étape 2 sur 3 · Conditions de pose"
+      "step": "Étape 2 sur 3 · Conditions de pose",
+      "difficulty": "Difficulté d’installation",
+      "hours": "Temps de travail prévu (h)",
+      "hoursHint": "Indiquez la durée en heures.",
+      "notes": "Notes sur le site",
+      "review": "Vérifier l’évaluation",
+      "errors": {
+        "expectedWorkHours": {
+          "required": "Indiquez le temps de travail prévu en heures.",
+          "range": "Indiquez un temps de travail entre 0,01 et 999,99 heures."
+        },
+        "siteNotes": { "length": "Saisissez au maximum 1 000 caractères." }
+      }
+    },
+    "review": {
+      "title": "Vérifier l’évaluation",
+      "intro": "Vérifiez les données relevées avant de terminer l’évaluation.",
+      "step": "Étape 3 sur 3 · Vérification",
+      "findings": "Relevés du site",
+      "calculation": "Après l’enregistrement, le calcul de la soumission démarre automatiquement.",
+      "submit": "Soumettre l’évaluation",
+      "editDetails": "Modifier les conditions",
+      "editSurfaces": "Modifier les surfaces",
+      "evaluation": "Évaluation",
+      "retry": "Réessayer",
+      "reviewEntries": "Revoir les données",
+      "saving": {
+        "title": "Enregistrement de l’évaluation",
+        "intro": "Gardez cet écran ouvert pendant l’enregistrement.",
+        "messageTitle": "Enregistrement en cours",
+        "message": "Patientez pendant l’enregistrement du relevé."
+      },
+      "saveError": {
+        "title": "L’évaluation n’a pas pu être enregistrée",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Réessayez l’enregistrement",
+        "message": "L’enregistrement n’a pas pu être confirmé. Vos données sont disponibles pour réessayer."
+      },
+      "offline": {
+        "title": "Connexion interrompue",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Vérifiez votre connexion",
+        "message": "Reconnectez-vous, puis réessayez. L’enregistrement n’a pas pu être confirmé."
+      }
     },
     "unavailable": {
       "title": "Évaluation indisponible",
@@ -284,9 +327,11 @@
     },
     "requiredHint": "Les champs marqués d’un * sont obligatoires.",
     "quantityHint": "Nombre entier supérieur à 0.",
+    "units": { "dimensions": "Indiquez les dimensions en centimètres.", "material": "Indiquez la quantité de matériau en mètres carrés." },
     "chooseFilm": "Choisir une pellicule",
     "validation": {
       "missing": "Il manque des données obligatoires",
+      "surfaceRequired": "Consignez au moins une fenêtre ou surface avant de soumettre l’évaluation.",
       "width": "Corrigez la largeur",
       "invalid": "Corrigez les champs signalés",
       "add": "La surface n’a pas été ajoutée. Les autres valeurs sont conservées.",

@@ -274,7 +274,50 @@
     "installation": {
       "title": "Installation details",
       "intro": "Record the installation conditions for the entire visit.",
-      "step": "Step 2 of 3 · Installation details"
+      "step": "Step 2 of 3 · Installation details",
+      "difficulty": "Installation difficulty",
+      "hours": "Expected work time (h)",
+      "hoursHint": "Enter the duration in hours.",
+      "notes": "Site notes",
+      "review": "Review evaluation",
+      "errors": {
+        "expectedWorkHours": {
+          "required": "Enter the expected work time in hours.",
+          "range": "Enter a work time between 0.01 and 999.99 hours."
+        },
+        "siteNotes": { "length": "Enter no more than 1,000 characters." }
+      }
+    },
+    "review": {
+      "title": "Review evaluation",
+      "intro": "Check the site details before completing the evaluation.",
+      "step": "Step 3 of 3 · Review",
+      "findings": "Site measurements",
+      "calculation": "After saving, quote calculation starts automatically.",
+      "submit": "Submit evaluation",
+      "editDetails": "Edit installation details",
+      "editSurfaces": "Edit surfaces",
+      "evaluation": "Evaluation",
+      "retry": "Try again",
+      "reviewEntries": "Review entries",
+      "saving": {
+        "title": "Saving the evaluation",
+        "intro": "Keep this screen open while the evaluation is being saved.",
+        "messageTitle": "Saving in progress",
+        "message": "Please wait while the site record is saved."
+      },
+      "saveError": {
+        "title": "Evaluation could not be saved",
+        "intro": "Your entries are still on screen.",
+        "messageTitle": "Try saving again",
+        "message": "The save could not be confirmed. Your entries are available so you can try again."
+      },
+      "offline": {
+        "title": "Connection interrupted",
+        "intro": "Your entries are still on screen.",
+        "messageTitle": "Check your connection",
+        "message": "Reconnect, then try again. The save could not be confirmed."
+      }
     },
     "unavailable": {
       "title": "Evaluation unavailable",
@@ -284,9 +327,11 @@
     },
     "requiredHint": "Fields marked with * are required.",
     "quantityHint": "Whole number greater than 0.",
+    "units": { "dimensions": "Enter dimensions in centimetres.", "material": "Enter the material amount in square metres." },
     "chooseFilm": "Choose a film",
     "validation": {
       "missing": "Required information is missing",
+      "surfaceRequired": "Record at least one window or surface before submitting.",
       "width": "Correct the width",
       "invalid": "Correct the highlighted fields",
       "add": "The surface was not added. Your other values are still here.",

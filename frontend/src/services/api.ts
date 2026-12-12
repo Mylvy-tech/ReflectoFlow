@@ -70,6 +70,18 @@ export function getJson<ResponseBody>(
   return requestJson<ResponseBody>(path, language, token, { method: 'GET', cache: 'no-store' })
 }
 
+export function patchJson<ResponseBody>(
+  path: string,
+  payload: unknown,
+  language: string,
+  token: string,
+): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
 async function requestJson<ResponseBody>(
   path: string,
   language: string,
@@ -78,7 +90,7 @@ async function requestJson<ResponseBody>(
 ): Promise<ResponseBody> {
   let response: Response
   const headers: Record<string, string> = { 'Accept-Language': language }
-  if (request.method === 'POST') headers['Content-Type'] = 'application/json'
+  if (request.body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
   try {
     response = await fetch(API_URL + path, { ...request, headers })
