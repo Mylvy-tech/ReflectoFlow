@@ -1,10 +1,10 @@
+
 package com.mylvy.reflectoflow.PresentationLayer.quotePricing;
 
 import com.mylvy.reflectoflow.BusinessLayer.quotePricing.QuotePricingService;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -30,8 +30,7 @@ public class QuotePricingController {
 
         return quotePricingService.getFilmPrice(filmType)
                 .switchIfEmpty(Mono.error(
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
+                        new ResourceNotFoundException(
                                 "Film price not found for type: " + filmType
                         )
                 ));
@@ -41,8 +40,7 @@ public class QuotePricingController {
     public Mono<LabourRateResponseDTO> getLabourRate() {
         return quotePricingService.getLabourRate()
                 .switchIfEmpty(Mono.error(
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
+                        new ResourceNotFoundException(
                                 "Labour rate configuration not found"
                         )
                 ));

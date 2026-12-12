@@ -6,8 +6,6 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.Mappings;
 
-import java.util.List;
-
 @Mapper(componentModel = "spring")
 public interface FilmPriceResponseMapper {
 
@@ -18,5 +16,4 @@ public interface FilmPriceResponseMapper {
     })
     FilmPriceResponseDTO toResponseDTO(FilmPrice filmPrice);
 
-    List<FilmPriceResponseDTO> entityListToResponseDTO(List<FilmPrice> filmPrices);
 }

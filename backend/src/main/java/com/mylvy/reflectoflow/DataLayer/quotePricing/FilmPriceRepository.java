@@ -9,8 +9,6 @@ import reactor.core.publisher.Mono;
 public interface FilmPriceRepository
         extends ReactiveCrudRepository<FilmPrice, Integer> {
 
-    Mono<FilmPrice> findByFilmPriceIdentifier(String filmPriceIdentifier);
-
     Mono<FilmPrice> findByFilmType(String filmType);
 
     Flux<FilmPrice> findAllByOrderByFilmTypeAsc();

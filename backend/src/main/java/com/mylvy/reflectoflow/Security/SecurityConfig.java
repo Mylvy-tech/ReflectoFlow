@@ -65,7 +65,7 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/quote-requests").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/tracking/*").permitAll()
 
-                        .pathMatchers(HttpMethod.GET, "/api/quote-pricing/**").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/quote-pricing/**").hasRole(Role.OWNER.name())
 
                         .pathMatchers(HttpMethod.POST, "/api/subcontractors/me/account-link")
                         .hasRole(Role.SUBCONTRACTOR.name())

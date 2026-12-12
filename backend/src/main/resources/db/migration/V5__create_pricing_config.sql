@@ -8,7 +8,16 @@ CREATE TABLE film_prices
     film_price_identifier VARCHAR(36)    NOT NULL UNIQUE,
 
     film_type             VARCHAR(50)    NOT NULL UNIQUE
-        CHECK (film_type IN ('PRIVACY', 'HEAT', 'GLARE', 'SECURITY', 'UV', 'APPEARANCE')),
+        CHECK (film_type IN (
+                             'PRIVACY',
+                             'HEAT',
+                             'GLARE',
+                             'SECURITY',
+                             'UV',
+                             'APPEARANCE',
+                             'SOLAR',
+                             'DECORATIVE'
+            )),
     price_per_sqm         NUMERIC(10, 2) NOT NULL CHECK (price_per_sqm >= 0),
     updated_at            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
@@ -28,12 +37,17 @@ INSERT INTO film_prices (
     price_per_sqm
 )
 VALUES
-    (gen_random_uuid()::VARCHAR, 'PRIVACY', 45.00),
-    (gen_random_uuid()::VARCHAR, 'HEAT', 65.00),
-    (gen_random_uuid()::VARCHAR, 'GLARE', 85.00),
-    (gen_random_uuid()::VARCHAR, 'SECURITY', 85.00),
-    (gen_random_uuid()::VARCHAR, 'UV', 85.00),
-    (gen_random_uuid()::VARCHAR, 'APPEARANCE', 95.00);
+    ('a1000000-0000-0000-0000-000000000001', 'PRIVACY', 45.00),
+    ('a1000000-0000-0000-0000-000000000002', 'HEAT', 65.00),
+    ('a1000000-0000-0000-0000-000000000003', 'GLARE', 85.00),
+    ('a1000000-0000-0000-0000-000000000004', 'SECURITY', 85.00),
+    ('a1000000-0000-0000-0000-000000000005', 'UV', 85.00),
+    ('a1000000-0000-0000-0000-000000000006', 'APPEARANCE', 95.00),
+    ('a1000000-0000-0000-0000-000000000007', 'SOLAR', 65.00),
+    ('a1000000-0000-0000-0000-000000000008', 'DECORATIVE', 95.00);
+
+
+
 
 INSERT INTO labour_rate (
     id,
@@ -42,6 +56,6 @@ INSERT INTO labour_rate (
 )
 VALUES (
            1,
-           gen_random_uuid()::VARCHAR,
+           'b1000000-0000-0000-0000-000000000001',
            55.00
        );

@@ -8,7 +8,5 @@ import reactor.core.publisher.Mono;
 
 public interface LabourRateRepository extends ReactiveCrudRepository<LabourRate, Integer> {
 
-    Mono<LabourRate> findAllByLabourRateIdentifier_LabourRateId(String labourRateIdentifierLabourRateId);
-
     Mono<LabourRate> findFirstBy();
 }
