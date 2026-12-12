@@ -88,6 +88,7 @@ class SubcontractorWorkServiceUnitTest {
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
                 .assertNext(work -> {
                     assertThat(work.id()).isEqualTo(5);
+                    assertThat(work.quoteRequestId()).isEqualTo("request-1");
                     assertThat(work.status()).isEqualTo(SiteEvaluationStatus.IN_PROGRESS);
                 })
                 .verifyComplete();

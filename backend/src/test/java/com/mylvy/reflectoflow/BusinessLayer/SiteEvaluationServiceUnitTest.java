@@ -354,20 +354,35 @@ class SiteEvaluationServiceUnitTest {
     }
 
     @Test
-    void change_ofTheSubcontractorOnly_keepsTheExactAppointment_evenWhenItHasPassed() {
+    void change_ofTheSubcontractorOnly_keepsTheExactUpcomingAppointment() {
         givenAChangeableEvaluation();
-        Instant missed = NOW.minus(Duration.ofHours(30)).plusSeconds(17);
-        SiteEvaluation current = new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, missed,
-                missed.plus(Duration.ofMinutes(90)), NOW.minus(Duration.ofDays(3)), SiteEvaluationStatus.IN_PROGRESS);
+        Instant upcoming = TOMORROW_NINE.plusSeconds(17);
+        SiteEvaluation current = new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, upcoming,
+                upcoming.plus(Duration.ofMinutes(90)), NOW.minus(Duration.ofDays(3)), SiteEvaluationStatus.IN_PROGRESS);
         when(siteEvaluations.findForUpdateById(EVALUATION_ID)).thenReturn(Mono.just(current));
 
-        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, missed)))
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, upcoming)))
                 .assertNext(response -> {
                     assertThat(response.subcontractorId()).isEqualTo(OTHER_SUBCONTRACTOR_ID);
-                    assertThat(response.startsAt()).isEqualTo(missed);
+                    assertThat(response.startsAt()).isEqualTo(upcoming);
                     assertThat(response.endsAt()).isEqualTo(current.endsAt());
                 })
                 .verifyComplete();
+    }
+
+    @Test
+    void change_ofTheSubcontractorOnly_onAMissedVisit_asksForANewSlot() {
+        givenAChangeableEvaluation();
+        Instant missed = NOW.minus(Duration.ofDays(1));
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
+                .thenReturn(Mono.just(evaluationAt(missed, SiteEvaluationStatus.IN_PROGRESS)));
+
+        StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, missed)))
+                .expectErrorSatisfies(error -> assertThat(((RequestValidationException) error).getMessageKeyByField())
+                        .isEqualTo(Map.of("startsAt", "siteEvaluation.startsAt.past")))
+                .verify();
+
+        verify(siteEvaluations, never()).save(any());
     }
 
     @Test

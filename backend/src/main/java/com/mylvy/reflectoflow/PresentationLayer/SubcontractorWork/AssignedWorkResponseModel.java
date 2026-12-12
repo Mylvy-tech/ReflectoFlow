@@ -6,6 +6,7 @@ import java.time.Instant;
 public record AssignedWorkResponseModel(
         WorkType type,
         int id,
+        String quoteRequestId,
         String clientName,
         String clientPhone,
         String street,

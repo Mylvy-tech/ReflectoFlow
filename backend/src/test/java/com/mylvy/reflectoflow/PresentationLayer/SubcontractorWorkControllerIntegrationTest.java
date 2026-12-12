@@ -169,6 +169,7 @@ class SubcontractorWorkControllerIntegrationTest {
                 .expectBody()
                 .jsonPath("$.id").isEqualTo(evaluation)
                 .jsonPath("$.clientName").isEqualTo("Marie Tremblay")
+                .jsonPath("$.quoteRequestId").isEqualTo("request-1")
                 .jsonPath("$.status").isEqualTo("IN_PROGRESS");
 
         SiteEvaluation saved = siteEvaluations.findById(evaluation).block();

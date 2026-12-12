@@ -133,7 +133,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         if (current.status() == SiteEvaluationStatus.COMPLETED) {
             return Mono.error(new SiteEvaluationNotChangeableException(current.id()));
         }
-        if (!startsAt.equals(current.startsAt()) && !startsAt.isAfter(clock.instant())) {
+        if (!startsAt.isAfter(clock.instant())) {
             return Mono.error(new RequestValidationException(Map.of(STARTS_AT_FIELD, STARTS_AT_IN_THE_PAST)));
         }
         return Mono.empty();
