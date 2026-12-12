@@ -354,11 +354,11 @@
       }
     },
     "address": "{street}, {city}, {province} {postalCode}",
-    "backToWork": "Retour au travail assign?",
+    "backToWork": "Retour au travail assigné",
     "load": {
-      "loading": "Chargement de l??valuation?",
-      "failed": "Impossible de charger l??valuation.",
-      "network": "V?rifiez votre connexion et r?essayez."
+      "loading": "Chargement de l’évaluation…",
+      "failed": "Impossible de charger l’évaluation.",
+      "network": "Vérifiez votre connexion et réessayez."
     }
   },
   "siteEvaluation": {

@@ -356,7 +356,7 @@
     "address": "{street}, {city}, {province} {postalCode}",
     "backToWork": "Back to assigned work",
     "load": {
-      "loading": "Loading the site evaluation?",
+      "loading": "Loading the site evaluation…",
       "failed": "The site evaluation could not be loaded.",
       "network": "Check your connection and try again."
     }

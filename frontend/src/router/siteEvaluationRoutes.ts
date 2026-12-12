@@ -1,6 +1,6 @@
-import type { RouteRecordRaw, RouterOptions } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 
-const evaluationRoutes: RouteRecordRaw[] = [
+export const siteEvaluationRoutes: RouteRecordRaw[] = [
   {
     path: 'work/:siteEvaluationId(\\d+)/surfaces',
     name: 'subcontractor-surface-evaluation',
@@ -16,14 +16,3 @@ const evaluationRoutes: RouteRecordRaw[] = [
     meta: { evaluationWorksheet: true },
   },
 ]
-
-export function withSiteEvaluationRoutes(options: RouterOptions): RouterOptions {
-  return {
-    ...options,
-    routes: options.routes.map((route) => {
-      const children = route.children
-      if (!children?.some(({ name }) => name === 'subcontractor-site-evaluation')) return route
-      return { ...route, children: [...children, ...evaluationRoutes] }
-    }),
-  }
-}
