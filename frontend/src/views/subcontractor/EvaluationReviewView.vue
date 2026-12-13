@@ -19,13 +19,14 @@ const router = useRouter()
 const store = useSiteEvaluationStore()
 const session = inject(accountSessionKey, null)
 const { evaluation, loading, loadError, unavailable } = useAssignedSiteEvaluation(() => props.siteEvaluationId)
+const submitting = ref(false)
 const { pendingExit, exitEvaluation, keepWorking, discardAndExit } = useSiteEvaluationExit(
-  () => props.siteEvaluationId, { isUnavailable: () => unavailable.value },
+  () => props.siteEvaluationId, { isUnavailable: () => unavailable.value, isSaving: () => submitting.value },
 )
 
-const submitting = ref(false)
 const saveError = ref<'saveError' | 'offline'>()
 const state = computed(() => submitting.value ? 'saving' : saveError.value)
+const noticeTone = { saving: 'info', saveError: 'error', offline: 'warning' } as const
 const params = computed(() => ({ siteEvaluationId: props.siteEvaluationId }))
 const detailsRoute = computed(() => ({ name: 'subcontractor-installation-details', params: params.value }))
 const surfacesRoute = computed(() => ({ name: 'subcontractor-surface-evaluation', params: params.value }))
@@ -49,6 +50,7 @@ async function submitEvaluation() {
   try {
     const result = await store.submit(api)
     if (!result) return
+    submitting.value = false
     if (result.outcome === 'INVALID_DETAILS') {
       const surfaceFields = store.correction.missingSurfaces || store.correction.surfaces.size > 0
       await router.push(surfaceFields ? surfacesRoute.value : detailsRoute.value)
@@ -111,13 +113,18 @@ function showSaveError(error?: unknown) {
     <SiteEvaluationStep v-else-if="evaluation && store.details" :evaluation="evaluation"
       :step="state ? undefined : t('surfaceEvaluation.review.step')">
       <section v-if="state" class="owner-card evaluation-card">
+        <p class="owner-badge evaluation-progress-badge">
+          {{ t(submitting ? 'surfaceEvaluation.review.inProgress' : 'surfaceEvaluation.review.saveUnconfirmed') }}
+        </p>
         <dl class="evaluation-reference">
           <dt>{{ t('surfaceEvaluation.review.evaluation') }}</dt>
           <dd>{{ t('surfaceEvaluation.request', { id: evaluation.quoteRequestId }) }}</dd>
         </dl>
-        <StatusNotice :title="t(`surfaceEvaluation.review.${state}.messageTitle`)" :tone="submitting ? undefined : 'error'">
-          <p>{{ t(`surfaceEvaluation.review.${state}.message`) }}</p>
-        </StatusNotice>
+        <StatusNotice
+          :title="t(`surfaceEvaluation.review.${state}.messageTitle`)"
+          :message="t(`surfaceEvaluation.review.${state}.message`)"
+          :tone="noticeTone[state]"
+        />
         <div v-if="saveError && !submitting" class="evaluation-actions">
           <button class="owner-button" type="button" @click="submitEvaluation">{{ t('surfaceEvaluation.review.retry') }}</button>
           <button class="owner-button owner-button--secondary" type="button" @click="saveError = undefined">

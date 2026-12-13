@@ -101,13 +101,18 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         Mono<SiteEvaluationResponseModel> assignment = findNewRequest(quoteRequestId)
                 .flatMap(quoteRequest -> lockActiveSubcontractor(request.getSubcontractorId())
                         .flatMap(subcontractor -> ensureAvailable(subcontractor, startsAt, endsAt)
-                                .then(Mono.defer(() -> siteEvaluations.save(SiteEvaluation.newAssignment(
-                                        quoteRequest.getId(), subcontractor.id(), startsAt, endsAt, clock.instant()))))
+                                .then(Mono.defer(() -> siteEvaluations.save(newAssignment(
+                                        quoteRequest.getId(), subcontractor.id(), startsAt, endsAt))))
                                 .flatMap(saved -> markEvaluationScheduled(quoteRequest)
                                         .map(updated -> responseMapper.toResponse(updated, subcontractor, saved)))));
 
         return transactions.transactional(assignment)
                 .onErrorMap(DuplicateKeyException.class, QuoteRequestAlreadyHandledException::new);
+    }
+
+    private SiteEvaluation newAssignment(int quoteRequestId, int subcontractorId, Instant startsAt, Instant endsAt) {
+        return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, clock.instant(),
+                SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
     }
 
     @Override
@@ -157,6 +162,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private Mono<Void> saveCompleted(SiteEvaluation completed, List<WindowMeasurement> measurements) {
         return siteEvaluations.save(completed)
+                .flatMap(saved -> windows.deleteBySiteEvaluationId(saved.id()))
                 .thenMany(windows.saveAll(measurements))
                 .then();
     }

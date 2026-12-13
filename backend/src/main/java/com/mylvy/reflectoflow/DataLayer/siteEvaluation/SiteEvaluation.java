@@ -19,10 +19,4 @@ public record SiteEvaluation(
         String installationDifficulty,
         @Column("estimated_hours") BigDecimal expectedWorkHours,
         @Column("notes") String siteNotes) {
-
-    public static SiteEvaluation newAssignment(
-            Integer quoteRequestId, Integer subcontractorId, Instant startsAt, Instant endsAt, Instant assignedAt) {
-        return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, assignedAt,
-                SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
-    }
 }

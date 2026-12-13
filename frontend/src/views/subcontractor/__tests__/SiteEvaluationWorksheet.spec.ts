@@ -92,6 +92,10 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await set('quantity', '2')
     await set('recommendedFilm', 'UV')
     await set('materialAmount', '2.4')
+    await set('width', '120,501')
+    await submit()
+    expect(wrapper.get('#surface-width-error').text()).toContain('no more than two decimal places')
+    await set('width', '120,500')
     await submit()
     expect(row()).toContain('120.5 cm × 80 cm · 2')
 
@@ -103,10 +107,21 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await submit()
     expect(row()).toContain('125 cm × 80 cm · 2')
 
+    await click('Add another surface')
+    await set('location', 'Garage window')
+    await set('width', '100')
+    await set('height', '80')
+    await set('quantity', '1')
+    await set('recommendedFilm', 'PRIVACY')
+    await submit()
+
     await click('Continue')
     await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
     await click('Review evaluation')
     expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.')
+    await wrapper.get('#evaluation-hours').setValue('2,501')
+    await click('Review evaluation')
+    expect(wrapper.get('#evaluation-hours-error').text()).toContain('no more than two decimal places')
     await wrapper.get('#evaluation-hours').setValue('2,5')
     await wrapper.get('#evaluation-notes').setValue('Use the side door.')
     await wrapper.get('a[href$="/surfaces"]').trigger('click')
@@ -115,12 +130,28 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await click('Review evaluation')
     await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Review evaluation'))
     await vi.waitFor(() => expect(row()).toContain('UV'))
+    readEvaluation.mockRejectedValueOnce(new TypeError('Offline'))
     await click('Submit evaluation')
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').classes()).toContain('notice-warning'))
+    expect(row()).toContain('UV')
+    await click('Review entries')
+    let finishSave!: (response: Response) => void
+    const pendingSave = new Promise<Response>((resolve) => { finishSave = resolve })
+    readEvaluation.mockReturnValueOnce(pendingSave)
+    await click('Submit evaluation')
+    expect(wrapper.get('h1').text()).toBe('Saving the evaluation')
+    await router.push('/subcontractor/work/42/installation-details')
+    expect(router.currentRoute.value.name).toBe('subcontractor-evaluation-review')
+    finishSave(Response.json({ outcome: 'INVALID_DETAILS', fieldErrors }))
     await vi.waitFor(() => expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.'))
     expect((wrapper.get('#evaluation-notes').element as HTMLTextAreaElement).value).toBe('Use the side door.')
     expect(document.activeElement?.id).toBe('evaluation-hours')
 
-    fieldErrors = { 'windowMeasurements[0].width': 'positive' }
+    fieldErrors = {
+      'windowMeasurements[0].width': 'positive',
+      'windowMeasurements[1].height': 'positive',
+      expectedWorkHours: 'required',
+    }
     await wrapper.get('#evaluation-hours').setValue('3')
     await click('Review evaluation')
     await click('Submit evaluation')
@@ -129,6 +160,15 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     expect((wrapper.get('#surface-location').element as HTMLInputElement).value).toBe('Office window')
     await set('width', '126')
     await submit()
+    await click('Continue')
+    await vi.waitFor(() => expect(document.activeElement?.id).toBe('surface-height'))
+    expect((wrapper.get('#surface-location').element as HTMLInputElement).value).toBe('Garage window')
+    await set('height', '81')
+    await submit()
+    await click('Continue')
+    await vi.waitFor(() => expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.'))
+    await wrapper.get('a[href$="/surfaces"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Recorded surfaces'))
     await click('Exit')
     await click('Keep working')
     expect(row()).toContain('Office window')

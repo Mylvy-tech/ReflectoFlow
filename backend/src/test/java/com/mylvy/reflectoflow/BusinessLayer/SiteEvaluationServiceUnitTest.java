@@ -82,6 +82,7 @@ class SiteEvaluationServiceUnitTest {
                 .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
         when(siteEvaluations.findForUpdateById(evaluationId)).thenReturn(Mono.just(evaluation));
         when(siteEvaluations.save(any(SiteEvaluation.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(windows.deleteBySiteEvaluationId(evaluationId)).thenReturn(Mono.empty());
         IllegalStateException saveFailure = new IllegalStateException("Measurements could not be saved");
         when(windows.saveAll(anyList())).thenReturn(Flux.error(saveFailure));
         WindowMeasurementRequestDto row = new WindowMeasurementRequestDto("Living room", new BigDecimal("120"),

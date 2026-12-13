@@ -41,6 +41,8 @@ public final class SiteEvaluationSubmissionValidator {
             errors.put("expectedWorkHours", "required");
         } else if (hours.compareTo(MIN_WORK_HOURS) < 0 || hours.compareTo(MAX_WORK_HOURS) > 0) {
             errors.put("expectedWorkHours", "range");
+        } else if (hasExtraPrecision(hours)) {
+            errors.put("expectedWorkHours", "precision");
         }
         String notes = request.siteNotes() == null ? null : request.siteNotes().strip();
         if (notes != null && notes.codePointCount(0, notes.length()) > MAX_NOTES_LENGTH) {
@@ -87,6 +89,12 @@ public final class SiteEvaluationSubmissionValidator {
             errors.put(field, "positive");
         } else if (value.compareTo(MIN_DIMENSION_CM) < 0 || value.compareTo(MAX_DIMENSION_CM) > 0) {
             errors.put(field, "range");
+        } else if (hasExtraPrecision(value)) {
+            errors.put(field, "precision");
         }
+    }
+
+    private static boolean hasExtraPrecision(BigDecimal value) {
+        return value.stripTrailingZeros().scale() > 2;
     }
 }

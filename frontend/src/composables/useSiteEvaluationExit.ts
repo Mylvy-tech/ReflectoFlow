@@ -10,9 +10,10 @@ interface PendingExit {
 
 export function useSiteEvaluationExit(
   siteEvaluationId: () => number,
-  { isUnavailable, hasUnconfirmedInput = () => false }: {
+  { isUnavailable, hasUnconfirmedInput = () => false, isSaving = () => false }: {
     isUnavailable: () => boolean
     hasUnconfirmedInput?: () => boolean
+    isSaving?: () => boolean
   },
 ) {
   const pendingExit = shallowRef<PendingExit | null>(null)
@@ -65,6 +66,7 @@ export function useSiteEvaluationExit(
 
   function confirmLeavingDraft(to: RouteLocationNormalized) {
     if (isUnavailable() || session?.account.value?.role !== 'SUBCONTRACTOR' || store.siteEvaluationId !== siteEvaluationId()) return
+    if (isSaving()) return false
     const staysInEvaluation =
       Number(to.params.siteEvaluationId) === siteEvaluationId() &&
       to.meta.evaluationWorksheet === true

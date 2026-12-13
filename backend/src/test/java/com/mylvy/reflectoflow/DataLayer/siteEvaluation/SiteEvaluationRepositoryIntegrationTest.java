@@ -46,7 +46,7 @@ class SiteEvaluationRepositoryIntegrationTest {
         otherRequestId = saveRequest("request-2");
         subcontractorId = saveSubcontractor("camille@example.com");
         otherSubcontractorId = saveSubcontractor("jules@example.com");
-        siteEvaluations.save(SiteEvaluation.newAssignment(requestId, subcontractorId, NINE, ELEVEN, NINE)).block();
+        siteEvaluations.save(TestData.assignedEvaluation(requestId, subcontractorId, NINE, ELEVEN, NINE)).block();
     }
 
     private int saveRequest(String publicId) {
@@ -86,7 +86,7 @@ class SiteEvaluationRepositoryIntegrationTest {
     @Test
     void aRequestCanHaveOnlyOneSiteEvaluation() {
         StepVerifier.create(siteEvaluations.save(
-                        SiteEvaluation.newAssignment(requestId, otherSubcontractorId, ELEVEN, ELEVEN.plusSeconds(7200), NINE)))
+                        TestData.assignedEvaluation(requestId, otherSubcontractorId, ELEVEN, ELEVEN.plusSeconds(7200), NINE)))
                 .expectError(DataIntegrityViolationException.class)
                 .verify();
     }
@@ -94,7 +94,7 @@ class SiteEvaluationRepositoryIntegrationTest {
     @Test
     void anotherRequest_canBeEvaluatedByTheSameSubcontractorLater() {
         StepVerifier.create(siteEvaluations.save(
-                        SiteEvaluation.newAssignment(otherRequestId, subcontractorId, ELEVEN, ELEVEN.plusSeconds(7200), NINE)))
+                        TestData.assignedEvaluation(otherRequestId, subcontractorId, ELEVEN, ELEVEN.plusSeconds(7200), NINE)))
                 .expectNextCount(1)
                 .verifyComplete();
     }

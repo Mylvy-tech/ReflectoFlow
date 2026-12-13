@@ -206,6 +206,17 @@
   margin: 0;
 }
 
+.evaluation-progress-badge {
+  background: var(--color-pale);
+  color: var(--color-heading);
+}
+
+.evaluation-actions .evaluation-button--awaiting-input {
+  background: var(--color-pale);
+  box-shadow: none;
+  color: var(--color-heading);
+}
+
 @media (max-width: 600px) {
   .installation-fields, .evaluation-review-details dl > div, .evaluation-reference, .evaluation-actions--review {
     grid-template-columns: minmax(0, 1fr);

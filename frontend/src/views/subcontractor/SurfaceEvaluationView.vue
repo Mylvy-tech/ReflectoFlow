@@ -11,6 +11,7 @@ import { useAssignedSiteEvaluation } from '@/composables/useAssignedSiteEvaluati
 import { useSiteEvaluationExit } from '@/composables/useSiteEvaluationExit'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import { recommendedFilms, type SurfaceInput } from '@/types/surfaceEvaluation'
+import { hasMoreThanTwoDecimalPlaces } from '@/utils/siteEvaluationDecimals'
 
 const props = defineProps<{ siteEvaluationId: number }>()
 const store = useSiteEvaluationStore()
@@ -74,12 +75,7 @@ async function open() {
   store.start(props.siteEvaluationId)
   row.value = null
   acknowledgement.value = undefined
-  const [affected] = store.correction.surfaces
-  if (affected) {
-    const [index, errors] = affected
-    const surface = store.windowMeasurements[index]
-    if (surface) return editSurface(index, surface, errors)
-  }
+  if (openSurfaceCorrection()) return
   if (store.correction.missingSurfaces) {
     await nextTick()
     listHeading.value?.focus()
@@ -92,10 +88,22 @@ watch(evaluation, (assigned) => {
 
 function continueToDetails() {
   if (!evaluation.value || !surfaceCount.value) return
+  if (openSurfaceCorrection()) return
   void router.push({
     name: 'subcontractor-installation-details',
     params: { siteEvaluationId: props.siteEvaluationId },
   })
+}
+
+function openSurfaceCorrection(): boolean {
+  for (const index of store.correction.surfaces.keys()) {
+    const surface = store.windowMeasurements[index]
+    if (surface) {
+      void editSurface(index, surface)
+      return true
+    }
+  }
+  return false
 }
 
 async function openSurfaceForm(selectedRow: number, values: Record<Field, string>, errors: FieldErrors = {}) {
@@ -114,7 +122,7 @@ function addSurface() {
   void openSurfaceForm(surfaceCount.value, blankForm())
 }
 
-function editSurface(selectedRow: number, surface: SurfaceInput, errors?: FieldErrors) {
+function editSurface(selectedRow: number, surface: SurfaceInput) {
   return openSurfaceForm(selectedRow, {
     location: surface.location,
     width: formatNumber(surface.width),
@@ -123,7 +131,7 @@ function editSurface(selectedRow: number, surface: SurfaceInput, errors?: FieldE
     surfaceType: surface.surfaceType,
     recommendedFilm: surface.recommendedFilm,
     materialAmount: surface.materialAmount === null ? '' : formatNumber(surface.materialAmount),
-  }, errors)
+  }, store.correction.surfaces.get(selectedRow))
 }
 
 function readDecimal(value: string): number {
@@ -133,7 +141,9 @@ function readDecimal(value: string): number {
 
 function dimensionError(field: 'width' | 'height', value: number) {
   if (!form.value[field].trim()) return 'required'
-  if (value >= 0.01 && value <= 99_999.99) return
+  if (value >= 0.01 && value <= 99_999.99) {
+    return hasMoreThanTwoDecimalPlaces(form.value[field]) ? 'precision' : undefined
+  }
   return value > 0 && Number.isFinite(value) ? 'range' : 'positive'
 }
 
@@ -183,8 +193,6 @@ function submitSurface() {
 function confirmSurface(row: number, input: SurfaceInput) {
   const updating = row < surfaceCount.value
   store.recordSurface(row, input)
-  store.fieldErrors = Object.fromEntries(Object.entries(store.fieldErrors)
-    .filter(([field]) => field !== 'windowMeasurements' && !field.startsWith(`windowMeasurements[${row}]`)))
   acknowledgement.value = updating ? { kind: 'updated', row } : { kind: 'added' }
   void showRecordedSurfaces()
 }
@@ -315,6 +323,9 @@ function formatNumber(value: number) {
             </p>
             <RecordedSurfaceList :surfaces="store.windowMeasurements">
               <template #row-actions="{ surface, index }">
+                <p v-if="store.correction.surfaces.has(index)" class="owner-request-error">
+                  {{ t('surfaceEvaluation.validation.surfaceCorrection') }}
+                </p>
                 <button class="owner-button owner-button--secondary edit-surface" type="button" @click="editSurface(index, surface)">
                   {{ t('surfaceEvaluation.edit', { row: index + 1 }) }}
                 </button>

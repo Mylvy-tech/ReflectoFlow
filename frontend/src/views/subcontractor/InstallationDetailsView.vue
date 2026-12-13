@@ -9,6 +9,7 @@ import StatusNotice from '@/components/StatusNotice.vue'
 import { useAssignedSiteEvaluation } from '@/composables/useAssignedSiteEvaluation'
 import { useSiteEvaluationExit } from '@/composables/useSiteEvaluationExit'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
+import { hasMoreThanTwoDecimalPlaces } from '@/utils/siteEvaluationDecimals'
 
 const props = defineProps<{ siteEvaluationId: number }>()
 const { t } = useI18n()
@@ -51,6 +52,8 @@ function continueToReview() {
   if (!entered) errors.expectedWorkHours = 'required'
   else if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(entered) || workHours < 0.01 || workHours > 999.99) {
     errors.expectedWorkHours = 'range'
+  } else if (hasMoreThanTwoDecimalPlaces(entered)) {
+    errors.expectedWorkHours = 'precision'
   }
   if ([...notes.trim()].length > 1000) errors.siteNotes = 'length'
   if (Object.keys(errors).length) {
@@ -58,7 +61,6 @@ function continueToReview() {
     return
   }
   store.recordDetails(difficulty.trim(), workHours, notes.trim())
-  store.fieldErrors = {}
   void router.push({ name: 'subcontractor-evaluation-review', params: params.value })
 }
 
@@ -104,7 +106,10 @@ function errorMessage(field: string) {
             :aria-describedby="fieldErrors.siteNotes ? 'evaluation-notes-error' : undefined" />
         </FormField>
         <div class="evaluation-actions">
-          <button class="owner-button" type="submit">{{ t('surfaceEvaluation.installation.review') }}</button>
+          <button class="owner-button" type="submit"
+            :class="{ 'evaluation-button--awaiting-input': !store.installationInput.hours.trim() }">
+            {{ t('surfaceEvaluation.installation.review') }}
+          </button>
           <RouterLink class="owner-button owner-button--secondary" :to="surfacesRoute">{{ t('surfaceEvaluation.back') }}</RouterLink>
           <button class="owner-button owner-button--quiet" type="button" @click="exitEvaluation">{{ t('surfaceEvaluation.exit') }}</button>
         </div>

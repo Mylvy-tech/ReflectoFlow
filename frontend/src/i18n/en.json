@@ -283,7 +283,8 @@
       "errors": {
         "expectedWorkHours": {
           "required": "Enter the expected work time in hours.",
-          "range": "Enter a work time between 0.01 and 999.99 hours."
+          "range": "Enter a work time between 0.01 and 999.99 hours.",
+          "precision": "Enter the work time with no more than two decimal places."
         },
         "siteNotes": { "length": "Enter no more than 1,000 characters." }
       }
@@ -298,6 +299,8 @@
       "editDetails": "Edit installation details",
       "editSurfaces": "Edit surfaces",
       "evaluation": "Evaluation",
+      "inProgress": "In progress",
+      "saveUnconfirmed": "Save unconfirmed",
       "retry": "Try again",
       "reviewEntries": "Review entries",
       "saving": {
@@ -332,6 +335,7 @@
     "validation": {
       "missing": "Required information is missing",
       "surfaceRequired": "Record at least one window or surface before submitting.",
+      "surfaceCorrection": "Correct the details for this surface.",
       "width": "Correct the width",
       "invalid": "Correct the highlighted fields",
       "add": "The surface was not added. Your other values are still here.",
@@ -380,12 +384,14 @@
       "width": {
         "required": "Enter the width.",
         "positive": "Enter a width greater than 0.",
-        "range": "Enter a width between 0.01 and 99,999.99 cm."
+        "range": "Enter a width between 0.01 and 99,999.99 cm.",
+        "precision": "Enter the width with no more than two decimal places."
       },
       "height": {
         "required": "Enter the height.",
         "positive": "Enter a height greater than 0.",
-        "range": "Enter a height between 0.01 and 99,999.99 cm."
+        "range": "Enter a height between 0.01 and 99,999.99 cm.",
+        "precision": "Enter the height with no more than two decimal places."
       },
       "quantity": {
         "required": "Enter a quantity.",

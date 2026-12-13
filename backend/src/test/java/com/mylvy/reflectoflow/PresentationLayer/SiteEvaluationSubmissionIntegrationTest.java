@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
@@ -78,12 +79,14 @@ class SiteEvaluationSubmissionIntegrationTest {
                 "camille@example.com", "5145550100", true, SUBJECT, InvitationStatus.SENT, "inv_camille")).block();
         int quoteRequestId = quoteRequests.save(TestData.entity("request-for-evaluation")).block().getId();
         Instant start = Instant.parse("2027-01-12T14:00:00Z");
-        evaluation = siteEvaluations.save(SiteEvaluation.newAssignment(quoteRequestId,
+        evaluation = siteEvaluations.save(TestData.assignedEvaluation(quoteRequestId,
                 assignee.id(), start, start.plusSeconds(3600), start.minusSeconds(86400))).block();
     }
 
     @Test
     void rejectsMissingAndNonpositiveDetailsThenCommitsTheCorrectedEvaluationBeforeCalculatingOnce() {
+        WindowMeasurement previous = windows.save(new WindowMeasurement(null, evaluation.id(), "Original window",
+                new BigDecimal("100.00"), new BigDecimal("80.00"), 1, null, QuoteFilmType.PRIVACY, null, null)).block();
         submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", """
                 {"windowMeasurements":[
                     {"width":132.5,"height":80,"quantity":2,"lengthUnit":"cm","recommendedFilm":"APPEARANCE"},
@@ -100,7 +103,7 @@ class SiteEvaluationSubmissionIntegrationTest {
                         }}
                         """);
 
-        assertIncompleteWithoutCalculation();
+        assertIncompleteWithoutCalculation(previous);
 
         submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT
                 .replace("132.5", "0").replace("\"height\":65", "\"height\":-5")
@@ -113,7 +116,18 @@ class SiteEvaluationSubmissionIntegrationTest {
                         }}
                         """);
 
-        assertIncompleteWithoutCalculation();
+        assertIncompleteWithoutCalculation(previous);
+
+        submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT
+                .replace("132.5", "132.501").replace("\"expectedWorkHours\":2.5", "\"expectedWorkHours\":2.501"))
+                .expectStatus().isOk().expectBody().json("""
+                        {"outcome":"INVALID_DETAILS","fieldErrors":{
+                          "windowMeasurements[0].width":"precision",
+                          "expectedWorkHours":"precision"
+                        }}
+                        """);
+
+        assertIncompleteWithoutCalculation(previous);
 
         when(quoteService.calculateQuote(evaluation.id())).thenReturn(Mono.defer(() ->
                 siteEvaluations.findById(evaluation.id()).flatMap(saved ->
@@ -161,9 +175,10 @@ class SiteEvaluationSubmissionIntegrationTest {
         return windows.findAllBySiteEvaluationIdOrderById(evaluation.id()).count().block();
     }
 
-    private void assertIncompleteWithoutCalculation() {
+    private void assertIncompleteWithoutCalculation(WindowMeasurement previous) {
         assertThat(siteEvaluations.findById(evaluation.id()).block()).isEqualTo(evaluation);
-        assertThat(windowCount()).isZero();
+        assertThat(windows.findAllBySiteEvaluationIdOrderById(evaluation.id()).collectList().block())
+                .containsExactly(previous);
         verifyNoInteractions(quoteService);
     }
 

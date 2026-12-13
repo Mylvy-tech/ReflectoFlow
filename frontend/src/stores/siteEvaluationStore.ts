@@ -47,9 +47,13 @@ export const useSiteEvaluationStore = defineStore('siteEvaluation', {
     },
     recordSurface(row: number, input: SurfaceInput) {
       this.windowMeasurements[row] = input
+      this.fieldErrors = Object.fromEntries(Object.entries(this.fieldErrors)
+        .filter(([field]) => field !== 'windowMeasurements' && !field.startsWith(`windowMeasurements[${row}]`)))
     },
     recordDetails(difficulty: string, hours: number, notes: string) {
       this.details = { installationDifficulty: difficulty, expectedWorkHours: hours, siteNotes: notes }
+      delete this.fieldErrors.expectedWorkHours
+      delete this.fieldErrors.siteNotes
     },
     createPayload(): SubmissionPayload {
       if (!this.details) throw new Error('Installation details are missing')
