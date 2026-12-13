@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { ApiError } from '@/services/api'
 import type { SiteEvaluationApiService } from '@/services/siteEvaluationApiService'
 import type { InstallationDetails, SubmissionPayload, SubmissionResult, SurfaceInput } from '@/types/surfaceEvaluation'
 
@@ -11,7 +12,7 @@ export const useSiteEvaluationStore = defineStore('siteEvaluation', {
     details: null as InstallationDetails | null,
     installationInput: emptyInstallationInput(),
     fieldErrors: {} as Record<string, string>,
-    savedResult: null as { siteEvaluationId: number; result: Exclude<SubmissionResult, { outcome: 'INVALID_DETAILS' }> } | null,
+    savedResult: null as { siteEvaluationId: number; result: SubmissionResult } | null,
   }),
   getters: {
     correction(state) {
@@ -63,16 +64,21 @@ export const useSiteEvaluationStore = defineStore('siteEvaluation', {
       const id = this.siteEvaluationId
       if (id === null) throw new Error('No assigned site evaluation is open')
       const surfaces = this.windowMeasurements
-      const result = await api.submit(id, this.createPayload())
       // A response may arrive after sign-out or after another evaluation was opened.
-      if (this.siteEvaluationId !== id || this.windowMeasurements !== surfaces) return
-      if (result.outcome === 'INVALID_DETAILS') {
-        this.fieldErrors = result.fieldErrors
-      } else {
+      const isCurrentDraft = () => this.siteEvaluationId === id && this.windowMeasurements === surfaces
+      try {
+        const result = await api.submit(id, this.createPayload())
+        if (!isCurrentDraft()) return
         this.$reset()
         this.savedResult = { siteEvaluationId: id, result }
+        return result
+      } catch (error) {
+        if (!isCurrentDraft()) return
+        if (error instanceof ApiError && error.kind === 'validation') {
+          this.fieldErrors = Object.fromEntries(error.fieldErrors.map(({ field, message }) => [field, message]))
+        }
+        throw error
       }
-      return result
     },
     discard(siteEvaluationId: number) {
       if (this.siteEvaluationId === siteEvaluationId) this.$reset()

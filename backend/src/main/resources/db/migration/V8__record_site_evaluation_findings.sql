@@ -1,7 +1,3 @@
-ALTER TABLE site_evaluations
-    ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'IN_PROGRESS' NOT NULL
-        CHECK (status IN ('IN_PROGRESS', 'COMPLETED'));
-
 ALTER TABLE site_evaluations ADD COLUMN completed_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE site_evaluations ADD COLUMN installation_difficulty TEXT;
 ALTER TABLE site_evaluations ADD COLUMN estimated_hours NUMERIC(5, 2) CHECK (estimated_hours > 0);

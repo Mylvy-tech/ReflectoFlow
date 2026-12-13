@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import SurfaceEvaluationAppointment from '@/components/SurfaceEvaluationAppointment.vue'
-import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
+import type { AssignedWork } from '@/types/subcontractorWork'
 
-defineProps<{ evaluation: AssignedSiteEvaluation; step?: string }>()
+defineProps<{ evaluation: AssignedWork; step?: string }>()
 const { t } = useI18n()
 </script>
 

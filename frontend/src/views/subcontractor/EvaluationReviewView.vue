@@ -51,16 +51,15 @@ async function submitEvaluation() {
     const result = await store.submit(api)
     if (!result) return
     submitting.value = false
-    if (result.outcome === 'INVALID_DETAILS') {
-      const surfaceFields = store.correction.missingSurfaces || store.correction.surfaces.size > 0
-      await router.push(surfaceFields ? surfacesRoute.value : detailsRoute.value)
-      return
-    }
     await router.replace(router.hasRoute('subcontractor-evaluation-result')
       ? { name: 'subcontractor-evaluation-result', params: params.value }
       : { name: 'subcontractor-work' })
   } catch (error) {
-    if (error instanceof ApiError && error.kind === 'not-found') {
+    if (error instanceof ApiError && error.kind === 'validation' && error.fieldErrors.length > 0) {
+      submitting.value = false
+      const surfaceFields = store.correction.missingSurfaces || store.correction.surfaces.size > 0
+      await router.push(surfaceFields ? surfacesRoute.value : detailsRoute.value)
+    } else if (error instanceof ApiError && error.kind === 'not-found') {
       await checkAvailability(api, id)
     } else {
       showSaveError(error)

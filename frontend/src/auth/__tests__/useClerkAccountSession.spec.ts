@@ -123,6 +123,37 @@ describe('useClerkAccountSession', () => {
     expect(console.error).not.toHaveBeenCalled()
   })
 
+  it('keeps the account loading until the Subcontractor is linked', async () => {
+    apiSays('user_1', 'SUBCONTRACTOR')
+    let finishLink!: () => void
+    linkMock.mockReturnValue(new Promise((resolve) => { finishLink = () => resolve({ accountLinked: true }) }))
+
+    const { session, accountLoading } = await startSession()
+
+    expect(linkMock).toHaveBeenCalledOnce()
+    expect(accountLoading.value).toBe(true)
+
+    finishLink()
+    await flushPromises()
+
+    expect(accountLoading.value).toBe(false)
+    expect(session.account.value?.role).toBe('SUBCONTRACTOR')
+  })
+
+  it('links again when the portal asks after a temporary failure', async () => {
+    apiSays('user_1', 'SUBCONTRACTOR')
+    linkMock.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ accountLinked: true })
+
+    const { session, accountLoading, accountError } = await startSession()
+
+    expect(accountLoading.value).toBe(false)
+    expect(accountError.value).toBe(false)
+    await session.ensureLinked?.()
+    await session.ensureLinked?.()
+
+    expect(linkMock).toHaveBeenCalledTimes(2)
+  })
+
   // Fails if "no invitation for this person" is logged as an error, or a real error is not logged
   it.each([
     [new ApiError('not-found'), 0],

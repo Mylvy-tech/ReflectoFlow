@@ -62,6 +62,18 @@ export function postJson<ResponseBody>(
   })
 }
 
+export function putJson<ResponseBody>(
+  path: string,
+  payload: unknown,
+  language: string,
+  token: string,
+): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function getJson<ResponseBody>(
   path: string,
   language: string,
@@ -98,6 +110,7 @@ async function requestJson<ResponseBody>(
     throw new ApiError('network')
   }
 
+  if (response.status === 204) return undefined as ResponseBody
   if (response.ok) return (await response.json()) as ResponseBody
   if (response.status === 400) throw await validationError(response)
   if (response.status === 409) {

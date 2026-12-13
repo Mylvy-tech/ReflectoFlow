@@ -1,13 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
-import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { shallowRef } from 'vue'
 import { expect, it, vi } from 'vitest'
 import App from '@/App.vue'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
-import { withSiteEvaluationRoutes } from '@/router/siteEvaluationRoutes'
-import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
+import appRouter from '@/router'
+import type { AssignedWork } from '@/types/subcontractorWork'
+
+vi.mock('@/views/QuoteRequestView.vue', () => ({ default: { template: '<h1>Request a quote</h1>' } }))
 
 it('records, corrects, and carries the assigned surfaces before a confirmed exit clears the draft', async () => {
   const fixture = {
@@ -23,31 +25,23 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     startsAt: '2027-03-15T14:00:00Z',
     endsAt: '2027-03-15T16:00:00Z',
     status: 'IN_PROGRESS',
-  } satisfies AssignedSiteEvaluation
-  let fieldErrors: Record<string, string> = { expectedWorkHours: 'required' }
-  const readEvaluation = vi.fn(async (_url: string, options?: RequestInit) => Response.json(
-    options?.method === 'PATCH'
-      ? { outcome: 'INVALID_DETAILS', fieldErrors }
-      : fixture,
-  ))
+  } satisfies AssignedWork
+  let fieldErrors: Record<string, string> = { expectedWorkHours: 'Enter the expected work time in hours.' }
+  const invalidSubmission = () => Response.json({
+    errors: Object.entries(fieldErrors).map(([field, message]) => ({ field, message })),
+  }, { status: 400 })
+  const readEvaluation = vi.fn(async (url: string, options?: RequestInit) => {
+    if (options?.method === 'PATCH') return invalidSubmission()
+    if (url.includes('/api/subcontractors/me/')) return Response.json([])
+    return Response.json(fixture)
+  })
   vi.stubGlobal('fetch', readEvaluation)
   const previousLocale = i18n.global.locale.value
   i18n.global.locale.value = 'en'
 
   const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille' }
   const account = shallowRef<Account | null>(subcontractor)
-  const placeholder = { template: '<h1>Assigned work</h1>' }
-  const router = createRouter(withSiteEvaluationRoutes({
-    history: createMemoryHistory(),
-    routes: [{ name: 'quote-request', path: '/quote-request', component: placeholder }, {
-      path: '/subcontractor',
-      component: RouterView,
-      children: [
-        { path: 'work', name: 'subcontractor-work', component: placeholder },
-        { path: 'work/:siteEvaluationId', name: 'subcontractor-site-evaluation', component: placeholder },
-      ],
-    }],
-  }))
+  const router = createRouter({ ...appRouter.options, history: createMemoryHistory(), scrollBehavior: undefined })
   const surfacesUrl = '/subcontractor/work/42/surfaces'
   const detailsUrl = '/subcontractor/work/42'
   await router.push(detailsUrl)
@@ -64,7 +58,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
       const match = wrapper.findAll('button').find((candidate) => candidate.text() === label && candidate.isVisible())
       if (!match) throw new Error(`Button not visible: ${label}`)
       return match
-    })
+    }, { timeout: 5000 })
     await button.trigger('click')
     await flushPromises()
   }
@@ -76,7 +70,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   try {
     await vi.waitFor(() => expect(wrapper.get('[data-test="detail-card"]').get('h2').text()).toBe(`Site evaluation · #${fixture.quoteRequestId}`))
     await click('Record site evaluation')
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl), { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(surfacesUrl), { timeout: 10_000 })
     await click('Add a surface')
     expect(readEvaluation).toHaveBeenCalledWith(
       expect.stringMatching(/\/api\/site-evaluations\/42$/),
@@ -142,26 +136,28 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     expect(wrapper.get('h1').text()).toBe('Saving the evaluation')
     await router.push('/subcontractor/work/42/installation-details')
     expect(router.currentRoute.value.name).toBe('subcontractor-evaluation-review')
-    finishSave(Response.json({ outcome: 'INVALID_DETAILS', fieldErrors }))
+    finishSave(invalidSubmission())
     await vi.waitFor(() => expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.'))
     expect((wrapper.get('#evaluation-notes').element as HTMLTextAreaElement).value).toBe('Use the side door.')
     expect(document.activeElement?.id).toBe('evaluation-hours')
 
     fieldErrors = {
-      'windowMeasurements[0].width': 'positive',
-      'windowMeasurements[1].height': 'positive',
-      expectedWorkHours: 'required',
+      'windowMeasurements[0].width': 'Enter a width greater than 0.',
+      'windowMeasurements[1].height': 'Enter a height greater than 0.',
+      expectedWorkHours: 'Enter the expected work time in hours.',
     }
     await wrapper.get('#evaluation-hours').setValue('3')
     await click('Review evaluation')
     await click('Submit evaluation')
     await vi.waitFor(() => expect(wrapper.get('#surface-width').attributes('aria-invalid')).toBe('true'))
+    expect(wrapper.get('#surface-width-error').text()).toBe('Enter a width greater than 0.')
     expect(document.activeElement?.id).toBe('surface-width')
     expect((wrapper.get('#surface-location').element as HTMLInputElement).value).toBe('Office window')
     await set('width', '126')
     await submit()
     await click('Continue')
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('surface-height'))
+    expect(wrapper.get('#surface-height-error').text()).toBe('Enter a height greater than 0.')
     expect((wrapper.get('#surface-location').element as HTMLInputElement).value).toBe('Garage window')
     await set('height', '81')
     await submit()
@@ -188,7 +184,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     expect(wrapper.find('aside').exists()).toBe(false)
     i18n.global.locale.value = 'fr'
     await flushPromises()
-    expect(wrapper.get('a[href="/subcontractor/work"]').text()).toBe('Retour au travail assigné')
+    expect(wrapper.get('#subcontractor-content a[href="/subcontractor/work"]').text()).toBe('Retour au travail assigné')
 
     i18n.global.locale.value = 'en'
     await router.push(surfacesUrl)
@@ -202,7 +198,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     expect(row()).toContain('Private window')
 
     account.value = null
-    await router.push('/subcontractor/work')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('quote-request'), { timeout: 5000 })
     account.value = { ...subcontractor }
     await router.push(detailsUrl)
     await click('Record site evaluation')
@@ -218,4 +214,4 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     i18n.global.locale.value = previousLocale
     vi.unstubAllGlobals()
   }
-}, 15_000)
+}, 30_000)

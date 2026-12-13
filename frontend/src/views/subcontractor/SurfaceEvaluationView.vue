@@ -43,7 +43,9 @@ const blankForm = (): Record<Field, string> => ({
 
 const row = ref<number | null>(null)
 const form = ref(blankForm())
-const fieldErrors = ref<FieldErrors>({})
+const localFieldErrors = ref<FieldErrors>({})
+const serverFieldErrors = computed<FieldErrors>(() => row.value === null ? {} : store.correction.surfaces.get(row.value) ?? {})
+const fieldErrors = computed<FieldErrors>(() => ({ ...serverFieldErrors.value, ...localFieldErrors.value }))
 const acknowledgement = ref<{ kind: 'added' } | { kind: 'updated'; row: number }>()
 const listHeading = ref<HTMLHeadingElement>()
 const formPanel = ref<HTMLFormElement>()
@@ -59,7 +61,7 @@ const editingSurface = computed(() => row.value !== null && row.value < surfaceC
 const validationSummary = computed(() => {
   const errors = Object.values(fieldErrors.value)
   if (!errors.length) return ''
-  if (errors.includes('required')) return t('surfaceEvaluation.validation.missing')
+  if (Object.values(localFieldErrors.value).includes('required')) return t('surfaceEvaluation.validation.missing')
   if (errors.length === 1 && fieldErrors.value.width) return t('surfaceEvaluation.validation.width')
   return t('surfaceEvaluation.validation.invalid')
 })
@@ -106,16 +108,14 @@ function openSurfaceCorrection(): boolean {
   return false
 }
 
-async function openSurfaceForm(selectedRow: number, values: Record<Field, string>, errors: FieldErrors = {}) {
+async function openSurfaceForm(selectedRow: number, values: Record<Field, string>) {
   row.value = selectedRow
   form.value = values
-  if (Object.keys(errors).length) {
-    await showFieldErrors(errors)
-    return
-  }
-  fieldErrors.value = errors
+  localFieldErrors.value = {}
   await nextTick()
-  formPanel.value?.querySelector('input')?.focus()
+  const firstInvalidField = formPanel.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const target = firstInvalidField ?? formPanel.value?.querySelector('input')
+  target?.focus()
 }
 
 function addSurface() {
@@ -131,7 +131,7 @@ function editSurface(selectedRow: number, surface: SurfaceInput) {
     surfaceType: surface.surfaceType,
     recommendedFilm: surface.recommendedFilm,
     materialAmount: surface.materialAmount === null ? '' : formatNumber(surface.materialAmount),
-  }, store.correction.surfaces.get(selectedRow))
+  })
 }
 
 function readDecimal(value: string): number {
@@ -148,7 +148,7 @@ function dimensionError(field: 'width' | 'height', value: number) {
 }
 
 async function showFieldErrors(errors: FieldErrors) {
-  fieldErrors.value = errors
+  localFieldErrors.value = errors
   await nextTick()
   formPanel.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
@@ -199,7 +199,7 @@ function confirmSurface(row: number, input: SurfaceInput) {
 
 async function showRecordedSurfaces() {
   row.value = null
-  fieldErrors.value = {}
+  localFieldErrors.value = {}
   await nextTick()
   listHeading.value?.focus()
 }
@@ -211,11 +211,8 @@ function fieldDescription(field: Field) {
 }
 
 function fieldError(field: Field) {
-  const error = fieldErrors.value[field]
-  if (error === 'unit') return t(`surfaceEvaluation.units.${field === 'materialAmount' ? 'material' : 'dimensions'}`)
-  if (error === 'unsupported') return t('surfaceEvaluation.errors.recommendedFilm.required')
-  if (error === 'positive' && field === 'quantity') return t('surfaceEvaluation.quantityHint')
-  if (error) return t(`surfaceEvaluation.errors.${field}.${error}`)
+  const error = localFieldErrors.value[field]
+  return error ? t(`surfaceEvaluation.errors.${field}.${error}`) : serverFieldErrors.value[field]
 }
 
 function formatNumber(value: number) {

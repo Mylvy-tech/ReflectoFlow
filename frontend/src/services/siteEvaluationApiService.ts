@@ -1,13 +1,15 @@
 import type { AccountSession } from '@/auth/accountSession'
-import { getJson, patchJson, requireAccountToken } from '@/services/api'
-import type { AssignedSiteEvaluation, SubmissionPayload, SubmissionResult } from '@/types/surfaceEvaluation'
+import { patchJson, requireAccountToken } from '@/services/api'
+import { getAssignedSiteEvaluation } from '@/services/subcontractorWorkService'
+import type { AssignedWork } from '@/types/subcontractorWork'
+import type { SubmissionPayload, SubmissionResult } from '@/types/surfaceEvaluation'
 
 export class SiteEvaluationApiService {
   constructor(private readonly session: AccountSession | null, private readonly language: string) {}
 
-  async open(siteEvaluationId: number): Promise<AssignedSiteEvaluation> {
+  async open(siteEvaluationId: number): Promise<AssignedWork> {
     const token = await requireAccountToken(this.session)
-    return getJson(`/api/site-evaluations/${siteEvaluationId}`, this.language, token)
+    return getAssignedSiteEvaluation(siteEvaluationId, token, this.language)
   }
 
   async submit(siteEvaluationId: number, payload: SubmissionPayload): Promise<SubmissionResult> {

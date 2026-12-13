@@ -13,6 +13,7 @@ export function useClerkAccountSession() {
   const { account, loadAccount, clearAccount } = useAccount()
   const accountLoading = ref(false)
   const accountError = ref(false)
+  let linked = true
   const session: AccountSession = {
     account: computed(() => {
       const current = account.value
@@ -21,12 +22,28 @@ export function useClerkAccountSession() {
     }),
     getToken: () => getToken.value(),
     signOut: () => signOut.value(),
+    ensureLinked: async () => {
+      if (!linked) await linkSignedInSubcontractor()
+    },
+  }
+
+  async function linkSignedInSubcontractor() {
+    const token = await session.getToken()
+    if (!token) return
+    try {
+      await linkSubcontractorAccount(token, locale.value)
+      linked = true
+    } catch (error) {
+      linked = error instanceof ApiError && error.kind === 'not-found'
+      if (!linked) throw error
+    }
   }
 
   watch(
     [isLoaded, isSignedIn, userId],
     async ([loaded, signedIn], _previous, onCleanup) => {
       clearAccount()
+      linked = true
       accountLoading.value = false
       accountError.value = false
       if (!loaded || !signedIn) return
@@ -36,25 +53,18 @@ export function useClerkAccountSession() {
       accountLoading.value = true
       try {
         await loadAccount(request.signal)
+        if (session.account.value?.role === 'SUBCONTRACTOR') {
+          await linkSignedInSubcontractor().catch(() => console.error('Could not link the signed-in Subcontractor.'))
+        }
       } catch {
         if (!request.signal.aborted) {
           accountError.value = true
           console.error('Could not load the signed-in account.')
         }
-        return
       } finally {
         if (!request.signal.aborted) {
           accountLoading.value = false
         }
-      }
-
-      if (session.account.value?.role !== 'SUBCONTRACTOR' || request.signal.aborted) return
-      try {
-        const token = await session.getToken()
-        if (token && !request.signal.aborted) await linkSubcontractorAccount(token, locale.value)
-      } catch (error) {
-        if (error instanceof ApiError && error.kind === 'not-found') return
-        console.error('Could not link the signed-in Subcontractor.')
       }
     },
     { immediate: true },

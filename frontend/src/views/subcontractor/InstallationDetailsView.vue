@@ -21,7 +21,8 @@ const { pendingExit, exitEvaluation, keepWorking, discardAndExit } = useSiteEval
 )
 
 const form = ref<HTMLFormElement>()
-const fieldErrors = ref<Record<string, string>>({})
+const localFieldErrors = ref<Record<string, string>>({})
+const fieldErrors = computed(() => ({ ...store.correction.installation, ...localFieldErrors.value }))
 const fieldIds = { difficulty: 'evaluation-difficulty', hours: 'evaluation-hours', notes: 'evaluation-notes' }
 const params = computed(() => ({ siteEvaluationId: props.siteEvaluationId }))
 const surfacesRoute = computed(() => ({ name: 'subcontractor-surface-evaluation', params: params.value }))
@@ -32,14 +33,13 @@ function open() {
     void router.replace(surfacesRoute.value)
     return
   }
-  const errors = store.correction.installation
-  if (Object.keys(errors).length) void showFieldErrors(errors)
+  void showFieldErrors()
 }
 
 watch(evaluation, (assigned) => { if (assigned) open() })
 
-async function showFieldErrors(errors: Record<string, string>) {
-  fieldErrors.value = errors
+async function showFieldErrors(errors: Record<string, string> = {}) {
+  localFieldErrors.value = errors
   await nextTick()
   form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
@@ -65,8 +65,8 @@ function continueToReview() {
 }
 
 function errorMessage(field: string) {
-  const error = fieldErrors.value[field]
-  return error ? t(`surfaceEvaluation.installation.errors.${field}.${error}`) : undefined
+  const error = localFieldErrors.value[field]
+  return error ? t(`surfaceEvaluation.installation.errors.${field}.${error}`) : store.correction.installation[field]
 }
 </script>
 

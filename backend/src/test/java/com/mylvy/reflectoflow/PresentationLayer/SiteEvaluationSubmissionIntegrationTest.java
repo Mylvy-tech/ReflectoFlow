@@ -93,14 +93,14 @@ class SiteEvaluationSubmissionIntegrationTest {
                     {"location":"Side entrance","height":80,"lengthUnit":"cm"}
                 ],"installationDifficulty":"Requires an extension ladder","siteNotes":"Use the side door."}
                 """)
-                .expectStatus().isOk()
+                .expectStatus().isBadRequest()
                 .expectBody().json("""
-                        {"outcome":"INVALID_DETAILS","completedAt":null,"draftQuote":null,"fieldErrors":{
-                            "windowMeasurements[1].width":"required",
-                            "windowMeasurements[1].quantity":"required",
-                            "windowMeasurements[1].recommendedFilm":"required",
-                            "expectedWorkHours":"required"
-                        }}
+                        {"errors":[
+                            {"field":"windowMeasurements[1].width","message":"Enter the width."},
+                            {"field":"windowMeasurements[1].quantity","message":"Enter a quantity."},
+                            {"field":"windowMeasurements[1].recommendedFilm","message":"Choose a recommended film."},
+                            {"field":"expectedWorkHours","message":"Enter the expected work time in hours."}
+                        ]}
                         """);
 
         assertIncompleteWithoutCalculation(previous);
@@ -108,23 +108,23 @@ class SiteEvaluationSubmissionIntegrationTest {
         submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT
                 .replace("132.5", "0").replace("\"height\":65", "\"height\":-5")
                 .replace("\"quantity\":1", "\"quantity\":0"))
-                .expectStatus().isOk().expectBody().json("""
-                        {"outcome":"INVALID_DETAILS","fieldErrors":{
-                          "windowMeasurements[0].width":"positive",
-                          "windowMeasurements[1].height":"positive",
-                          "windowMeasurements[1].quantity":"positive"
-                        }}
+                .expectStatus().isBadRequest().expectBody().json("""
+                        {"errors":[
+                          {"field":"windowMeasurements[0].width","message":"Enter a width greater than 0."},
+                          {"field":"windowMeasurements[1].height","message":"Enter a height greater than 0."},
+                          {"field":"windowMeasurements[1].quantity","message":"Whole number greater than 0."}
+                        ]}
                         """);
 
         assertIncompleteWithoutCalculation(previous);
 
         submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT
                 .replace("132.5", "132.501").replace("\"expectedWorkHours\":2.5", "\"expectedWorkHours\":2.501"))
-                .expectStatus().isOk().expectBody().json("""
-                        {"outcome":"INVALID_DETAILS","fieldErrors":{
-                          "windowMeasurements[0].width":"precision",
-                          "expectedWorkHours":"precision"
-                        }}
+                .expectStatus().isBadRequest().expectBody().json("""
+                        {"errors":[
+                          {"field":"windowMeasurements[0].width","message":"Enter the width with no more than two decimal places."},
+                          {"field":"expectedWorkHours","message":"Enter the work time with no more than two decimal places."}
+                        ]}
                         """);
 
         assertIncompleteWithoutCalculation(previous);
@@ -186,6 +186,6 @@ class SiteEvaluationSubmissionIntegrationTest {
         return webTestClient.mutateWith(mockJwt().jwt(jwt -> jwt.subject(subject))
                         .authorities(new SimpleGrantedAuthority(authority)))
                 .patch().uri("/api/site-evaluations/{siteEvaluationId}", evaluation.id())
-                .contentType(MediaType.APPLICATION_JSON).bodyValue(payload).exchange();
+                .header("Accept-Language", "en").contentType(MediaType.APPLICATION_JSON).bodyValue(payload).exchange();
     }
 }

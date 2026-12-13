@@ -2,21 +2,6 @@ export const recommendedFilms = [
   'SOLAR', 'PRIVACY', 'DECORATIVE', 'SECURITY', 'HEAT', 'GLARE', 'UV', 'APPEARANCE',
 ] as const
 
-export interface AssignedSiteEvaluation {
-  type: 'SITE_EVALUATION'
-  id: number
-  quoteRequestId: string
-  clientName: string
-  clientPhone: string
-  street: string
-  city: string
-  province: string
-  postalCode: string
-  startsAt: string
-  endsAt: string
-  status: 'IN_PROGRESS' | 'COMPLETED'
-}
-
 export interface SurfaceInput {
   location: string
   width: number
@@ -40,7 +25,6 @@ export interface SubmissionPayload extends InstallationDetails {
 }
 
 export type SubmissionResult =
-  | { outcome: 'INVALID_DETAILS'; fieldErrors: Record<string, string> }
   | { outcome: 'SAVED_QUOTE_FAILED'; completedAt: string; draftQuote: null }
   | {
     outcome: 'SAVED_QUOTE_READY'

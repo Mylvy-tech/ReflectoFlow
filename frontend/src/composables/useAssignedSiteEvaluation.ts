@@ -4,13 +4,13 @@ import { accountSessionKey, type AccountSession } from '@/auth/accountSession'
 import { ApiError } from '@/services/api'
 import { SiteEvaluationApiService } from '@/services/siteEvaluationApiService'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
-import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
+import type { AssignedWork } from '@/types/subcontractorWork'
 
 export function useAssignedSiteEvaluation(siteEvaluationId: () => number, { showCompleted = false } = {}) {
   const session: (AccountSession & { ensureLinked?: () => Promise<void> }) | null = inject(accountSessionKey, null)
   const store = useSiteEvaluationStore()
   const { locale } = useI18n()
-  const evaluation = ref<AssignedSiteEvaluation | null>(null)
+  const evaluation = ref<AssignedWork | null>(null)
   const loading = ref(true)
   const loadError = ref<string>()
   const unavailable = ref(false)

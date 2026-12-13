@@ -19,4 +19,9 @@ public record SiteEvaluation(
         String installationDifficulty,
         @Column("estimated_hours") BigDecimal expectedWorkHours,
         @Column("notes") String siteNotes) {
+
+    public SiteEvaluation withAssignment(Integer newSubcontractorId, Instant newStartsAt, Instant newEndsAt) {
+        return new SiteEvaluation(id, quoteRequestId, newSubcontractorId, newStartsAt, newEndsAt, assignedAt, status,
+                completedAt, installationDifficulty, expectedWorkHours, siteNotes);
+    }
 }

@@ -1,9 +1,12 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { withSiteEvaluationRoutes } from './siteEvaluationRoutes'
+import type { RouteLocationNormalized } from 'vue-router'
 
 const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
+const evaluationProps = (route: RouteLocationNormalized) => ({
+  siteEvaluationId: Number(route.params.siteEvaluationId),
+})
 
-const router = createRouter(withSiteEvaluationRoutes({
+const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
 
   routes: [
@@ -39,7 +42,7 @@ const router = createRouter(withSiteEvaluationRoutes({
     },
     {
       path: '/owner',
-      meta: { ownerOnly: true, allowedRoles: ['OWNER'] },
+      meta: { portal: true, allowedRoles: ['OWNER'] },
       component: () => import('../views/owner/OwnerLayout.vue'),
       children: [
         {
@@ -76,6 +79,60 @@ const router = createRouter(withSiteEvaluationRoutes({
           component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
           props: true,
         },
+        {
+          path: 'site-evaluations',
+          name: 'owner-scheduled-evaluations',
+          component: () => import('../views/owner/ScheduledSiteEvaluationsView.vue'),
+        },
+        {
+          path: 'site-evaluations/:siteEvaluationId(\\d+)/edit',
+          name: 'owner-edit-site-evaluation',
+          component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
+          props: true,
+        },
+      ],
+    },
+    {
+      path: '/subcontractor',
+      meta: { portal: true, allowedRoles: ['SUBCONTRACTOR'] },
+      component: () => import('../views/subcontractor/SubcontractorLayout.vue'),
+      children: [
+        {
+          path: '',
+          redirect: { name: 'subcontractor-work' },
+        },
+        {
+          path: 'work',
+          name: 'subcontractor-work',
+          component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)',
+          name: 'subcontractor-site-evaluation',
+          component: () => import('../views/subcontractor/AssignedWorkDetailsView.vue'),
+          props: evaluationProps,
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/surfaces',
+          name: 'subcontractor-surface-evaluation',
+          component: () => import('../views/subcontractor/SurfaceEvaluationView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/installation-details',
+          name: 'subcontractor-installation-details',
+          component: () => import('../views/subcontractor/InstallationDetailsView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/review',
+          name: 'subcontractor-evaluation-review',
+          component: () => import('../views/subcontractor/EvaluationReviewView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
       ],
     },
   ],
@@ -83,6 +140,6 @@ const router = createRouter(withSiteEvaluationRoutes({
   scrollBehavior(_to, _from, savedPosition) {
     return savedPosition ?? { top: 0 }
   },
-}))
+})
 
 export default router

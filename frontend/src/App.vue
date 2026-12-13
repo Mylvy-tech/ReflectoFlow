@@ -77,6 +77,8 @@ watch(
 
     if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
       await router.replace({ name: 'owner-dashboard' })
+    } else if (account.value.role === 'SUBCONTRACTOR' && route.redirectedFrom?.path === '/') {
+      await router.replace({ name: 'subcontractor-work' })
     } else if (!allowedRoles.includes(account.value.role)) {
       await router.replace('/forbidden')
     }
@@ -86,7 +88,7 @@ watch(
 </script>
 
 <template>
-  <header v-if="!route.meta.ownerOnly" class="app-header">
+  <header v-if="!route.meta.portal" class="app-header">
     <RouterLink to="/quote-request" class="brand">
       {{ t('app.title') }}
     </RouterLink>

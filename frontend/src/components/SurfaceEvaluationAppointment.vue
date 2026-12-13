@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AssignedSiteEvaluation } from '@/types/surfaceEvaluation'
+import type { AssignedWork } from '@/types/subcontractorWork'
 
-const props = defineProps<{ evaluation: AssignedSiteEvaluation }>()
+const props = defineProps<{ evaluation: AssignedWork }>()
 const { t, locale } = useI18n()
 
 const address = computed(() => {
