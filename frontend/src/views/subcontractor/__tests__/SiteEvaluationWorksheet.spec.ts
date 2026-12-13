@@ -30,7 +30,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const invalidSubmission = () => Response.json({
     errors: Object.entries(fieldErrors).map(([field, message]) => ({ field, message })),
   }, { status: 400 })
-  const readEvaluation = vi.fn(async (url: string, options?: RequestInit) => {
+  const readEvaluation = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>(async (url, options) => {
     if (options?.method === 'PATCH') return invalidSubmission()
     if (url.includes('/api/subcontractors/me/')) return Response.json([])
     return Response.json(fixture)

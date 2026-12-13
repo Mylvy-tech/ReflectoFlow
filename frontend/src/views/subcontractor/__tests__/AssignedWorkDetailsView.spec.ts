@@ -2,7 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { routerKey } from 'vue-router'
+import { routerKey, type Router } from 'vue-router'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
 import { ApiError } from '@/services/api'
@@ -23,7 +23,7 @@ function mountView(siteEvaluationId = 5) {
       plugins: [createPinia(), i18n],
       stubs: { RouterLink: RouterLinkStub },
       provide: {
-        [routerKey as symbol]: { push: vi.fn() },
+        [routerKey as symbol]: { push: vi.fn<Router['push']>() },
         [accountSessionKey as symbol]: {
           account: shallowRef(subcontractor),
           getToken: async () => 'sub-token',
