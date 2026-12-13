@@ -7,6 +7,7 @@ import StatusNotice from '@/components/StatusNotice.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import { getNewQuoteRequests } from '@/services/ownerQuoteRequestService'
 import type { NewQuoteRequest } from '@/types/newQuoteRequest'
+import { formatAddress } from '@/utils/formatAddress'
 
 type LoadError = 'permission' | 'network' | 'server'
 
@@ -41,12 +42,7 @@ function statusOf(request: NewQuoteRequest): string {
 }
 
 function addressOf(request: NewQuoteRequest): string {
-  return t('owner.newRequests.address', {
-    street: request.street,
-    city: request.city,
-    province: request.province,
-    postalCode: request.postalCode,
-  })
+  return formatAddress(t, request)
 }
 
 onMounted(load)
