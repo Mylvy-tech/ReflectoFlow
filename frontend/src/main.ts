@@ -11,7 +11,7 @@ import { i18n } from './i18n'
 
 const app = createApp(App)
 
-if (import.meta.env.DEV && import.meta.env.MODE === 'e2e') {
+if ((import.meta.env.DEV && import.meta.env.MODE === 'e2e') || import.meta.env.REFLECTOFLOW_LIGHTHOUSE === true) {
   const { installTestAccount } = await import('../tests/portals/owner/fixtures/test-account')
   installTestAccount(app)
 } else {
