@@ -142,7 +142,7 @@ class GeoapifyClientTest {
         );
 
         assertEquals(
-                "50",
+                "20",
                 getQueryParam(request, "limit")
         );
 
