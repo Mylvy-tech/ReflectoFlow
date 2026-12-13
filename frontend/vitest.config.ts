@@ -16,6 +16,7 @@ export default defineConfig((env) =>
         reporter: [
           'text',
           'html',
+          'json-summary',
           ['lcov', { projectRoot: fileURLToPath(new URL('../', import.meta.url)) }],
         ],
       },

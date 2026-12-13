@@ -27,5 +27,52 @@ jobs:
           ./node_modules/.bin/eslint .
       - name: Build (type-check + Vite build)
         run: npm run build
-      - name: Run unit tests (Vitest)
-        run: npm test
+      - name: Run unit tests with coverage (Vitest)
+        run: npm run test:coverage
+      - name: Coverage summary
+        run: |
+          node -e '
+            const total = require("./coverage/coverage-summary.json").total.lines
+            console.log(`Frontend line coverage: ${total.pct}% (${total.covered}/${total.total} lines)`)
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Vitest coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-coverage
+          path: frontend/coverage
+
+  frontend-mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Mutation testing (Stryker)
+        run: npm run test:mutation
+      - name: Mutation summary
+        run: |
+          node -e '
+            const report = require("./reports/mutation/mutation.json")
+            const mutants = Object.values(report.files).flatMap((file) => file.mutants)
+            const count = (...statuses) => mutants.filter((mutant) => statuses.includes(mutant.status)).length
+            const detected = count("Killed", "Timeout")
+            const valid = detected + count("Survived", "NoCoverage")
+            const score = valid ? (100 * detected / valid).toFixed(1) : "0.0"
+            console.log(`Frontend mutation score (Stryker): ${score}% (${detected}/${valid} mutants killed)`)
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload Stryker report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stryker-report
+          path: frontend/reports/mutation
