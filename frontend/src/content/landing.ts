@@ -7,8 +7,8 @@ export const site = {
   instagram: '@reflectoprestige',
   instagramHref: 'https://www.instagram.com/reflectoprestige/',
   quotePath: '/quote-request',
-
-  accountPath: null as string | null,
+  // US-63: "Mon espace" opens the sign-in page (Figma: Go | Login)
+  accountPath: '/sign-in' as string | null,
 
   showPrototypeNotice: true,
 }

@@ -18,7 +18,7 @@ vi.mock('@clerk/vue', () => ({
   }),
   useUser: () => ({ user: shallowRef({ fullName: 'Camille Roy' }) }),
   SignIn: { template: '<div />' },
-  UserButton: { template: '<div />' },
+  UserButton: { template: '<div data-test="user-button" />' },
 }))
 
 afterEach(() => vi.unstubAllGlobals())
@@ -119,5 +119,38 @@ it('links the invited Subcontractor after loading the signed-in account', async 
   } finally {
     app.unmount()
     clerkUserId = 'user_owner'
+  }
+})
+
+// US-63: the home page is public, but a signed-in Owner who opens it goes to the dashboard
+it('sends a signed-in Owner who opens the home page to the dashboard', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role: 'OWNER' })
+    }
+    return Response.json([])
+  }))
+  await router.push('/')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('owner-dashboard'), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})
+
+// US-63: a signed-in user sees the Clerk account button in the site header, not "Mon espace"
+it('shows the Clerk account button in the site header when signed in', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ userId: 'user_owner', role: 'OWNER' })))
+  await router.push('/sign-in')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(
+      () => expect(app.find('header [data-test="user-button"]').exists()).toBe(true),
+      { timeout: 5000 },
+    )
+    expect(app.find('[data-test="site-account"]').exists()).toBe(false)
+  } finally {
+    app.unmount()
   }
 })

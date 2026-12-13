@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
 import QuoteRequestView from '../QuoteRequestView.vue'
@@ -21,7 +21,10 @@ let wrapper: VueWrapper | undefined
 function mountPage(language: 'fr' | 'en' = 'en') {
   const i18n = createI18n({ legacy: false, locale: language, messages: { fr, en } })
   // attachTo: the page puts the focus on fields, which only works in the document
-  wrapper = mount(QuoteRequestView, { global: { plugins: [i18n] }, attachTo: document.body })
+  wrapper = mount(QuoteRequestView, {
+    global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    attachTo: document.body,
+  })
   return wrapper
 }
 
@@ -247,5 +250,20 @@ describe('QuoteRequestView', () => {
     expect(page.find('form').exists()).toBe(true)
     expect((page.get('#field-name').element as HTMLInputElement).value).toBe('')
     expect((page.get('#field-email').element as HTMLInputElement).value).toBe('')
+  })
+})
+
+// US-63: a Visitor on the form can go back to the home page
+describe('back to the home page', () => {
+  it('links to the home page, in the page language', () => {
+    const french = mountPage('fr')
+    // The page has one link: the way back home
+    const link = french.getComponent(RouterLinkStub)
+
+    expect(link.props('to')).toBe('/')
+    expect(link.text()).toContain('Retour à l’accueil')
+
+    french.unmount()
+    expect(mountPage('en').get('[data-test="back-home"]').text()).toContain('Back to home')
   })
 })

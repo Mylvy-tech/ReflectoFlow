@@ -7,8 +7,11 @@ const router = createRouter({
 
   routes: [
     {
+      // US-63: the public home page. siteLayout shows the site header and footer.
       path: '/',
-      redirect: '/quote-request',
+      name: 'home',
+      component: () => import('../views/HomeView.vue'),
+      meta: { siteLayout: true },
     },
     {
       path: '/quote-request',
@@ -79,7 +82,9 @@ const router = createRouter({
     },
   ],
 
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
+    // US-63: a header link like /#services scrolls to that section of the home page
+    if (to.hash) return { el: to.hash, top: 16 }
     return savedPosition ?? { top: 0 }
   },
 })

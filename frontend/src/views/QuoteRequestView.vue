@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {nextTick, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {RouterLink} from 'vue-router'
 import FormField from '@/components/FormField.vue'
 import {ApiError, createQuoteRequest} from '@/services/quoteRequestService'
 import type {
@@ -200,6 +201,12 @@ function startNewRequest() {
 
 <template>
   <main class="quote-request">
+    <!-- US-63: a clear way back to the home page -->
+    <RouterLink to="/" class="back-home" data-test="back-home">
+      <span aria-hidden="true">←</span>
+      {{ t('form.backHome') }}
+    </RouterLink>
+
     <section
         v-if="confirmation"
         class="confirmation"
@@ -569,6 +576,23 @@ function startNewRequest() {
 
 .form-heading {
   margin-bottom: 32px;
+}
+
+/* US-63: back to the home page, 44 px high so it is easy to tap */
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-home:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
 }
 
 .heading-accent,
