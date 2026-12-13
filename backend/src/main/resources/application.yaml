@@ -118,6 +118,9 @@ spring:
         - classpath:db/migration/V3__create_subcontractors.sql
         - classpath:db/migration/V4__create_site_evaluations.sql
 
+geoapify:
+  api-key: ""
+
 # Tests never send a real email, even when .env has a Resend key
 app:
   email:

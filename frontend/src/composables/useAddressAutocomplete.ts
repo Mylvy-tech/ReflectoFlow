@@ -43,7 +43,7 @@ export function useAddressAutocomplete() {
                 suggestions.value = data.filter(address => address.formatted);
 
             }
-        } catch (error) {
+        } catch {
             if (currentRequestId === requestId) {
                 hasError.value = true;
                 suggestions.value = [];

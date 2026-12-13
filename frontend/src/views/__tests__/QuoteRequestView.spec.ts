@@ -21,8 +21,8 @@ vi.mock('@/composables/useAddressAutocomplete', async () => {
       suggestions: ref([]),
       isLoading: ref(false),
       hasError: ref(false),
-      searchAddress: vi.fn(),
-      clearSuggestions: vi.fn(),
+      searchAddress: vi.fn<(text: string, lang: string) => void>(),
+      clearSuggestions: vi.fn<() => void>(),
     }),
   }
 })
