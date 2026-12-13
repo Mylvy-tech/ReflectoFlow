@@ -9,9 +9,13 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class AddressServiceImpl implements AddressService {
+    private static final Pattern HOUSE_NUMBER_PREFIX = Pattern.compile("(\\d++).*");
+
     private final GeoapifyClient geoapifyClient;
 
     public AddressServiceImpl(GeoapifyClient geoapifyClient) {
@@ -21,10 +25,8 @@ public class AddressServiceImpl implements AddressService {
     @Override
     public Mono<List<AddressResponseDTO>> autocomplete(String text, String lang){
 
-        String query = text.trim();
-        String houseNumberPrefix = query.matches("^\\d+.*")
-                ? query.replaceFirst("^(\\d+).*", "$1")
-                : "";
+        Matcher matcher = HOUSE_NUMBER_PREFIX.matcher(text.trim());
+        String houseNumberPrefix = matcher.matches() ? matcher.group(1) : "";
 
         return geoapifyClient.autocomplete(text, lang)
                 .map(response -> response.results()

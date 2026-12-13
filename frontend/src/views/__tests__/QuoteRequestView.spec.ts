@@ -1,3 +1,5 @@
+import { nextTick, ref } from 'vue'
+import type { AddressResponse } from '@/types/addressResponse'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -14,18 +16,22 @@ vi.mock('@/services/quoteRequestService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/quoteRequestService')>()),
   createQuoteRequest: vi.fn<typeof createQuoteRequest>(),
 }))
-vi.mock('@/composables/useAddressAutocomplete', async () => {
-  const { ref } = await import('vue')
-  return {
-    useAddressAutocomplete: () => ({
-      suggestions: ref([]),
-      isLoading: ref(false),
-      hasError: ref(false),
-      searchAddress: vi.fn<(text: string, lang: string) => void>(),
-      clearSuggestions: vi.fn<() => void>(),
-    }),
-  }
-})
+const suggestions = ref<AddressResponse[]>([])
+const isLoading = ref(false)
+const hasError = ref(false)
+const searchAddress = vi.fn<(text: string, lang: string) => void>()
+vi.mock('@/composables/useAddressAutocomplete', () => ({
+  useAddressAutocomplete: () => ({
+    suggestions,
+    isLoading,
+    hasError,
+    searchAddress,
+    clearSuggestions: () => {
+      suggestions.value = []
+    },
+  }),
+}))
+
 const createQuoteRequestMock = vi.mocked(createQuoteRequest)
 
 let wrapper: VueWrapper | undefined
@@ -60,9 +66,21 @@ function errorText(page: VueWrapper, field: string) {
   return error.exists() ? error.text() : ''
 }
 
+const address = {
+  street: '255 Rue Quesnel',
+  city: 'Montréal',
+  province: 'QC',
+  postalCode: 'H3J 1G5',
+  formatted: '255 Rue Quesnel, Montréal',
+}
+
 describe('QuoteRequestView', () => {
   beforeEach(() => {
     createQuoteRequestMock.mockReset()
+    suggestions.value = []
+    isLoading.value = false
+    hasError.value = false
+    searchAddress.mockClear()
   })
 
   afterEach(() => {
@@ -265,5 +283,75 @@ describe('QuoteRequestView', () => {
     expect(page.find('form').exists()).toBe(true)
     expect((page.get('#field-name').element as HTMLInputElement).value).toBe('')
     expect((page.get('#field-email').element as HTMLInputElement).value).toBe('')
+  })
+
+  describe('address autocomplete', () => {
+    let page: VueWrapper
+    const street = () => page.get<HTMLInputElement>('#field-street')
+    const press = (key: string) => street().trigger('keydown', { key })
+
+    beforeEach(() => {
+      page = mountPage('fr')
+    })
+
+    it('passes the query and locale to autocomplete and shows loading and failure messages', async () => {
+      await street().setValue('255')
+      expect(searchAddress).toHaveBeenCalledWith('255', 'fr')
+      isLoading.value = true
+      await nextTick()
+      expect(page.get('.address-loading').text()).toBe(fr.form.addressAutocomplete.loading)
+      isLoading.value = false
+      hasError.value = true
+      await nextTick()
+      expect(page.find('.address-loading').exists()).toBe(false)
+      expect(page.get('.address-error').text()).toBe(fr.form.addressAutocomplete.error)
+      await street().setValue('255 Main')
+      expect(street().element.value).toBe('255 Main')
+    })
+
+    it('wraps keyboard navigation and fills all address fields on Enter', async () => {
+      await press('ArrowDown')
+      suggestions.value = [address, { ...address, formatted: 'Other' }]
+      await street().setValue('255')
+      expect(page.get('#address-suggestion-0').text()).toBe(address.formatted)
+      expect(street().attributes('aria-expanded')).toBe('true')
+      await press('Enter')
+      expect(street().element.value).toBe('255')
+      await press('ArrowUp')
+      expect(street().attributes('aria-activedescendant')).toBe('address-suggestion-1')
+      await press('ArrowDown')
+      expect(page.get('#address-suggestion-0').attributes('aria-selected')).toBe('true')
+      await press('ArrowDown')
+      await press('ArrowUp')
+      await press('Enter')
+      expect(street().element.value).toBe(address.street)
+      expect(page.get<HTMLInputElement>('#field-city').element.value).toBe(address.city)
+      expect(page.get<HTMLSelectElement>('#field-province').element.value).toBe('QC')
+      expect(page.get<HTMLInputElement>('#field-postalCode').element.value).toBe(address.postalCode)
+      expect(street().attributes('aria-expanded')).toBe('false')
+      expect(street().attributes('aria-activedescendant')).toBeUndefined()
+    })
+
+    it('keeps typed street and clears stale details when clicking an incomplete suggestion', async () => {
+      await page.get('#field-city').setValue('Toronto')
+      await page.get('#field-province').setValue('ON')
+      await page.get('#field-postalCode').setValue('M5V 1A1')
+      suggestions.value = [{ street: null, city: null, postalCode: null, formatted: '255 Main', province: 'NY' }]
+      await street().setValue('255 Main')
+      await page.get('[role="option"]').trigger('click')
+      expect(street().element.value).toBe('255 Main')
+      for (const field of ['city', 'province', 'postalCode']) {
+        expect(page.get<HTMLInputElement>(`#field-${field}`).element.value).toBe('')
+      }
+    })
+
+    it('dismisses the list with Escape without changing the input', async () => {
+      suggestions.value = [address]
+      await street().setValue('255')
+      await press('ArrowDown')
+      await press('Escape')
+      expect(page.find('[role="listbox"]').exists()).toBe(false)
+      expect(street().element.value).toBe('255')
+    })
   })
 })

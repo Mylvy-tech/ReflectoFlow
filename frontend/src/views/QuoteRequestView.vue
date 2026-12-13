@@ -883,6 +883,7 @@ legend {
 .address-suggestion:hover,
 .address-suggestion:focus-visible,
 .address-suggestion[aria-selected='true'] {
+  color: var(--color-heading);
   background: var(--color-background);
 }
 
