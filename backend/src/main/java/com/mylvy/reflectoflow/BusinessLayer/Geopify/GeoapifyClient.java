@@ -33,10 +33,13 @@ public class GeoapifyClient {
     public Mono<GeoapifyResponseDTO> autocomplete(
             String text, String lang) {
 
-        String query = text.trim();
+        String query = text.trim()
+                .replace(",", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
 
-        String searchText = query.matches("\\d+")
-                ? query + " Montréal Québec Canada"
+        String searchText = query.matches("\\d+(\\s+\\p{L}{1,2})?")
+                ? query + " Québec Canada"
                 : query;
         return webClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -44,9 +47,9 @@ public class GeoapifyClient {
                         .queryParam("text", "{text}")
                         .queryParam("apiKey", "{apiKey}")
                         .queryParam("format", "json")
-                        .queryParam("filter", "countrycode:ca")
+                        .queryParam("filter", "countrycode:ca|circle:-73.5673,45.5017,80000")
                         .queryParam("bias", "proximity:-73.5673,45.5017")
-                        .queryParam("limit", 20)
+                        .queryParam("limit", 50)
                         .queryParam("lang", "{lang}")
                         .build(searchText, apiKey, lang))
                 .retrieve()

@@ -21,6 +21,11 @@ public class AddressServiceImpl implements AddressService {
     @Override
     public Mono<List<AddressResponseDTO>> autocomplete(String text, String lang){
 
+        String query = text.trim();
+        String houseNumberPrefix = query.matches("^\\d+.*")
+                ? query.replaceFirst("^(\\d+).*", "$1")
+                : "";
+
         return geoapifyClient.autocomplete(text, lang)
                 .map(response -> response.results()
                         .stream()
@@ -29,8 +34,8 @@ public class AddressServiceImpl implements AddressService {
                                         && address.houseNumber().matches(".*\\d.*")
                                         && address.street() != null
                                         && !address.street().isBlank()
-                                        && (!text.trim().matches("\\d+")
-                                        || address.houseNumber().startsWith(text.trim()))
+                                        && (houseNumberPrefix.isEmpty()
+                                        || address.houseNumber().startsWith(houseNumberPrefix))
                         )
                         .map(address -> new AddressResponseDTO(
                                 address.houseNumber() + " " + address.street(),

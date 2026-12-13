@@ -59,14 +59,17 @@ class AddressServiceImplTest {
                         addressService.autocomplete("255 ques", "fr"))
                 .assertNext(results -> {
                     assertEquals(1, results.size());
-                    assertEquals("255 Rue Quesnel",
-                            results.getFirst().street());
-                    assertEquals("Montréal",
-                            results.getFirst().city());
-                    assertEquals("QC",
-                            results.getFirst().province());
-                    assertEquals("H3J 1G5",
-                            results.getFirst().postalCode());
+
+                    var result = results.getFirst();
+
+                    assertEquals("255 Rue Quesnel", result.street());
+                    assertEquals("Montréal", result.city());
+                    assertEquals("QC", result.province());
+                    assertEquals("H3J 1G5", result.postalCode());
+                    assertEquals(
+                            "255 Rue Quesnel, Montréal",
+                            result.formatted()
+                    );
                 })
                 .verifyComplete();
     }
@@ -128,17 +131,111 @@ class AddressServiceImplTest {
                 .assertNext(results -> {
                     assertEquals(2, results.size());
 
-                    assertTrue(results.stream().allMatch(
-                            address -> address.street().startsWith("255")
-                    ));
+                    assertEquals(
+                            "255 Rue Quesnel",
+                            results.getFirst().street()
+                    );
+
+                    assertEquals(
+                            "2550 Rue Sainte-Catherine",
+                            results.get(1).street()
+                    );
                 })
+                .verifyComplete();
+    }
+
+    @Test
+    void autocomplete_partialStreetSearch_filtersHouseNumbers() {
+        List<GeoapifyAddressDTO> addresses = List.of(
+                createAddress("255", "Rue Quesnel"),
+                createAddress("2550", "Rue Sainte-Catherine"),
+                createAddress("895", "Rue Belmont")
+        );
+
+        when(geoapifyClient.autocomplete("255, r", "fr"))
+                .thenReturn(Mono.just(
+                        new GeoapifyResponseDTO(addresses)
+                ));
+
+        StepVerifier.create(
+                        addressService.autocomplete("255, r", "fr"))
+                .assertNext(results -> {
+                    assertEquals(2, results.size());
+
+                    assertEquals(
+                            "255 Rue Quesnel",
+                            results.getFirst().street()
+                    );
+
+                    assertEquals(
+                            "2550 Rue Sainte-Catherine",
+                            results.get(1).street()
+                    );
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void autocomplete_streetOnlySearch_acceptsDifferentHouseNumbers() {
+        List<GeoapifyAddressDTO> addresses = List.of(
+                createAddress("255", "Boulevard Décarie"),
+                createAddress("456", "Boulevard Décarie"),
+                createAddress("789", "Boulevard Décarie")
+        );
+
+        when(geoapifyClient.autocomplete("Boulevard Décarie", "fr"))
+                .thenReturn(Mono.just(
+                        new GeoapifyResponseDTO(addresses)
+                ));
+
+        StepVerifier.create(
+                        addressService.autocomplete(
+                                "Boulevard Décarie", "fr"))
+                .assertNext(results -> {
+                    assertEquals(3, results.size());
+
+                    assertEquals(
+                            "255 Boulevard Décarie",
+                            results.getFirst().street()
+                    );
+
+                    assertEquals(
+                            "456 Boulevard Décarie",
+                            results.get(1).street()
+                    );
+
+                    assertEquals(
+                            "789 Boulevard Décarie",
+                            results.get(2).street()
+                    );
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void autocomplete_noMatchingHouseNumbers_returnsEmptyList() {
+        List<GeoapifyAddressDTO> addresses = List.of(
+                createAddress("456", "Boulevard Décarie"),
+                createAddress("789", "Boulevard Décarie")
+        );
+
+        when(geoapifyClient.autocomplete(
+                "255 Boulevard Décarie", "fr"))
+                .thenReturn(Mono.just(
+                        new GeoapifyResponseDTO(addresses)
+                ));
+
+        StepVerifier.create(
+                        addressService.autocomplete(
+                                "255 Boulevard Décarie", "fr"))
+                .assertNext(results -> assertTrue(results.isEmpty()))
                 .verifyComplete();
     }
 
     @Test
     void autocomplete_moreThanFiveAddresses_returnsFive() {
         List<GeoapifyAddressDTO> addresses =
-                IntStream.range(255, 265)
+                IntStream.range(2550, 2560)
                         .mapToObj(number -> createAddress(
                                 String.valueOf(number),
                                 "Rue Quesnel"
@@ -152,7 +249,19 @@ class AddressServiceImplTest {
 
         StepVerifier.create(
                         addressService.autocomplete("255 ques", "fr"))
-                .assertNext(results -> assertEquals(5, results.size()))
+                .assertNext(results -> {
+                    assertEquals(5, results.size());
+
+                    assertEquals(
+                            "2550 Rue Quesnel",
+                            results.getFirst().street()
+                    );
+
+                    assertEquals(
+                            "2554 Rue Quesnel",
+                            results.getLast().street()
+                    );
+                })
                 .verifyComplete();
     }
 
@@ -184,6 +293,7 @@ class AddressServiceImplTest {
                             AddressAutocompleteException.class,
                             exception
                     );
+
                     assertSame(error, exception.getCause());
                 })
                 .verify();
@@ -203,6 +313,7 @@ class AddressServiceImplTest {
                             AddressAutocompleteException.class,
                             exception
                     );
+
                     assertSame(error, exception.getCause());
                 })
                 .verify();
