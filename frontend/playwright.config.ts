@@ -57,6 +57,7 @@ export default defineConfig({
   webServer: [
     ...(liveClerk ? [] : [{
       name: 'Test API',
+      stdout: 'pipe' as const,
       command: `${gradle} bootTestRun --no-daemon --console=plain`,
       cwd: fileURLToPath(new URL('../backend', import.meta.url)),
       port: apiPort,
@@ -77,6 +78,7 @@ export default defineConfig({
         CLERK_JWKS_URL: 'https://test.example.com/.well-known/jwks.json',
         CLERK_SECRET_KEY: 'sk_test_dummy',
         CLERK_AUTHORIZED_ORIGIN: baseURL,
+        GEOAPIFY_KEY: process.env.GEOAPIFY_KEY ?? '',
         RESEND_API_KEY: '',
       },
     }]),
