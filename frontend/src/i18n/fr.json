@@ -137,7 +137,9 @@
     },
     "addressAutocomplete": {
       "loading": "Recherche d'adresses...",
-      "error": "Les suggestions d'adresses sont indisponibles. Veuillez saisir votre adresse manuellement."
+      "error": "Les suggestions d'adresses sont indisponibles. Veuillez saisir votre adresse manuellement.",
+      "geoapify": "Powered by Geoapify",
+      "openStreetMap": "© OpenStreetMap contributors"
     },
     "choose": "Choisir...",
     "projectTypes": {

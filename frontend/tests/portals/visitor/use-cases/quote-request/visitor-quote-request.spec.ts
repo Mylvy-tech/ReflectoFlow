@@ -25,7 +25,7 @@ test.afterEach(async () => {
   await deleteQuoteRequests(emailsToClean.splice(0))
 })
 
-test('a guest submits the form and exactly one SUBMITTED request is saved', async ({
+test('a visitor submits the form and exactly one SUBMITTED request is saved', async ({
   quoteRequestPage,
 }) => {
   const data = buildQuoteRequest()
@@ -61,7 +61,7 @@ test('a guest submits the form and exactly one SUBMITTED request is saved', asyn
   )
 })
 
-test('a guest can select an address suggestion with arrow keys and submit it', async ({
+test('a visitor can select an address suggestion with arrow keys and submit it', async ({
   page,
   quoteRequestPage,
 }) => {
@@ -117,6 +117,16 @@ test('a guest can select an address suggestion with arrow keys and submit it', a
   })
   await expect(suggestion).toBeVisible()
   await expect(addressSuggestions.getByRole('option')).toHaveCount(2)
+  const geoapifyAttribution = page.locator(
+    '.address-attribution a[href="https://www.geoapify.com/"]',
+  )
+  const openStreetMapAttribution = page.locator(
+    '.address-attribution a[href="https://www.openstreetmap.org/copyright"]',
+  )
+  await expect(geoapifyAttribution).toBeVisible()
+  await expect(geoapifyAttribution).toHaveText('Powered by Geoapify')
+  await expect(openStreetMapAttribution).toBeVisible()
+  await expect(openStreetMapAttribution).toHaveText('© OpenStreetMap contributors')
 
   const streetField = quoteRequestPage.field('street')
   await streetField.press('ArrowDown')

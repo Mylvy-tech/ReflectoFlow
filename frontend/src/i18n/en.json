@@ -137,7 +137,9 @@
     },
       "addressAutocomplete": {
         "loading": "Searching for addresses...",
-        "error": "Address suggestions are unavailable. Please enter your address manually."
+        "error": "Address suggestions are unavailable. Please enter your address manually.",
+        "geoapify": "Powered by Geoapify",
+        "openStreetMap": "© OpenStreetMap contributors"
     },
     "choose": "Choose...",
     "projectTypes": {

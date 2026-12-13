@@ -440,29 +440,47 @@ function startNewRequest() {
         {{ t('form.addressAutocomplete.error') }}
       </p>
 
-      <ul
-          v-if="suggestions.length > 0"
-          id="address-suggestions"
-          role="listbox"
-          class="address-suggestions"
-      >
-        <li
-            v-for="(address, index) in suggestions"
-            :key="index"
-            role="presentation"
+      <div v-if="suggestions.length > 0" class="address-suggestion-popup">
+        <ul
+            id="address-suggestions"
+            role="listbox"
+            class="address-suggestions"
         >
-          <button
-              type="button"
-              :id="`address-suggestion-${index}`"
-              role="option"
-              :aria-selected="index === activeAddressSuggestionIndex"
-              class="address-suggestion"
-              @click="selectAddress(address)"
+          <li
+              v-for="(address, index) in suggestions"
+              :key="index"
+              role="presentation"
           >
-            {{ address.formatted }}
-          </button>
-        </li>
-      </ul>
+            <button
+                type="button"
+                :id="`address-suggestion-${index}`"
+                role="option"
+                :aria-selected="index === activeAddressSuggestionIndex"
+                class="address-suggestion"
+                @click="selectAddress(address)"
+            >
+              {{ address.formatted }}
+            </button>
+          </li>
+        </ul>
+
+        <div class="address-attribution">
+          <a
+              href="https://www.geoapify.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+          >
+            {{ t('form.addressAutocomplete.geoapify') }}
+          </a>
+          <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+          >
+            {{ t('form.addressAutocomplete.openStreetMap') }}
+          </a>
+        </div>
+      </div>
     </div>
   </FormField>
 
@@ -823,24 +841,27 @@ legend {
   width: 100%;
 }
 
-.address-suggestions {
+.address-suggestion-popup {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 4px);
   left: 0;
   right: 0;
   z-index: 10;
 
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
+  overflow: hidden;
 
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-
-  max-height: 250px;
-  overflow-y: auto;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.address-suggestions {
+  max-height: 250px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
 }
 
 .address-suggestion {
@@ -867,6 +888,23 @@ legend {
 
 .address-suggestions li + li {
   border-top: 1px solid var(--color-border);
+}
+
+.address-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  padding: 8px 12px;
+
+  border-top: 1px solid var(--color-border);
+
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.address-attribution a {
+  color: var(--color-text-muted);
 }
 
 .address-loading {
