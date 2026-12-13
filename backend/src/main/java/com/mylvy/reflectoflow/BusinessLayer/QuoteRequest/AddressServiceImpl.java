@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 @Service
 public class AddressServiceImpl implements AddressService {
-    private static final Pattern HOUSE_NUMBER_PREFIX = Pattern.compile("(\\d++).*");
+    private static final Pattern HOUSE_NUMBER_PREFIX = Pattern.compile("\\d+");
+    private static final Pattern DIGIT = Pattern.compile("\\d");
 
     private final GeoapifyClient geoapifyClient;
 
@@ -26,14 +27,14 @@ public class AddressServiceImpl implements AddressService {
     public Mono<List<AddressResponseDTO>> autocomplete(String text, String lang){
 
         Matcher matcher = HOUSE_NUMBER_PREFIX.matcher(text.trim());
-        String houseNumberPrefix = matcher.matches() ? matcher.group(1) : "";
+        String houseNumberPrefix = matcher.lookingAt() ? matcher.group() : "";
 
         return geoapifyClient.autocomplete(text, lang)
                 .map(response -> response.results()
                         .stream()
                         .filter(address ->
                                 address.houseNumber() != null
-                                        && address.houseNumber().matches(".*\\d.*")
+                                        && DIGIT.matcher(address.houseNumber()).find()
                                         && address.street() != null
                                         && !address.street().isBlank()
                                         && (houseNumberPrefix.isEmpty()
