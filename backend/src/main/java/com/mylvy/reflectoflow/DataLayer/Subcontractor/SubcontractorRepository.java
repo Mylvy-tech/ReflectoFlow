@@ -15,8 +15,8 @@ public interface SubcontractorRepository extends ReactiveCrudRepository<Subcontr
 
     Flux<Subcontractor> findByActiveTrueAndInvitationStatusInOrderByIdDesc(Collection<InvitationStatus> statuses);
 
-    @Query("SELECT * FROM subcontractors WHERE active = TRUE ORDER BY LOWER(full_name), id")
-    Flux<Subcontractor> findActiveOrderByFullName();
+    @Query("SELECT * FROM subcontractors WHERE active = TRUE AND clerk_user_id IS NOT NULL ORDER BY LOWER(full_name), id")
+    Flux<Subcontractor> findLinkedActiveOrderByFullName();
 
     // Serialize invitation retries and account linking on the same row.
     @Lock(LockMode.PESSIMISTIC_WRITE)

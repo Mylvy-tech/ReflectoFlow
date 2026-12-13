@@ -62,6 +62,18 @@ export function postJson<ResponseBody>(
   })
 }
 
+export function putJson<ResponseBody>(
+  path: string,
+  payload: unknown,
+  language: string,
+  token: string,
+): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
 export function getJson<ResponseBody>(
   path: string,
   language: string,
@@ -78,7 +90,7 @@ async function requestJson<ResponseBody>(
 ): Promise<ResponseBody> {
   let response: Response
   const headers: Record<string, string> = { 'Accept-Language': language }
-  if (request.method === 'POST') headers['Content-Type'] = 'application/json'
+  if (request.body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = 'Bearer ' + token
   try {
     response = await fetch(API_URL + path, { ...request, headers })
@@ -86,6 +98,7 @@ async function requestJson<ResponseBody>(
     throw new ApiError('network')
   }
 
+  if (response.status === 204) return undefined as ResponseBody
   if (response.ok) return (await response.json()) as ResponseBody
   if (response.status === 400) throw await validationError(response)
   if (response.status === 409) {

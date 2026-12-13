@@ -6,6 +6,7 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SiteEvaluationNotChangeableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorEmailCheckUnavailableException;
@@ -85,6 +86,12 @@ public class GlobalControllerExceptionHandler {
     @ExceptionHandler(SubcontractorNotAssignableException.class)
     public ValidationErrorInfo handleSubcontractorNotAssignable(ServerWebExchange exchange) {
         return conflictOnField(exchange, "subcontractorId", "siteEvaluation.subcontractor.notAssignable");
+    }
+
+    @ResponseStatus(CONFLICT)
+    @ExceptionHandler(SiteEvaluationNotChangeableException.class)
+    public ValidationErrorInfo handleSiteEvaluationNotChangeable(ServerWebExchange exchange) {
+        return conflictOnField(exchange, "siteEvaluationId", "siteEvaluation.notChangeable");
     }
 
     @ResponseStatus(CONFLICT)

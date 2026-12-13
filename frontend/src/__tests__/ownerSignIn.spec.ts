@@ -154,3 +154,20 @@ it('shows the Clerk account button in the site header when signed in', async () 
     app.unmount()
   }
 })
+
+// US-63 + RFS-46: a Subcontractor who opens the home page goes to "My work"
+it('sends a signed-in Subcontractor who opens the home page to their work', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role: 'SUBCONTRACTOR' })
+    }
+    return Response.json([])
+  }))
+  await router.push('/')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('subcontractor-work'), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})

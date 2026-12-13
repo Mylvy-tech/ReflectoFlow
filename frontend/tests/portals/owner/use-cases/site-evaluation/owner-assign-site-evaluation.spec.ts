@@ -3,10 +3,12 @@ import { buildSubmittedQuoteRequest } from '../../../../shared/data/quote-reques
 import { insertQuoteRequest } from '../../../../shared/utils/quote-request-database'
 import {
   deleteSiteEvaluationData,
+  findNotifications,
   findQuoteRequestStatus,
   findSiteEvaluations,
   insertActiveSubcontractor,
   insertSiteEvaluation,
+  scheduleSiteEvaluation,
 } from '../../../../shared/utils/site-evaluation-database'
 import { expect, test } from '../../fixtures/site-evaluation-pages'
 
@@ -103,3 +105,30 @@ test('a Subcontractor already booked at that time is refused with a warning', as
   expect(await findQuoteRequestStatus(request.id)).toBe('SUBMITTED')
   expect(await findSiteEvaluations(request.id)).toHaveLength(0)
 })
+
+test('the Owner gives a scheduled evaluation to another Subcontractor, and the former one is notified', async ({
+  page, scheduledPage, assignPage,
+}) => {
+  const request = await newRequest('change')
+  const former = await activeSubcontractor()
+  const next = await activeSubcontractor()
+  const startsAt = futureMorning(32)
+  const evaluationId = await scheduleSiteEvaluation(request.id, former.id, startsAt, new Date(startsAt.getTime() + 2 * HOUR_MS))
+
+  await scheduledPage.open()
+  await scheduledPage.rowFor(request.name).getByRole('link', { name: 'Modifier' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Modifier l’évaluation' })).toBeVisible({ timeout: LOAD_TIMEOUT_MS })
+  await expect(page.getByRole('radio', { name: former.name })).toBeChecked()
+  await expect(assignPage.startsAt).toHaveValue(localInputValue(startsAt))
+
+  await page.getByRole('radio', { name: next.name }).check()
+  await assignPage.submitButton.click()
+
+  await expect(assignPage.success).toContainText('Évaluation modifiée', { timeout: LOAD_TIMEOUT_MS })
+  await expect(assignPage.success).toContainText(next.name)
+  const [saved] = await findSiteEvaluations(request.id)
+  expect(saved?.subcontractor_id).toBe(next.id)
+  expect((await findNotifications(former.id, evaluationId)).map((notification) => notification.kind)).toEqual(['REASSIGNED'])
+  expect(await findNotifications(next.id, evaluationId)).toEqual([])
+})
+

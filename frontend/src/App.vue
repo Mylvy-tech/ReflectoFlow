@@ -57,10 +57,13 @@ watch(
   async () => {
     if (!isLoaded.value) return
 
-    // US-63: the home page is public, but an Owner who opens it goes to the dashboard
+    // US-63: the home page is public, but an Owner or a Subcontractor who opens it
+    // goes to their own workspace (RFS-46)
     if (route.name === 'home') {
       if (isSignedIn.value && account.value?.role === 'OWNER') {
         await router.replace({ name: 'owner-dashboard' })
+      } else if (isSignedIn.value && account.value?.role === 'SUBCONTRACTOR') {
+        await router.replace({ name: 'subcontractor-work' })
       }
       return
     }
@@ -89,10 +92,10 @@ watch(
   <!--
     US-63: every public page (home, quote form, tracking, sign-in) has the site header
     and footer from Figma, so the logo and the links always lead back to the home page.
-    Owner pages keep their own header (OwnerLayout).
+    Owner and Subcontractor pages (meta.portal) keep their own header.
   -->
-  <div :class="{ 'site-layout': !route.meta.ownerOnly }">
-    <SiteHeader v-if="!route.meta.ownerOnly" @language="setLanguage">
+  <div :class="{ 'site-layout': !route.meta.portal }">
+    <SiteHeader v-if="!route.meta.portal" @language="setLanguage">
       <template v-if="isLoaded && isSignedIn" #account>
         <UserButton />
       </template>
@@ -101,7 +104,7 @@ watch(
     <!-- The home page is public: it never waits for Clerk -->
     <RouterView v-if="route.meta.siteLayout" />
 
-    <div v-else :class="{ 'page-content': !route.meta.ownerOnly }">
+    <div v-else :class="{ 'page-content': !route.meta.portal }">
       <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
         {{ t('app.loadingAuthentication') }}
       </div>
@@ -121,7 +124,7 @@ watch(
       </div>
     </div>
 
-    <SiteFooter v-if="!route.meta.ownerOnly" />
+    <SiteFooter v-if="!route.meta.portal" />
   </div>
 </template>
 

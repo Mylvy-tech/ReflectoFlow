@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { site } from '@/content/landing'
 
-defineProps<{ ownerWorkspace?: boolean }>()
+withDefaults(defineProps<{ ownerWorkspace?: boolean, workspaceHome?: string }>(), {
+  workspaceHome: 'owner-dashboard',
+})
 
 const { locale } = useI18n({ useScope: 'global' })
 
@@ -48,7 +50,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 
           <RouterLink
             v-if="ownerWorkspace || site.accountPath"
-            :to="ownerWorkspace ? { name: 'owner-dashboard' } : site.accountPath!"
+            :to="ownerWorkspace ? { name: workspaceHome } : site.accountPath!"
           >
             {{ t('Mon espace', 'My account') }}
           </RouterLink>

@@ -41,5 +41,7 @@ describe('NewQuoteRequestsView', () => {
     expect(wrapper.find('h1').text()).toBe('Demandes reçues')
     expect(wrapper.find('[data-test="new-requests-empty"]').exists()).toBe(true)
     expect(getNewQuoteRequests).toHaveBeenCalledExactlyOnceWith('owner-token', 'fr')
+    expect(wrapper.findComponent(RouterLinkStub).props('to'))
+      .toEqual({ name: 'owner-scheduled-evaluations' })
   })
 })
