@@ -28,7 +28,7 @@ async function signIn(page: Page, role: Role) {
   // Verify that Clerk has established a session
   await page.waitForFunction(
     () => {
-      const clerk = (window as any).Clerk
+      const clerk = window.Clerk
 
       return Boolean(clerk?.session && clerk?.user)
     },
