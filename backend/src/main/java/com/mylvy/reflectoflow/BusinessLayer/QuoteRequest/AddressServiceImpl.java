@@ -24,13 +24,22 @@ public class AddressServiceImpl implements AddressService {
         return geoapifyClient.autocomplete(text, lang)
                 .map(response -> response.results()
                         .stream()
+                        .filter(address ->
+                                address.houseNumber() != null
+                                        && address.houseNumber().matches(".*\\d.*")
+                                        && address.street() != null
+                                        && !address.street().isBlank()
+                                        && (!text.trim().matches("\\d+")
+                                        || address.houseNumber().startsWith(text.trim()))
+                        )
                         .map(address -> new AddressResponseDTO(
-                                address.addressLine1(),
+                                address.houseNumber() + " " + address.street(),
                                 address.city(),
                                 address.stateCode(),
                                 address.postalCode(),
                                 address.formatted()
                         ))
+                        .limit(5)
                         .toList())
                 .onErrorMap(
                         error -> error instanceof WebClientException || error instanceof TimeoutException,

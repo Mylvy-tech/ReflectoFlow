@@ -130,9 +130,14 @@
       "projectDescription": "Autre chose à nous dire?"
     },
     "hints": {
+      "street": "Pour obtenir des suggestions d’adresse, saisissez au moins un chiffre et une lettre (p. ex. 123, rue Principale).",
       "phone": "10 chiffres, par exemple 5145551234",
       "postalCode": "Par exemple J3L 1A1",
       "desiredFilm": "Laissez vide si vous voulez nos conseils"
+    },
+    "addressAutocomplete": {
+      "loading": "Recherche d'adresses...",
+      "error": "Les suggestions d'adresses sont indisponibles. Veuillez saisir votre adresse manuellement."
     },
     "choose": "Choisir...",
     "projectTypes": {
@@ -283,3 +288,4 @@
     }
   }
 }
+

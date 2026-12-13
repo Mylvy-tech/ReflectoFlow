@@ -130,9 +130,14 @@
       "projectDescription": "Anything else we should know?"
     },
     "hints": {
+      "street": "For address suggestions, enter at least 1 number and 1 letter (e.g., 123 Main Street).",
       "phone": "10 digits, for example 5145551234",
       "postalCode": "For example J3L 1A1",
       "desiredFilm": "Leave empty if you want our advice"
+    },
+      "addressAutocomplete": {
+        "loading": "Searching for addresses...",
+        "error": "Address suggestions are unavailable. Please enter your address manually."
     },
     "choose": "Choose...",
     "projectTypes": {
@@ -282,4 +287,5 @@
       "notNew": "This request is no longer a new request. Refresh the list of new requests."
     }
   }
+
 }

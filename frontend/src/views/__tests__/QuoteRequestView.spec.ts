@@ -14,6 +14,18 @@ vi.mock('@/services/quoteRequestService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/quoteRequestService')>()),
   createQuoteRequest: vi.fn<typeof createQuoteRequest>(),
 }))
+vi.mock('@/composables/useAddressAutocomplete', async () => {
+  const { ref } = await import('vue')
+  return {
+    useAddressAutocomplete: () => ({
+      suggestions: ref([]),
+      isLoading: ref(false),
+      hasError: ref(false),
+      searchAddress: vi.fn(),
+      clearSuggestions: vi.fn(),
+    }),
+  }
+})
 const createQuoteRequestMock = vi.mocked(createQuoteRequest)
 
 let wrapper: VueWrapper | undefined
@@ -71,6 +83,12 @@ describe('QuoteRequestView', () => {
     expect(errorText(page, 'requestedWindowCount')).toBe('Number of windows is required.')
     expect(page.get('#field-name').attributes('aria-invalid')).toBe('true')
     expect(page.get('#field-name').attributes('aria-describedby')).toBe('field-name-error')
+    expect(page.get('#field-street-hint').text()).toBe(
+      'For address suggestions, enter at least 1 number and 1 letter (e.g., 123 Main Street).',
+    )
+    expect(page.get('#field-street').attributes('aria-describedby')).toBe(
+      'field-street-hint field-street-error',
+    )
     expect(document.activeElement?.id).toBe('field-name')
   })
 
