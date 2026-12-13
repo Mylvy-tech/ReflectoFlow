@@ -110,7 +110,7 @@ async function signInAsClient(page: Page) {
   ).first()
 
   const sessionEstablished = page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 },
   )
@@ -130,7 +130,7 @@ async function signInAsClient(page: Page) {
   }
 
   await page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 },
   )

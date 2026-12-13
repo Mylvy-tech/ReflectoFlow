@@ -20,8 +20,6 @@ async function signIn(page: Page, role: Role) {
     throw new Error(`Missing E2E email for ${role}`)
   }
 
-  console.log('Signing in as:', role)
-
   await page.goto('/quote-request')
 
   await clerk.loaded({ page })

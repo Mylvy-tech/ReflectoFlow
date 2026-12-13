@@ -27,14 +27,12 @@ async function getToken(page: Page, role: Role): Promise<string> {
   })
 
   await page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 }
   )
 
-  const token = await page.evaluate(async () => {
-    return await (window as any).Clerk.session.getToken()
-  })
+  const token = await page.evaluate(() => window.Clerk?.session?.getToken())
 
   if (!token) {
     throw new Error(`Failed to retrieve token for ${role}`)
