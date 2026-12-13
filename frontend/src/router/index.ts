@@ -38,7 +38,7 @@ const router = createRouter({
     },
     {
       path: '/owner',
-      meta: { ownerOnly: true, allowedRoles: ['OWNER'] },
+      meta: { portal: true, allowedRoles: ['OWNER'] },
       component: () => import('../views/owner/OwnerLayout.vue'),
       children: [
         {
@@ -73,6 +73,39 @@ const router = createRouter({
           path: 'quote-requests/:quoteRequestId/site-evaluation',
           name: 'owner-assign-site-evaluation',
           component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
+          props: true,
+        },
+        {
+          path: 'site-evaluations',
+          name: 'owner-scheduled-evaluations',
+          component: () => import('../views/owner/ScheduledSiteEvaluationsView.vue'),
+        },
+        {
+          path: 'site-evaluations/:siteEvaluationId(\\d+)/edit',
+          name: 'owner-edit-site-evaluation',
+          component: () => import('../views/owner/AssignSiteEvaluationView.vue'),
+          props: true,
+        },
+      ],
+    },
+    {
+      path: '/subcontractor',
+      meta: { portal: true, allowedRoles: ['SUBCONTRACTOR'] },
+      component: () => import('../views/subcontractor/SubcontractorLayout.vue'),
+      children: [
+        {
+          path: '',
+          redirect: { name: 'subcontractor-work' },
+        },
+        {
+          path: 'work',
+          name: 'subcontractor-work',
+          component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)',
+          name: 'subcontractor-site-evaluation',
+          component: () => import('../views/subcontractor/SubcontractorWorkDetailView.vue'),
           props: true,
         },
       ],

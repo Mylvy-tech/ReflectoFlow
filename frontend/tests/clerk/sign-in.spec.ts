@@ -83,7 +83,7 @@ async function signIn(
   ).first()
 
   const sessionEstablished = page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 }
   )
@@ -103,7 +103,7 @@ async function signIn(
   }
 
   await page.waitForFunction(
-    () => Boolean((window as any).Clerk?.session),
+    () => Boolean(window.Clerk?.session),
     undefined,
     { timeout: 15000 }
   )
@@ -143,16 +143,16 @@ test.describe('Sign In Interface', () => {
     await expect(page.locator('a[href="/owner/subcontractors/new"]')).toBeVisible()
   })
 
-  test('SUBCONTRACTOR can sign in but is redirected to forbidden', async ({ page }) => {
+  test('SUBCONTRACTOR can sign in and open My work', async ({ page }) => {
     const { email, password } = getCredentials('SUBCONTRACTOR')
 
     await signIn(page, email, password)
 
-    await expect(page).toHaveURL(/\/forbidden$/, {
+    await expect(page).toHaveURL(/\/subcontractor\/work$/, {
       timeout: 15000,
     })
 
-    await expect(page.locator('h1')).toHaveText('403')
+    await expect(page.locator('h1')).toHaveText(/Mon travail|My work/)
   })
 
   test('Incorrect password is rejected', async ({ page }) => {
@@ -167,7 +167,7 @@ test.describe('Sign In Interface', () => {
     await expect(page).toHaveURL(/\/sign-in/)
 
     const hasSession = await page.evaluate(() => {
-      return Boolean((window as any).Clerk?.session)
+      return Boolean(window.Clerk?.session)
     })
 
     expect(hasSession).toBe(false)
@@ -187,7 +187,7 @@ test.describe('Sign In Interface', () => {
     await expect(page).toHaveURL(/\/sign-in/)
 
     const hasSession = await page.evaluate(() => {
-      return Boolean((window as any).Clerk?.session)
+      return Boolean(window.Clerk?.session)
     })
 
     expect(hasSession).toBe(false)

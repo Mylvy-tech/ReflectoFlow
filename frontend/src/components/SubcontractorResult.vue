@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SavedSubcontractor } from '@/types/subcontractor'
+import { formatPhone } from '@/utils/formatPhone'
 
 const props = defineProps<{
   record: SavedSubcontractor
@@ -12,7 +13,7 @@ defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 
 const sent = computed(() => props.record.invitationStatus === 'SENT')
-const phone = computed(() => props.record.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'))
+const phone = computed(() => formatPhone(props.record.phone))
 </script>
 
 <template>

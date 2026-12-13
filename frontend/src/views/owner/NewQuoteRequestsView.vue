@@ -12,6 +12,19 @@ const { t } = useI18n()
       <h1>{{ t('owner.incoming') }}</h1>
     </div>
 
+    <RouterLink
+      :to="{ name: 'owner-scheduled-evaluations' }"
+      class="owner-button owner-button--secondary scheduled-link"
+    >
+      {{ t('owner.scheduledEvaluations.open') }}
+    </RouterLink>
+
     <NewQuoteRequestList />
   </div>
 </template>
+
+<style scoped>
+.scheduled-link {
+  align-self: flex-start;
+}
+</style>

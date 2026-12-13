@@ -77,6 +77,12 @@ public class GlobalControllerExceptionHandler {
     }
 
     @ResponseStatus(CONFLICT)
+    @ExceptionHandler(SiteEvaluationNotChangeableException.class)
+    public ValidationErrorInfo handleSiteEvaluationNotChangeable(ServerWebExchange exchange) {
+        return conflictOnField(exchange, "siteEvaluationId", "siteEvaluation.notChangeable");
+    }
+
+    @ResponseStatus(CONFLICT)
     @ExceptionHandler(QuoteRequestAlreadyHandledException.class)
     public ValidationErrorInfo handleQuoteRequestAlreadyHandled(ServerWebExchange exchange) {
         return conflictOnField(exchange, "quoteRequestId", "siteEvaluation.quoteRequest.notNew");
