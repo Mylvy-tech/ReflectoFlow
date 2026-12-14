@@ -111,3 +111,22 @@ it('does not show the course prototype notice in the footer', async () => {
     app.unmount()
   }
 })
+
+// Review of PR #24: the section links still work: on a phone, "FAQ" in the open menu
+// goes to the FAQ section of the home page and closes the menu
+it('goes to a home page section from the menu and closes the menu', async () => {
+  const app = await mountAppAt('/quote-request')
+  try {
+    await app.get('.menu-button').trigger('click')
+    expect(app.find('.header-panel.is-open').exists()).toBe(true)
+
+    const faq = app.findAll('header nav a').find((link) => link.text() === 'FAQ')
+    expect(faq?.attributes('href')).toBe('/#faq')
+    await faq!.trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/#faq'), { timeout: 5000 })
+    expect(app.find('.header-panel.is-open').exists()).toBe(false)
+  } finally {
+    app.unmount()
+  }
+})
