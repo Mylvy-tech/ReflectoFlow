@@ -11,8 +11,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
@@ -21,8 +20,10 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.WorkType;
+import com.mylvy.reflectoflow.TestData;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -41,7 +42,6 @@ class SubcontractorWorkServiceUnitTest {
     private static final int SUBCONTRACTOR_ID = 7;
 
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
-    private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
     private final SiteEvaluationService siteEvaluationService = mock(SiteEvaluationService.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
 
@@ -49,7 +49,7 @@ class SubcontractorWorkServiceUnitTest {
 
     @BeforeEach
     void setUp() {
-        service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluations, siteEvaluationService, notifications,
+        service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluationService, notifications,
                 Mappers.getMapper(SubcontractorWorkResponseMapper.class),
                 new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"), Clock.fixed(NOW, ZoneOffset.UTC),
                 Optional.empty());
@@ -61,14 +61,20 @@ class SubcontractorWorkServiceUnitTest {
                 CLERK_USER_ID, InvitationStatus.SENT, "inv_7")));
     }
 
+    private static AssignedSiteEvaluation assignedEvaluation(Instant appointment, SiteEvaluationStatus status,
+                                                              Instant completedAt) {
+        SiteEvaluation evaluation = new SiteEvaluation(5, 42, SUBCONTRACTOR_ID, appointment,
+                appointment.plus(Duration.ofHours(2)), appointment.minus(Duration.ofDays(2)), status,
+                completedAt, null, null, null);
+        return new AssignedSiteEvaluation(evaluation, TestData.entity("request-1"));
+    }
+
     @Test
     void assignedWork_isTheSubcontractorsEvaluationsFromTheStartOfToday() {
         givenTheSubcontractorIs(true);
         Instant tomorrow = NOW.plusSeconds(86_400);
-        when(siteEvaluations.findScheduledForSubcontractorSince("IN_PROGRESS", SUBCONTRACTOR_ID, START_OF_TODAY_IN_MONTREAL))
-                .thenReturn(Flux.just(new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
-                        "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                        tomorrow, tomorrow.plusSeconds(7_200), SiteEvaluationStatus.IN_PROGRESS, null)));
+        when(siteEvaluationService.getUpcomingEvaluations(SUBCONTRACTOR_ID, START_OF_TODAY_IN_MONTREAL))
+                .thenReturn(Flux.just(assignedEvaluation(tomorrow, SiteEvaluationStatus.IN_PROGRESS, null)));
 
         StepVerifier.create(service.getAssignedWork(CLERK_USER_ID))
                 .assertNext(work -> {
@@ -86,9 +92,7 @@ class SubcontractorWorkServiceUnitTest {
         Instant appointment = Instant.parse("2026-12-05T14:00:00Z");
         Instant completedAt = Instant.parse("2026-12-06T16:30:00Z");
         when(siteEvaluationService.getCompletedEvaluations(SUBCONTRACTOR_ID)).thenReturn(Flux.just(
-                new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
-                        "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                        appointment, appointment.plusSeconds(7_200), SiteEvaluationStatus.COMPLETED, completedAt)));
+                assignedEvaluation(appointment, SiteEvaluationStatus.COMPLETED, completedAt)));
 
         StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
                 .assertNext(work -> {
@@ -104,9 +108,8 @@ class SubcontractorWorkServiceUnitTest {
     void oneEvaluation_isOnlyReturnedToItsCurrentAssignee() {
         givenTheSubcontractorIs(true);
         Instant tomorrow = NOW.plusSeconds(86_400);
-        when(siteEvaluationService.getAssignedEvaluation(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new AssignedSiteEvaluation(5,
-                "request-1", "Marie Tremblay", "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1",
-                tomorrow, tomorrow.plusSeconds(7_200), SiteEvaluationStatus.IN_PROGRESS, null, null, null, null)));
+        when(siteEvaluationService.getAssignedEvaluation(5, SUBCONTRACTOR_ID))
+                .thenReturn(Mono.just(assignedEvaluation(tomorrow, SiteEvaluationStatus.IN_PROGRESS, null)));
         when(siteEvaluationService.getAssignedEvaluation(6, SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
 
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))

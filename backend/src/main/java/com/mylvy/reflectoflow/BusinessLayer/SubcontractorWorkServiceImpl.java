@@ -2,7 +2,7 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
@@ -28,7 +28,6 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
             new QuoteOutcomeResponseDTO(QuoteOutcomeResponseDTO.Status.UNKNOWN, null);
 
     private final SubcontractorRepository subcontractors;
-    private final SiteEvaluationRepository siteEvaluations;
     private final SiteEvaluationService siteEvaluationService;
     private final SubcontractorNotificationRepository notifications;
     private final SubcontractorWorkResponseMapper responseMapper;
@@ -37,7 +36,6 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private final Optional<QuoteOutcomeLookup> quoteOutcomeLookup;
 
     public SubcontractorWorkServiceImpl(SubcontractorRepository subcontractors,
-                                        SiteEvaluationRepository siteEvaluations,
                                         SiteEvaluationService siteEvaluationService,
                                         SubcontractorNotificationRepository notifications,
                                         SubcontractorWorkResponseMapper responseMapper,
@@ -45,7 +43,6 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                                         Clock clock,
                                         Optional<QuoteOutcomeLookup> quoteOutcomeLookup) {
         this.subcontractors = subcontractors;
-        this.siteEvaluations = siteEvaluations;
         this.siteEvaluationService = siteEvaluationService;
         this.notifications = notifications;
         this.responseMapper = responseMapper;
@@ -57,9 +54,9 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     @Override
     public Flux<AssignedWorkResponseModel> getAssignedWork(String clerkUserId) {
         return currentSubcontractor(clerkUserId)
-                .flatMapMany(subcontractor -> siteEvaluations.findScheduledForSubcontractorSince(
-                        SiteEvaluationStatus.IN_PROGRESS.name(), subcontractor.id(), businessDay.startOfToday()))
-                .map(responseMapper::toAssignedWork);
+                .flatMapMany(subcontractor -> siteEvaluationService.getUpcomingEvaluations(
+                        subcontractor.id(), businessDay.startOfToday()))
+                .map(assigned -> responseMapper.toAssignedWork(assigned, null));
     }
 
     @Override
@@ -67,14 +64,15 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         return currentSubcontractor(clerkUserId)
                 .flatMap(subcontractor -> siteEvaluationService.getAssignedEvaluation(siteEvaluationId, subcontractor.id()))
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned site evaluation not found: " + siteEvaluationId)))
-                .flatMap(evaluation -> {
+                .flatMap(assigned -> {
+                    SiteEvaluation evaluation = assigned.evaluation();
                     if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
-                        return Mono.just(responseMapper.toAssignedDetail(evaluation, null));
+                        return Mono.just(responseMapper.toAssignedWork(assigned, null));
                     }
                     return siteEvaluationService.getWindowMeasurements(evaluation.id())
                             .collectList()
                             .zipWith(findQuoteOutcome(evaluation.id()), (measurements, quoteOutcome) ->
-                                    responseMapper.toAssignedDetail(evaluation,
+                                    responseMapper.toAssignedWork(assigned,
                                             responseMapper.toCompletedRecord(evaluation, measurements, quoteOutcome)));
                 });
     }
@@ -99,17 +97,12 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     public Flux<AssignedWorkResponseModel> getCompletedWork(String clerkUserId) {
         return currentSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> siteEvaluationService.getCompletedEvaluations(subcontractor.id()))
-                .map(responseMapper::toAssignedWork);
+                .map(assigned -> responseMapper.toAssignedWork(assigned, null));
     }
 
     private Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return Mono.justOrEmpty(quoteOutcomeLookup)
                 .flatMap(lookup -> lookup.findQuoteOutcome(siteEvaluationId))
-                .filter(outcome -> switch (outcome.status()) {
-                    case DRAFT_READY -> outcome.draftQuote() != null && "DRAFT".equals(outcome.draftQuote().status());
-                    case CALCULATION_FAILED, UNKNOWN -> outcome.draftQuote() == null;
-                    case null -> false;
-                })
                 .onErrorResume(error -> {
                     log.warn("Could not read quote outcome for site evaluation {}", siteEvaluationId, error);
                     return Mono.empty();

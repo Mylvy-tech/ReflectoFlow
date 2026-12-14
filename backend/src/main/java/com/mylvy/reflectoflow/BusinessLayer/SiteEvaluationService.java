@@ -1,7 +1,6 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcontractorResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.ScheduledSiteEvaluationResponseModel;
@@ -9,6 +8,7 @@ import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationReq
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionResponseDTO;
+import java.time.Instant;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -26,7 +26,9 @@ public interface SiteEvaluationService {
 
     Mono<AssignedSiteEvaluation> getAssignedEvaluation(int siteEvaluationId, int subcontractorId);
 
-    Flux<ScheduledSiteEvaluation> getCompletedEvaluations(int subcontractorId);
+    Flux<AssignedSiteEvaluation> getUpcomingEvaluations(int subcontractorId, Instant since);
+
+    Flux<AssignedSiteEvaluation> getCompletedEvaluations(int subcontractorId);
 
     Flux<WindowMeasurement> getWindowMeasurements(int siteEvaluationId);
 
