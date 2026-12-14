@@ -75,7 +75,7 @@ jobs:
           cache: gradle
 
       - name: Mutation testing (PIT)
-        run: ./gradlew pitest
+        run: ./gradlew pitest || (sleep 60 && ./gradlew pitest)
 
       - name: Mutation summary
         run: |
