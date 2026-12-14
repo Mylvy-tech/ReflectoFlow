@@ -164,3 +164,15 @@ describe('AddSubcontractorView', () => {
     expect(page.get('button[type="submit"]').text()).toBe(en.owner.add.saving)
   })
 })
+
+// US-66: the add Subcontractor form uses the shared form layout
+describe('form layout', () => {
+  it('shows the title above the card and the form inside the card', async () => {
+    const { page } = await mountPage()
+
+    const card = page.get('[data-test="form-page-card"]')
+    expect(card.find('form').exists()).toBe(true)
+    expect(card.find('h1').exists()).toBe(false)
+    expect(page.get('[data-test="form-page"] h1').text()).toBe(en.owner.add.title)
+  })
+})

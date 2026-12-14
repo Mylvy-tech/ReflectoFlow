@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
+import FormPage from '@/components/FormPage.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import { createSubcontractor } from '@/services/subcontractorService'
 import type {
@@ -107,15 +108,18 @@ function showRequestError(error: unknown) {
 </script>
 
 <template>
-  <div class="owner-main">
-    <div class="owner-page-heading">
-      <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
-      <h1 ref="heading" tabindex="-1">{{ t('owner.add.title') }}</h1>
-    </div>
+  <!-- US-66: shared form layout (title above, form on a centered white card) -->
+  <FormPage>
+    <template #heading>
+      <div class="owner-page-heading">
+        <p>{{ t('owner.workspace') }} / {{ t('owner.subcontractors') }}</p>
+        <h1 ref="heading" tabindex="-1">{{ t('owner.add.title') }}</h1>
+      </div>
+    </template>
 
     <form ref="form" class="subcontractor-flow" novalidate @submit.prevent="submit">
       <p class="instructions">{{ t('owner.add.intro') }}</p>
-      <div class="owner-card contact-fields">
+      <div class="contact-fields">
         <FormField
           v-for="field in fields"
           :id="field.name"
@@ -149,7 +153,7 @@ function showRequestError(error: unknown) {
         </RouterLink>
       </div>
     </form>
-  </div>
+  </FormPage>
 </template>
 
 <style scoped>
@@ -160,7 +164,6 @@ function showRequestError(error: unknown) {
 .subcontractor-flow {
   display: grid;
   gap: var(--space-16);
-  width: min(600px, 100%);
 }
 
 .contact-fields {
@@ -194,10 +197,6 @@ function showRequestError(error: unknown) {
 }
 
 @media (max-width: 700px) {
-  .contact-fields {
-    padding: var(--space-16);
-  }
-
   .form-actions {
     flex-direction: column;
   }

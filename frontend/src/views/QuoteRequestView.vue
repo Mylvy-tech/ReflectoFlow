@@ -3,6 +3,7 @@ import {nextTick, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {RouterLink} from 'vue-router'
 import FormField from '@/components/FormField.vue'
+import FormPage from '@/components/FormPage.vue'
 import {ApiError, createQuoteRequest} from '@/services/quoteRequestService'
 import type {
   QuoteRequestForm,
@@ -275,11 +276,25 @@ function startNewRequest() {
 
 <template>
   <main class="quote-request">
-    <!-- US-63: a clear way back to the home page -->
-    <RouterLink to="/" class="back-home" data-test="back-home">
-      <span aria-hidden="true">←</span>
-      {{ t('form.backHome') }}
-    </RouterLink>
+    <!-- US-66: shared form layout (title above, form on a centered white card) -->
+    <FormPage>
+      <template #heading>
+        <!-- US-63: a clear way back to the home page -->
+        <RouterLink to="/" class="back-home" data-test="back-home">
+          <span aria-hidden="true">←</span>
+          {{ t('form.backHome') }}
+        </RouterLink>
+
+        <template v-if="!confirmation">
+          <div class="heading-accent" aria-hidden="true"></div>
+
+          <h1>{{ t('form.title') }}</h1>
+
+          <p class="form-intro">
+            {{ t('form.intro') }}
+          </p>
+        </template>
+      </template>
 
     <section
         v-if="confirmation"
@@ -329,17 +344,6 @@ function startNewRequest() {
         :aria-busy="submitting"
         @submit.prevent="submit"
     >
-      <div class="form-heading">
-        <div class="heading-accent" aria-hidden="true"></div>
-
-        <h1>{{ t('form.title') }}</h1>
-
-        <p class="form-intro">
-          {{ t('form.intro') }}
-        </p>
-      </div>
-
-
       <fieldset>
         <legend>{{ t('form.sections.contact') }}</legend>
 
@@ -711,18 +715,13 @@ function startNewRequest() {
         </button>
       </div>
     </form>
+    </FormPage>
   </main>
 </template>
 
 <style scoped>
 .quote-request {
   width: 100%;
-  max-width: 800px;
-  margin-inline: auto;
-}
-
-.form-heading {
-  margin-bottom: 32px;
 }
 
 /* US-63: back to the home page, 44 px high so it is easy to tap */
@@ -760,20 +759,18 @@ function startNewRequest() {
   color: var(--color-text-muted);
 }
 
+/* US-66: the sections are inside the white card, so they are no longer cards themselves */
 fieldset {
   min-width: 0;
-  margin: 0 0 28px;
-  padding: 20px 24px 24px;
-
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-
-  background: var(--color-surface);
+  margin: 0 0 32px;
+  padding: 0;
+  border: 0;
 }
 
 legend {
   max-width: 100%;
-  padding: 0 8px;
+  margin-bottom: 16px;
+  padding: 0;
 
   color: var(--color-heading);
   font-size: 20px;
@@ -817,13 +814,9 @@ legend {
   min-width: 220px;
 }
 
+/* US-66: the confirmation is shown inside the white card of the form page */
 .confirmation {
-  padding: clamp(24px, 5vw, 48px);
-
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-
-  background: var(--color-surface);
+  padding: clamp(0px, 2vw, 16px);
 }
 
 .confirmation-accent {
@@ -952,7 +945,6 @@ legend {
 @media (max-width: 600px) {
   fieldset {
     margin-bottom: 24px;
-    padding: 16px 16px 20px;
   }
 
   legend {
