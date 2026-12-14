@@ -51,3 +51,7 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Stryker
+.stryker-tmp
+reports/mutation
