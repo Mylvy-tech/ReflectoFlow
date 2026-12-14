@@ -124,9 +124,9 @@ test('a visitor can select an address suggestion with arrow keys and submit it',
     '.address-attribution a[href="https://www.openstreetmap.org/copyright"]',
   )
   await expect(geoapifyAttribution).toBeVisible()
-  await expect(geoapifyAttribution).toHaveText('Powered by Geoapify')
+  await expect(geoapifyAttribution).toHaveText('Propulsé par Geoapify')
   await expect(openStreetMapAttribution).toBeVisible()
-  await expect(openStreetMapAttribution).toHaveText('© OpenStreetMap contributors')
+  await expect(openStreetMapAttribution).toHaveText('© Les contributeurs d’OpenStreetMap')
 
   const streetField = quoteRequestPage.field('street')
   await streetField.press('ArrowDown')
