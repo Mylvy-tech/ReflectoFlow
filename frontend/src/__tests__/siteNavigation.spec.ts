@@ -89,3 +89,44 @@ it('switches the page and the Clerk sign-in box to English', async () => {
     app.unmount()
   }
 })
+
+// Review of PR #24: the section links (/#services…) point to the home page too,
+// but only "Accueil" may be announced as the current page
+it('marks only the home link as the current page on the home page', async () => {
+  const app = await mountAppAt('/')
+  try {
+    const current = app.findAll('header nav a[aria-current="page"]')
+    expect(current.map((link) => link.text())).toEqual(['Accueil'])
+  } finally {
+    app.unmount()
+  }
+})
+
+// Review of PR #24: the public footer no longer says "course prototype"
+it('does not show the course prototype notice in the footer', async () => {
+  const app = await mountAppAt('/')
+  try {
+    expect(app.get('footer').text()).not.toContain('Prototype')
+  } finally {
+    app.unmount()
+  }
+})
+
+// Review of PR #24: the section links still work: on a phone, "FAQ" in the open menu
+// goes to the FAQ section of the home page and closes the menu
+it('goes to a home page section from the menu and closes the menu', async () => {
+  const app = await mountAppAt('/quote-request')
+  try {
+    await app.get('.menu-button').trigger('click')
+    expect(app.find('.header-panel.is-open').exists()).toBe(true)
+
+    const faq = app.findAll('header nav a').find((link) => link.text() === 'FAQ')
+    expect(faq?.attributes('href')).toBe('/#faq')
+    await faq!.trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/#faq'), { timeout: 5000 })
+    expect(app.find('.header-panel.is-open').exists()).toBe(false)
+  } finally {
+    app.unmount()
+  }
+})
