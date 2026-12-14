@@ -67,7 +67,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final Duration evaluationDuration;
     private QuoteService quoteService;
 
-    public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
+    public SiteEvaluationServiceImpl(SiteEvaluationEmailService emails,
+                                     QuoteRequestRepository quoteRequests,
                                      SubcontractorRepository subcontractors,
                                      SiteEvaluationRepository siteEvaluations,
                                      WindowMeasurementRepository windows,
@@ -75,8 +76,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      SiteEvaluationResponseMapper responseMapper,
                                      TransactionalOperator transactions,
                                      Clock clock,
-                                     @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
-                                     SiteEvaluationEmailService emails) {
+                                     @Value("${app.site-evaluation.duration-minutes}") long durationMinutes) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;

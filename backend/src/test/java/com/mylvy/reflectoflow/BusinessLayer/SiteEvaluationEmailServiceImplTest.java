@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.Email.EmailMessage;
 import com.mylvy.reflectoflow.Email.EmailSender;
 import com.mylvy.reflectoflow.TestData;
 import java.time.Instant;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -81,5 +82,15 @@ class SiteEvaluationEmailServiceImplTest {
         when(emailSender.send(any())).thenReturn(Mono.error(new IllegalStateException("Resend is down")));
 
         StepVerifier.create(service.sendAssignment(camille, request(), 5, MONDAY_TWO_PM_IN_MONTREAL)).verifyComplete();
+    }
+
+    @Test
+    void theOwnerDisconnecting_doesNotCancelTheEmailBeingSent() {
+        AtomicBoolean sendCancelled = new AtomicBoolean();
+        when(emailSender.send(any())).thenReturn(Mono.<Void>never().doOnCancel(() -> sendCancelled.set(true)));
+
+        service.sendAssignment(camille, request(), 5, MONDAY_TWO_PM_IN_MONTREAL).subscribe().dispose();
+
+        assertThat(sendCancelled).isFalse();
     }
 }

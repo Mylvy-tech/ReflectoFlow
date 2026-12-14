@@ -43,11 +43,14 @@ public class SiteEvaluationEmailServiceImpl implements SiteEvaluationEmailServic
     @Override
     public Mono<Void> sendAssignment(Subcontractor subcontractor, QuoteRequest quoteRequest, Integer siteEvaluationId,
                                      Instant startsAt) {
-        return Mono.defer(() -> emailSender.send(assignmentEmail(subcontractor, quoteRequest, siteEvaluationId, startsAt)))
-                .onErrorResume(error -> {
-                    log.error("The assignment email for site evaluation {} was not sent", siteEvaluationId, error);
-                    return Mono.empty();
-                });
+        return Mono.fromFuture(() -> Mono.defer(() -> emailSender.send(
+                                assignmentEmail(subcontractor, quoteRequest, siteEvaluationId, startsAt)))
+                        .onErrorResume(error -> {
+                            log.error("The assignment email for site evaluation {} was not sent", siteEvaluationId, error);
+                            return Mono.empty();
+                        })
+                        .toFuture(),
+                true);
     }
 
     private EmailMessage assignmentEmail(Subcontractor subcontractor, QuoteRequest quoteRequest, Integer siteEvaluationId,

@@ -61,22 +61,22 @@ class SiteEvaluationServiceUnitTest {
     private static final int EVALUATION_ID = 5;
     private static final int OTHER_SUBCONTRACTOR_ID = 8;
 
+    private final SiteEvaluationEmailService emails = mock(SiteEvaluationEmailService.class, call -> Mono.empty());
     private final QuoteRequestRepository quoteRequests = mock(QuoteRequestRepository.class);
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
     private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
     private final TransactionalOperator transactions = mock(TransactionalOperator.class);
-    private final SiteEvaluationEmailService emails = mock(SiteEvaluationEmailService.class, call -> Mono.empty());
 
     private SiteEvaluationServiceImpl service;
 
     @BeforeEach
     void setUp() {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
-        service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
+        service = new SiteEvaluationServiceImpl(emails, quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
-                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES, emails);
+                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
     }
 
     @Test
