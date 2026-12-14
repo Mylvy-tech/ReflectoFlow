@@ -44,6 +44,8 @@ services:
       EMAIL_FROM: "${EMAIL_FROM:-Reflecto Prestige <onboarding@resend.dev>}"
       # Address of the website, used in the tracking link of the email
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:5173}
+      # Geoapify
+      GEOAPIFY_KEY: ${GEOAPIFY_KEY}
     ports:
       - "8080:8080"
     env_file:
