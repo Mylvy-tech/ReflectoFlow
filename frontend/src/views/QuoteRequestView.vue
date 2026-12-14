@@ -77,6 +77,7 @@ const {
   suggestions,
   isLoading: isAddressLoading,
   hasError: hasAddressError,
+  validationMessage: addressValidationMessage,
   searchAddress,
   clearSuggestions,
 } = useAddressAutocomplete()
@@ -437,7 +438,7 @@ function startNewRequest() {
         class="address-error"
         role="status"
       >
-        {{ t('form.addressAutocomplete.error') }}
+        {{ addressValidationMessage || t('form.addressAutocomplete.error') }}
       </p>
 
       <div v-if="suggestions.length > 0" class="address-suggestion-popup">

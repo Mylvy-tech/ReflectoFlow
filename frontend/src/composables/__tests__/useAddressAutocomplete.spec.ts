@@ -69,6 +69,19 @@ describe('useAddressAutocomplete', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['fr', 'text', 'Saisissez entre 3 et 200 caractères pour rechercher une adresse.'],
+    ['en', 'lang', 'Choose French (fr) or English (en).'],
+  ])('preserves the %s validation message for %s until the next edit', async (locale, field, message) => {
+    fetchMock.mockResolvedValueOnce(Response.json({ errors: [{ field, message }] }, { status: 400 }))
+    autocomplete.searchAddress('255', locale)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(autocomplete.hasError.value).toBe(true)
+    expect(autocomplete.validationMessage.value).toBe(message)
+    input('25')
+    expect(autocomplete.validationMessage.value).toBe('')
+  })
+
   it('clears the error on the next edit after a failed search', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     await search('255')

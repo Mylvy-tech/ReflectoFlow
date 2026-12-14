@@ -1,11 +1,12 @@
 import { onUnmounted, ref } from 'vue';
-import { getPublicJson } from '@/services/api';
+import { ApiError, getPublicJson } from '@/services/api';
 import type { AddressResponse } from '@/types/addressResponse';
 
 export function useAddressAutocomplete() {
     const suggestions = ref<AddressResponse[]>([]);
     const isLoading = ref(false);
     const hasError = ref(false);
+    const validationMessage = ref('');
 
     let debounceTimer: ReturnType<typeof setTimeout> | undefined;
     let requestId = 0;
@@ -17,6 +18,7 @@ export function useAddressAutocomplete() {
 
     suggestions.value = [];
     hasError.value = false;
+    validationMessage.value = '';
     isLoading.value = false;
 
     const query = text.trim();
@@ -43,8 +45,13 @@ export function useAddressAutocomplete() {
                 suggestions.value = data.filter(address => address.formatted);
 
             }
-        } catch {
+        } catch (error) {
             if (currentRequestId === requestId) {
+                if (error instanceof ApiError && error.kind === 'validation') {
+                    validationMessage.value = error.fieldErrors.find(
+                        ({ field }) => field === 'text' || field === 'lang',
+                    )?.message ?? '';
+                }
                 hasError.value = true;
                 suggestions.value = [];
             }
@@ -62,6 +69,7 @@ export function useAddressAutocomplete() {
         suggestions.value = [];
         isLoading.value = false;
         hasError.value = false;
+        validationMessage.value = '';
     }
     onUnmounted(clearSuggestions);
 
@@ -69,6 +77,7 @@ export function useAddressAutocomplete() {
         suggestions,
         isLoading,
         hasError,
+        validationMessage,
         searchAddress,
         clearSuggestions,
     };
