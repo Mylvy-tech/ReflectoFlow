@@ -2,9 +2,11 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
@@ -17,6 +19,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
@@ -28,11 +31,15 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableEx
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
 import com.mylvy.reflectoflow.TestData;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -57,6 +64,7 @@ class SiteEvaluationServiceUnitTest {
     private final QuoteRequestRepository quoteRequests = mock(QuoteRequestRepository.class);
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
+    private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
     private final TransactionalOperator transactions = mock(TransactionalOperator.class);
 
@@ -65,9 +73,35 @@ class SiteEvaluationServiceUnitTest {
     @BeforeEach
     void setUp() {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
-        service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, notifications,
+        service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
                 Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
+    }
+
+    @Test
+    void submissionDoesNotStartQuoteCalculationWhenSavingMeasurementsFails() {
+        int evaluationId = 42;
+        String clerkSubject = "assigned-subcontractor";
+        QuoteService quotes = mock(QuoteService.class);
+        service.setQuoteService(quotes);
+        SiteEvaluation evaluation = new SiteEvaluation(evaluationId, 1, SUBCONTRACTOR_ID, TOMORROW_NINE,
+                TOMORROW_NINE.plusSeconds(3600), NOW, SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
+        when(subcontractors.findByClerkUserId(clerkSubject))
+                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+        when(siteEvaluations.findForUpdateById(evaluationId)).thenReturn(Mono.just(evaluation));
+        when(siteEvaluations.save(any(SiteEvaluation.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(windows.deleteBySiteEvaluationId(evaluationId)).thenReturn(Mono.empty());
+        IllegalStateException saveFailure = new IllegalStateException("Measurements could not be saved");
+        when(windows.saveAll(anyList())).thenReturn(Flux.error(saveFailure));
+        WindowMeasurementRequestDto row = new WindowMeasurementRequestDto("Living room", new BigDecimal("120"),
+                new BigDecimal("118"), "cm", BigDecimal.ONE, null, "SOLAR", null, null);
+        SiteEvaluationSubmissionRequest request = new SiteEvaluationSubmissionRequest(List.of(row), null,
+                new BigDecimal("2.5"), null);
+
+        StepVerifier.create(service.submitSiteEvaluation(evaluationId, clerkSubject, request))
+                .expectErrorMatches(error -> error == saveFailure)
+                .verify();
+        verifyNoInteractions(quotes);
     }
 
     private static Subcontractor subcontractor(int id, String name, boolean active) {
@@ -232,7 +266,8 @@ class SiteEvaluationServiceUnitTest {
 
     private static SiteEvaluation evaluationAt(Instant startsAt, SiteEvaluationStatus status) {
         return new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, startsAt,
-                startsAt.plus(Duration.ofMinutes(DURATION_MINUTES)), NOW.minus(Duration.ofDays(3)), status);
+                startsAt.plus(Duration.ofMinutes(DURATION_MINUTES)), NOW.minus(Duration.ofDays(3)), status,
+                null, null, null, null);
     }
 
     private static QuoteRequest scheduledRequest() {
@@ -358,7 +393,8 @@ class SiteEvaluationServiceUnitTest {
         givenAChangeableEvaluation();
         Instant upcoming = TOMORROW_NINE.plusSeconds(17);
         SiteEvaluation current = new SiteEvaluation(EVALUATION_ID, 42, SUBCONTRACTOR_ID, upcoming,
-                upcoming.plus(Duration.ofMinutes(90)), NOW.minus(Duration.ofDays(3)), SiteEvaluationStatus.IN_PROGRESS);
+                upcoming.plus(Duration.ofMinutes(90)), NOW.minus(Duration.ofDays(3)), SiteEvaluationStatus.IN_PROGRESS,
+                null, "Ladder", new BigDecimal("2.50"), "Use the side door.");
         when(siteEvaluations.findForUpdateById(EVALUATION_ID)).thenReturn(Mono.just(current));
 
         StepVerifier.create(service.changeSiteEvaluation(EVALUATION_ID, body(OTHER_SUBCONTRACTOR_ID, upcoming)))
@@ -368,6 +404,10 @@ class SiteEvaluationServiceUnitTest {
                     assertThat(response.endsAt()).isEqualTo(current.endsAt());
                 })
                 .verifyComplete();
+
+        verify(siteEvaluations).save(new SiteEvaluation(EVALUATION_ID, 42, OTHER_SUBCONTRACTOR_ID, upcoming,
+                current.endsAt(), current.assignedAt(), SiteEvaluationStatus.IN_PROGRESS, null,
+                "Ladder", new BigDecimal("2.50"), "Use the side door."));
     }
 
     @Test

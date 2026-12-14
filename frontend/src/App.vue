@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
+import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import { frFR, enUS } from '@clerk/localizations'
 import SiteHeader from '@/components/SiteHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
@@ -24,6 +25,14 @@ const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
 const account = computed(() => clerk?.session.account.value ?? null)
 const accountLoading = computed(() => clerk?.accountLoading.value ?? false)
 const accountError = computed(() => clerk?.accountError.value ?? false)
+
+watch(
+  () => (testSession ?? clerk?.session)?.account.value?.role,
+  (role, previous) => {
+    if (previous === 'SUBCONTRACTOR' && role !== previous) useSiteEvaluationStore().$reset()
+  },
+  { flush: 'sync' },
+)
 
 const canAccessRoute = computed(() => {
   const allowedRoles = route.meta.allowedRoles as Role[] | undefined
@@ -129,7 +138,11 @@ watch(
         {{ t('errors.account') }}
       </div>
 
-      <RouterView v-else-if="canAccessRoute" />
+      <!-- RFS-52: the worksheet page gets its own layout class -->
+      <RouterView
+        v-else-if="canAccessRoute"
+        :class="{ 'site-evaluation-worksheet': route.meta.evaluationWorksheet }"
+      />
 
       <div v-else class="account-status">
         {{ t('app.checkingAccess') }}

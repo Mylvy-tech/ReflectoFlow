@@ -1,6 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 
 const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
+const evaluationProps = (route: RouteLocationNormalized) => ({
+  siteEvaluationId: Number(route.params.siteEvaluationId),
+})
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -116,8 +120,29 @@ const router = createRouter({
         {
           path: 'work/:siteEvaluationId(\\d+)',
           name: 'subcontractor-site-evaluation',
-          component: () => import('../views/subcontractor/SubcontractorWorkDetailView.vue'),
-          props: true,
+          component: () => import('../views/subcontractor/AssignedWorkDetailsView.vue'),
+          props: evaluationProps,
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/surfaces',
+          name: 'subcontractor-surface-evaluation',
+          component: () => import('../views/subcontractor/SurfaceEvaluationView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/installation-details',
+          name: 'subcontractor-installation-details',
+          component: () => import('../views/subcontractor/InstallationDetailsView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/review',
+          name: 'subcontractor-evaluation-review',
+          component: () => import('../views/subcontractor/EvaluationReviewView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
         },
       ],
     },
