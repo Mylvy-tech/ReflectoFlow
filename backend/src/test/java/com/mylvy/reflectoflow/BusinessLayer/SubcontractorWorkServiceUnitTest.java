@@ -19,16 +19,24 @@ import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorN
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.WorkType;
 import com.mylvy.reflectoflow.TestData;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mapstruct.factory.Mappers;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -44,6 +52,7 @@ class SubcontractorWorkServiceUnitTest {
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationService siteEvaluationService = mock(SiteEvaluationService.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
+    private final QuoteOutcomeLookup quoteOutcomeLookup = mock(QuoteOutcomeLookup.class);
 
     private SubcontractorWorkServiceImpl service;
 
@@ -52,7 +61,7 @@ class SubcontractorWorkServiceUnitTest {
         service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluationService, notifications,
                 Mappers.getMapper(SubcontractorWorkResponseMapper.class),
                 new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"), Clock.fixed(NOW, ZoneOffset.UTC),
-                Optional.empty());
+                Optional.of(quoteOutcomeLookup));
     }
 
     private void givenTheSubcontractorIs(boolean active) {
@@ -122,6 +131,36 @@ class SubcontractorWorkServiceUnitTest {
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 6))
                 .expectError(ResourceNotFoundException.class)
                 .verify();
+    }
+
+    @ParameterizedTest
+    @MethodSource("inconsistentQuoteOutcomes")
+    void reopeningCompletedEvaluation_treatsInconsistentQuoteOutcomeAsUnknown(
+            QuoteOutcomeStatus status, QuoteSummaryResponseDTO draftQuote) {
+        givenTheSubcontractorIs(true);
+        when(siteEvaluationService.getAssignedEvaluation(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(
+                assignedEvaluation(NOW.minusSeconds(7200), SiteEvaluationStatus.COMPLETED, NOW)));
+        when(siteEvaluationService.getWindowMeasurements(5)).thenReturn(Flux.empty());
+        when(quoteOutcomeLookup.findQuoteOutcome(5)).thenReturn(Mono.just(new QuoteOutcomeResponseDTO(status, draftQuote)));
+
+        StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
+                .assertNext(work -> {
+                    assertThat(work.completedAt()).isEqualTo(NOW);
+                    assertThat(work.completedRecord().quoteOutcome().status()).isEqualTo(QuoteOutcomeStatus.UNKNOWN);
+                    assertThat(work.completedRecord().quoteOutcome().draftQuote()).isNull();
+                })
+                .verifyComplete();
+    }
+
+    private static Stream<Arguments> inconsistentQuoteOutcomes() {
+        QuoteSummaryResponseDTO draft = new QuoteSummaryResponseDTO(7, new BigDecimal("120.00"), "DRAFT");
+        QuoteSummaryResponseDTO sent = new QuoteSummaryResponseDTO(7, new BigDecimal("120.00"), "SENT");
+        return Stream.of(
+                Arguments.of(QuoteOutcomeStatus.DRAFT_READY, null),
+                Arguments.of(QuoteOutcomeStatus.DRAFT_READY, sent),
+                Arguments.of(QuoteOutcomeStatus.CALCULATION_FAILED, draft),
+                Arguments.of(QuoteOutcomeStatus.UNKNOWN, draft),
+                Arguments.of(null, null));
     }
 
     @Test

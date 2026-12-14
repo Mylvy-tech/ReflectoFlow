@@ -9,6 +9,8 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
@@ -25,7 +27,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     private static final Logger log = LoggerFactory.getLogger(SubcontractorWorkServiceImpl.class);
     private static final QuoteOutcomeResponseDTO UNKNOWN_QUOTE_OUTCOME =
-            new QuoteOutcomeResponseDTO(QuoteOutcomeResponseDTO.Status.UNKNOWN, null);
+            new QuoteOutcomeResponseDTO(QuoteOutcomeStatus.UNKNOWN, null);
 
     private final SubcontractorRepository subcontractors;
     private final SiteEvaluationService siteEvaluationService;
@@ -103,11 +105,21 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return Mono.justOrEmpty(quoteOutcomeLookup)
                 .flatMap(lookup -> lookup.findQuoteOutcome(siteEvaluationId))
+                .filter(this::isConsistentQuoteOutcome)
                 .onErrorResume(error -> {
                     log.warn("Could not read quote outcome for site evaluation {}", siteEvaluationId, error);
                     return Mono.empty();
                 })
                 .defaultIfEmpty(UNKNOWN_QUOTE_OUTCOME);
+    }
+
+    private boolean isConsistentQuoteOutcome(QuoteOutcomeResponseDTO outcome) {
+        QuoteSummaryResponseDTO draftQuote = outcome.draftQuote();
+        return switch (outcome.status()) {
+            case DRAFT_READY -> draftQuote != null && "DRAFT".equals(draftQuote.status());
+            case CALCULATION_FAILED, UNKNOWN -> draftQuote == null;
+            case null -> false;
+        };
     }
 
     private Mono<Subcontractor> currentSubcontractor(String clerkUserId) {
