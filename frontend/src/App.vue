@@ -2,12 +2,16 @@
 import { UserButton, updateClerkOptions } from '@clerk/vue'
 
 import { computed, inject, provide, watch, watchEffect } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
+import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import { frFR, enUS } from '@clerk/localizations'
+import SiteHeader from '@/components/SiteHeader.vue'
+import SiteFooter from '@/components/SiteFooter.vue'
+import '@/assets/site.css'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -21,6 +25,14 @@ const isSignedIn = computed(() => clerk?.isSignedIn.value ?? false)
 const account = computed(() => clerk?.session.account.value ?? null)
 const accountLoading = computed(() => clerk?.accountLoading.value ?? false)
 const accountError = computed(() => clerk?.accountError.value ?? false)
+
+watch(
+  () => (testSession ?? clerk?.session)?.account.value?.role,
+  (role, previous) => {
+    if (previous === 'SUBCONTRACTOR' && role !== previous) useSiteEvaluationStore().$reset()
+  },
+  { flush: 'sync' },
+)
 
 const canAccessRoute = computed(() => {
   const allowedRoles = route.meta.allowedRoles as Role[] | undefined
@@ -49,10 +61,27 @@ function setLanguage(language: 'fr' | 'en') {
   }
 }
 
+// The first page of each role, after sign-in (US-63)
+const startPage: Record<Role, string> = {
+  OWNER: 'owner-dashboard',
+  SUBCONTRACTOR: 'subcontractor-work',
+  CLIENT: 'quote-request',
+}
+
 watch(
   [isLoaded, isSignedIn, account, () => route.fullPath],
   async () => {
     if (!isLoaded.value) return
+
+    // US-63: the home page is public, but an Owner or a Subcontractor who opens it
+    // goes to their own workspace (RFS-46)
+    if (route.name === 'home') {
+      const role = isSignedIn.value ? account.value?.role : undefined
+      if (role === 'OWNER' || role === 'SUBCONTRACTOR') {
+        await router.replace({ name: startPage[role] })
+      }
+      return
+    }
 
     const allowedRoles = route.meta.allowedRoles as Role[] | undefined
     if (!allowedRoles) return
@@ -66,11 +95,13 @@ watch(
 
     if (!account.value) return
 
-    if (account.value.role === 'OWNER' && route.redirectedFrom?.path === '/') {
-      await router.replace({ name: 'owner-dashboard' })
-    } else if (account.value.role === 'SUBCONTRACTOR' && route.redirectedFrom?.path === '/') {
-      await router.replace({ name: 'subcontractor-work' })
-    } else if (!allowedRoles.includes(account.value.role)) {
+    // After sign-in (/start): go to the first page of this role
+    if (route.name === 'account-start') {
+      await router.replace({ name: startPage[account.value.role] })
+      return
+    }
+
+    if (!allowedRoles.includes(account.value.role)) {
       await router.replace('/forbidden')
     }
   },
@@ -79,162 +110,50 @@ watch(
 </script>
 
 <template>
-  <header v-if="!route.meta.portal" class="app-header">
-    <RouterLink to="/quote-request" class="brand">
-      {{ t('app.title') }}
-    </RouterLink>
+  <!--
+    US-63: every public page (home, quote form, tracking, sign-in) has the site header
+    and footer from Figma, so the logo and the links always lead back to the home page.
+    Owner and Subcontractor pages (meta.portal) keep their own header.
+  -->
+  <div :class="{ 'site-layout': !route.meta.portal }">
+    <SiteHeader v-if="!route.meta.portal" @language="setLanguage">
+      <template v-if="isLoaded && isSignedIn" #account>
+        <UserButton />
+      </template>
+    </SiteHeader>
 
-    <nav
-      class="language-switch"
-      :aria-label="t('app.language')"
-    >
-      <button
-        type="button"
-        lang="fr"
-        :aria-pressed="locale === 'fr'"
-        data-test="language-fr"
-        @click="setLanguage('fr')"
-      >
-        FR
-      </button>
+    <!-- The home page is public: it never waits for Clerk -->
+    <RouterView v-if="route.meta.siteLayout" />
 
-      <button
-        type="button"
-        lang="en"
-        :aria-pressed="locale === 'en'"
-        data-test="language-en"
-        @click="setLanguage('en')"
-      >
-        EN
-      </button>
-    </nav>
+    <div v-else :class="{ 'page-content': !route.meta.portal }">
+      <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
+        {{ t('app.loadingAuthentication') }}
+      </div>
 
-    <template v-if="isLoaded">
-      <UserButton v-if="isSignedIn" />
-      <RouterLink v-else to="/sign-in" class="sign-in-button">
-        {{ t('app.signIn') }}
-      </RouterLink>
-    </template>
-  </header>
+      <div v-else-if="accountLoading" data-test="account-loading" class="account-status">
+        {{ t('app.loadingAccount') }}
+      </div>
 
-  <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
-    {{ t('app.loadingAuthentication') }}
-  </div>
+      <div v-else-if="accountError" data-test="account-error" role="alert" class="account-status">
+        {{ t('errors.account') }}
+      </div>
 
-  <div v-else-if="accountLoading" data-test="account-loading" class="account-status">
-    {{ t('app.loadingAccount') }}
-  </div>
+      <!-- RFS-52: the worksheet page gets its own layout class -->
+      <RouterView
+        v-else-if="canAccessRoute"
+        :class="{ 'site-evaluation-worksheet': route.meta.evaluationWorksheet }"
+      />
 
-  <div v-else-if="accountError" data-test="account-error" role="alert" class="account-status">
-    {{ t('errors.account') }}
-  </div>
+      <div v-else class="account-status">
+        {{ t('app.checkingAccess') }}
+      </div>
+    </div>
 
-  <RouterView v-else-if="canAccessRoute" />
-
-  <div v-else class="account-status">
-    {{ t('app.checkingAccess') }}
+    <SiteFooter v-if="!route.meta.portal" />
   </div>
 </template>
 
 <style scoped>
-.app-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-
-  width: 100%;
-  max-width: 800px;
-  margin: 0 auto 40px;
-  padding-bottom: 24px;
-
-  border-bottom: 1px solid var(--color-border);
-}
-
-.brand {
-  min-width: 0;
-
-  color: var(--color-heading);
-  font-size: clamp(18px, 3vw, 22px);
-  font-weight: 800;
-  line-height: 1.25;
-  letter-spacing: -0.035em;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.brand:hover {
-  color: var(--color-primary-hover);
-}
-
-.language-switch {
-  display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-
-  padding: 4px;
-
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-
-  background: var(--color-surface);
-}
-
-.language-switch button {
-  min-width: 44px;
-  min-height: 40px;
-  padding: 8px 10px;
-
-  border: 1px solid transparent;
-  border-radius: 8px;
-
-  background: transparent;
-  color: var(--color-text-muted);
-
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.language-switch button:hover {
-  background: var(--color-background-mute);
-  color: var(--color-heading);
-}
-
-.language-switch button[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-text-inverse);
-}
-
-.language-switch button[aria-pressed='true']:hover {
-  background: var(--color-primary-hover);
-}
-
-@media (max-width: 600px) {
-  .app-header {
-    gap: 16px;
-    margin-bottom: 28px;
-    padding-bottom: 20px;
-  }
-}
-
-.sign-in-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #2563eb;
-    color: white;
-    padding: 10px 20px;
-    border: none;
-    border-radius: 8px;
-    text-decoration: none;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.sign-in-button:hover {
-    background-color: #1d4ed8;
-}
-
 .account-status {
   display: flex;
   justify-content: center;

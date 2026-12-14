@@ -50,3 +50,47 @@ jobs:
         with:
           name: jacoco-report
           path: backend/build/reports/jacoco
+
+  backend-mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      SPRING_PROFILES_ACTIVE: test
+      SPRING_DOCKER_COMPOSE_ENABLED: false
+      CLERK_ISSUER: https://test.example.com
+      CLERK_JWKS_URL: https://test.example.com/.well-known/jwks.json
+      CLERK_SECRET_KEY: sk_test_dummy
+      CLERK_AUTHORIZED_ORIGIN: http://localhost:5173
+      FRONTEND_ORIGIN: http://localhost:5173
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Mutation testing (PIT)
+        run: ./gradlew pitest || (sleep 60 && ./gradlew pitest)
+
+      - name: Mutation summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          mutations = ET.parse("build/reports/pitest/mutations.xml").getroot().findall("mutation")
+          detected = sum(1 for m in mutations if m.get("detected") == "true")
+          total = len(mutations)
+          pct = 100 * detected / total if total else 0
+          print(f"Backend mutation score (PIT): {pct:.1f}% ({detected}/{total} mutants killed)")
+          PY
+
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-report
+          path: backend/build/reports/pitest

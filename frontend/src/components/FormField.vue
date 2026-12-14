@@ -1,11 +1,12 @@
 <script setup lang="ts">
-defineProps<{
+withDefaults(defineProps<{
   id: string
   label: string
   required?: boolean
   hint?: string
   error?: string
-}>()
+  announceError?: boolean
+}>(), { announceError: true })
 </script>
 
 <template>
@@ -23,7 +24,7 @@ defineProps<{
       {{ hint }}
     </small>
 
-    <p v-if="error" :id="`${id}-error`" class="error" role="alert">
+    <p v-if="error" :id="`${id}-error`" class="error" :role="announceError ? 'alert' : undefined">
       {{ error }}
     </p>
   </div>

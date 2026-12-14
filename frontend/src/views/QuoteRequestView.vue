@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {nextTick, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
+import {RouterLink} from 'vue-router'
 import FormField from '@/components/FormField.vue'
 import {ApiError, createQuoteRequest} from '@/services/quoteRequestService'
 import type {
@@ -12,6 +13,9 @@ import {
   FIELD_ORDER,
   validateQuoteRequest,
 } from '@/utils/validateQuoteRequest'
+import { useAddressAutocomplete } from '@/composables/useAddressAutocomplete'
+import type { AddressResponse } from '@/types/addressResponse'
+
 
 const {t, locale} = useI18n()
 
@@ -70,6 +74,15 @@ function emptyForm(): QuoteRequestForm {
 }
 
 const form = reactive<QuoteRequestForm>(emptyForm())
+const {
+  suggestions,
+  isLoading: isAddressLoading,
+  hasError: hasAddressError,
+  validationMessage: addressValidationMessage,
+  searchAddress,
+  clearSuggestions,
+} = useAddressAutocomplete()
+const activeAddressSuggestionIndex = ref(-1)
 
 const errorKeys = reactive<Record<string, string>>({})
 const serverMessages = reactive<Record<string, string>>({})
@@ -78,6 +91,62 @@ const submitting = ref(false)
 const generalError = ref('')
 const confirmation = ref<QuoteRequestResponse | null>(null)
 const formElement = ref<HTMLFormElement | null>(null)
+
+function handleAddressInput(event: Event) {
+  const input = event.target as HTMLInputElement
+  searchAddress(input.value, locale.value)
+}
+
+function selectAddress(address: AddressResponse) {
+  form.street = address.street ?? form.street
+  form.city = address.city ?? ''
+  const province = address.province ?? ''
+  form.province = PROVINCES.includes(province) ? province : ''
+  form.postalCode = address.postalCode ?? ''
+  clearSuggestions()
+}
+
+watch(suggestions, () => {
+  activeAddressSuggestionIndex.value = -1
+})
+
+function handleAddressKeydown(event: KeyboardEvent) {
+  const suggestionCount = suggestions.value.length
+
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    clearSuggestions()
+    return
+  }
+
+  if (suggestionCount === 0) {
+    return
+  }
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault()
+    activeAddressSuggestionIndex.value =
+      (activeAddressSuggestionIndex.value + 1) % suggestionCount
+    return
+  }
+
+  if (event.key === 'ArrowUp') {
+    event.preventDefault()
+    activeAddressSuggestionIndex.value =
+      activeAddressSuggestionIndex.value <= 0
+        ? suggestionCount - 1
+        : activeAddressSuggestionIndex.value - 1
+    return
+  }
+
+  if (event.key === 'Enter' && activeAddressSuggestionIndex.value >= 0) {
+    const address = suggestions.value[activeAddressSuggestionIndex.value]
+    if (address) {
+      event.preventDefault()
+      selectAddress(address)
+    }
+  }
+}
 
 function errorFor(field: string): string {
   const key = errorKeys[field]
@@ -164,6 +233,7 @@ async function submit() {
     return
   }
 
+  clearSuggestions()
   clearAllErrors()
 
   const errors = validateQuoteRequest(form)
@@ -183,6 +253,10 @@ async function submit() {
     )
     await nextTick()
     confirmationTitle.value?.focus()
+    // US-63: the page is now shorter than the form was. On a phone the browser can stay
+    // scrolled down near the footer, so bring the confirmation into view.
+    // (jsdom has no scrollIntoView, hence the ?.)
+    confirmationTitle.value?.scrollIntoView?.({ block: 'start' })
 
   } catch (error) {
     await showApiError(error)
@@ -192,6 +266,7 @@ async function submit() {
 }
 
 function startNewRequest() {
+  clearSuggestions()
   Object.assign(form, emptyForm())
   clearAllErrors()
   confirmation.value = null
@@ -200,6 +275,12 @@ function startNewRequest() {
 
 <template>
   <main class="quote-request">
+    <!-- US-63: a clear way back to the home page -->
+    <RouterLink to="/" class="back-home" data-test="back-home">
+      <span aria-hidden="true">←</span>
+      {{ t('form.backHome') }}
+    </RouterLink>
+
     <section
         v-if="confirmation"
         class="confirmation"
@@ -324,87 +405,160 @@ function startNewRequest() {
         <legend>{{ t('form.sections.address') }}</legend>
 
         <div class="fields-grid">
-          <FormField
-              id="field-street"
-              class="full-width"
-              :label="t('form.fields.street')"
-              required
-              :error="errorFor('street')"
-          >
-            <input
-                id="field-street"
-                v-model="form.street"
-                type="text"
-                autocomplete="street-address"
-                required
-                :aria-invalid="errorFor('street') !== ''"
-                :aria-describedby="describedBy('street')"
-            />
-          </FormField>
+  <FormField
+      id="field-street"
+      class="full-width"
+      :label="t('form.fields.street')"
+      :hint="t('form.hints.street')"
+      required
+      :error="errorFor('street')"
+  >
+    <div class="address-autocomplete">
+      <input
+          id="field-street"
+          v-model="form.street"
+          type="text"
+          autocomplete="off"
+          required
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          :aria-expanded="suggestions.length > 0"
+          :aria-controls="suggestions.length > 0 ? 'address-suggestions' : undefined"
+          :aria-activedescendant="
+            activeAddressSuggestionIndex >= 0
+              ? `address-suggestion-${activeAddressSuggestionIndex}`
+              : undefined
+          "
+          :aria-invalid="errorFor('street') !== ''"
+          :aria-describedby="describedBy('street', true)"
+          @input="handleAddressInput"
+          @keydown="handleAddressKeydown"
+      />
 
-          <FormField
-              id="field-city"
-              class="full-width"
-              :label="t('form.fields.city')"
-              required
-              :error="errorFor('city')"
-          >
-            <input
-                id="field-city"
-                v-model="form.city"
-                type="text"
-                autocomplete="address-level2"
-                required
-                :aria-invalid="errorFor('city') !== ''"
-                :aria-describedby="describedBy('city')"
-            />
-          </FormField>
+      <p
+        v-if="isAddressLoading"
+        class="address-loading"
+        role="status"
+      >
+        {{ t('form.addressAutocomplete.loading') }}
+      </p>
 
-          <FormField
-              id="field-province"
-              :label="t('form.fields.province')"
-              required
-              :error="errorFor('province')"
+      <p
+        v-if="hasAddressError"
+        class="address-error"
+        role="status"
+      >
+        {{ addressValidationMessage || t('form.addressAutocomplete.error') }}
+      </p>
+
+      <div v-if="suggestions.length > 0" class="address-suggestion-popup">
+        <ul
+            id="address-suggestions"
+            role="listbox"
+            class="address-suggestions"
+        >
+          <li
+              v-for="(address, index) in suggestions"
+              :key="index"
+              role="presentation"
           >
-            <select
-                id="field-province"
-                v-model="form.province"
-                autocomplete="address-level1"
-                required
-                :aria-invalid="errorFor('province') !== ''"
-                :aria-describedby="describedBy('province')"
+            <button
+                type="button"
+                :id="`address-suggestion-${index}`"
+                role="option"
+                :aria-selected="index === activeAddressSuggestionIndex"
+                class="address-suggestion"
+                @click="selectAddress(address)"
             >
-              <option value="">{{ t('form.choose') }}</option>
+              {{ address.formatted }}
+            </button>
+          </li>
+        </ul>
 
-              <option
-                  v-for="province in PROVINCES"
-                  :key="province"
-                  :value="province"
-              >
-                {{ province }}
-              </option>
-            </select>
-          </FormField>
-
-          <FormField
-              id="field-postalCode"
-              :label="t('form.fields.postalCode')"
-              required
-              :hint="t('form.hints.postalCode')"
-              :error="errorFor('postalCode')"
+        <div class="address-attribution">
+          <a
+              href="https://www.geoapify.com/"
+              target="_blank"
+              rel="noopener noreferrer"
           >
-            <input
-                id="field-postalCode"
-                v-model="form.postalCode"
-                type="text"
-                autocomplete="postal-code"
-                required
-                :aria-invalid="errorFor('postalCode') !== ''"
-                :aria-describedby="describedBy('postalCode', true)"
-            />
-          </FormField>
+            {{ t('form.addressAutocomplete.geoapify') }}
+          </a>
+          <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener noreferrer"
+          >
+            {{ t('form.addressAutocomplete.openStreetMap') }}
+          </a>
         </div>
-      </fieldset>
+      </div>
+    </div>
+  </FormField>
+
+  <FormField
+      id="field-city"
+      class="full-width"
+      :label="t('form.fields.city')"
+      required
+      :error="errorFor('city')"
+  >
+    <input
+        id="field-city"
+        v-model="form.city"
+        type="text"
+        autocomplete="address-level2"
+        required
+        :aria-invalid="errorFor('city') !== ''"
+        :aria-describedby="describedBy('city')"
+    />
+  </FormField>
+
+  <FormField
+      id="field-province"
+      :label="t('form.fields.province')"
+      required
+      :error="errorFor('province')"
+  >
+    <select
+        id="field-province"
+        v-model="form.province"
+        autocomplete="address-level1"
+        required
+        :aria-invalid="errorFor('province') !== ''"
+        :aria-describedby="describedBy('province')"
+    >
+      <option value="">{{ t('form.choose') }}</option>
+
+      <option
+          v-for="province in PROVINCES"
+          :key="province"
+          :value="province"
+      >
+        {{ province }}
+      </option>
+    </select>
+  </FormField>
+
+  <FormField
+      id="field-postalCode"
+      :label="t('form.fields.postalCode')"
+      required
+      :hint="t('form.hints.postalCode')"
+      :error="errorFor('postalCode')"
+  >
+    <input
+        id="field-postalCode"
+        v-model="form.postalCode"
+        type="text"
+        autocomplete="postal-code"
+        required
+        :aria-invalid="errorFor('postalCode') !== ''"
+        :aria-describedby="describedBy('postalCode', true)"
+    />
+  </FormField>
+</div>
+</fieldset>
 
       <fieldset>
         <legend>{{ t('form.sections.project') }}</legend>
@@ -571,6 +725,23 @@ function startNewRequest() {
   margin-bottom: 32px;
 }
 
+/* US-63: back to the home page, 44 px high so it is easy to tap */
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-home:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
 .heading-accent,
 .confirmation-accent {
   width: 48px;
@@ -688,6 +859,94 @@ legend {
   min-width: 0;
   color: var(--color-heading);
   overflow-wrap: anywhere;
+}
+
+.address-autocomplete {
+  position: relative;
+  width: 100%;
+}
+
+.address-autocomplete input {
+  width: 100%;
+}
+
+.address-suggestion-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+
+  overflow: hidden;
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.address-suggestions {
+  max-height: 250px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.address-suggestion {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+
+  text-align: left;
+  font-size: 14px;
+  font-weight: normal;
+
+  color: var(--color-heading);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.address-suggestion:hover,
+.address-suggestion:focus-visible,
+.address-suggestion[aria-selected='true'] {
+  color: var(--color-heading);
+  background: var(--color-background);
+}
+
+.address-suggestions li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.address-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 12px;
+  padding: 8px 12px;
+
+  border-top: 1px solid var(--color-border);
+
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.address-attribution a {
+  color: var(--color-text-muted);
+}
+
+.address-loading {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.address-error {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--color-error);
 }
 
 @media (max-width: 600px) {

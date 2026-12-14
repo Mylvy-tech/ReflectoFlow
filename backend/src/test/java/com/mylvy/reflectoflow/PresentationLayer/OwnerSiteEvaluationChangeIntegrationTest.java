@@ -89,7 +89,7 @@ class OwnerSiteEvaluationChangeIntegrationTest {
         request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         int quoteRequestDbId = quoteRequests.save(request).block().getId();
         return siteEvaluations.save(new SiteEvaluation(null, quoteRequestDbId, subcontractorId,
-                startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now(), status)).block().id();
+                startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now(), status, null, null, null, null)).block().id();
     }
 
     private WebTestClient signedInAs(Role role) {

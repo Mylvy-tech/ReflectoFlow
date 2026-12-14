@@ -35,7 +35,7 @@ class SiteEvaluationResponseMapperTest {
         request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         Instant startsAt = Instant.parse("2026-12-15T14:00:00Z");
         Instant endsAt = Instant.parse("2026-12-15T16:00:00Z");
-        SiteEvaluation evaluation = SiteEvaluation.newAssignment(42, 7, startsAt, endsAt, Instant.now());
+        SiteEvaluation evaluation = TestData.assignedEvaluation(42, 7, startsAt, endsAt, Instant.now());
 
         SiteEvaluationResponseModel response = mapper.toResponse(request, camille, evaluation);
 

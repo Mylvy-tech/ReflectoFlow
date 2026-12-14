@@ -13,6 +13,9 @@ export interface SavedQuoteRequest {
   quote_request_id: string
   status: string
   phone: string
+  street: string
+  city: string
+  province: string
   postal_code: string
   project_type: string
   requested_window_count: number
@@ -58,7 +61,7 @@ export async function query<T extends object>(sql: string, values: unknown[]): P
 
 export function findQuoteRequests(email: string): Promise<SavedQuoteRequest[]> {
   return query<SavedQuoteRequest>(
-    `SELECT quote_request_id, status, phone, postal_code, project_type, requested_window_count
+    `SELECT quote_request_id, status, phone, street, city, province, postal_code, project_type, requested_window_count
        FROM quote_requests
       WHERE email = $1`,
     [email],
