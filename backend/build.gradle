@@ -4,6 +4,7 @@ plugins {
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
     id 'org.sonarqube' version '7.6.0.18749'
+    id 'info.solidsoft.pitest' version '1.19.0'
 }
 
 group = 'com.mylvy'
@@ -130,6 +131,17 @@ sonar {
         property 'sonar.javascript.lcov.reportPaths', new File(repoDir, 'frontend/coverage/lcov.info')
         property 'sonar.scanner.metadataFilePath', file('build/sonar/report-task.txt')
     }
+}
+
+pitest {
+    pitestVersion = '1.30.2'
+    junit5PluginVersion = '1.2.3'
+    targetClasses = ['com.mylvy.reflectoflow.*']
+    excludedClasses = ['com.mylvy.reflectoflow.BackendApplication', 'com.mylvy.reflectoflow.configuration.*', '*MapperImpl']
+    threads = 4
+    outputFormats = ['HTML', 'XML']
+    timestampedReports = false
+    useClasspathFile = true
 }
 
 // Run the app from the repo root, so Spring finds docker-compose.yml there
