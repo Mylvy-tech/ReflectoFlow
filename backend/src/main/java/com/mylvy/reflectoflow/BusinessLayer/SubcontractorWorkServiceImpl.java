@@ -4,6 +4,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
@@ -21,6 +22,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     private final SubcontractorRepository subcontractors;
     private final SiteEvaluationRepository siteEvaluations;
+    private final WindowMeasurementRepository windows;
     private final SubcontractorNotificationRepository notifications;
     private final SubcontractorWorkResponseMapper responseMapper;
     private final BusinessDay businessDay;
@@ -28,12 +30,14 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     public SubcontractorWorkServiceImpl(SubcontractorRepository subcontractors,
                                         SiteEvaluationRepository siteEvaluations,
+                                        WindowMeasurementRepository windows,
                                         SubcontractorNotificationRepository notifications,
                                         SubcontractorWorkResponseMapper responseMapper,
                                         BusinessDay businessDay,
                                         Clock clock) {
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
+        this.windows = windows;
         this.notifications = notifications;
         this.responseMapper = responseMapper;
         this.businessDay = businessDay;
@@ -53,7 +57,15 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         return currentSubcontractor(clerkUserId)
                 .flatMap(subcontractor -> siteEvaluations.findAssignedById(siteEvaluationId, subcontractor.id()))
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned site evaluation not found: " + siteEvaluationId)))
-                .map(responseMapper::toAssignedWork);
+                .flatMap(evaluation -> {
+                    if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
+                        return Mono.just(responseMapper.toAssignedDetail(evaluation, null));
+                    }
+                    return windows.findAllBySiteEvaluationIdOrderById(evaluation.id())
+                            .collectList()
+                            .map(measurements -> responseMapper.toAssignedDetail(evaluation,
+                                    responseMapper.toCompletedRecord(evaluation, measurements)));
+                });
     }
 
     @Override

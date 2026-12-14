@@ -9,12 +9,17 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Security.Role;
 import com.mylvy.reflectoflow.TestData;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,8 +31,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-@SpringBootTest(properties = "spring.r2dbc.url=r2dbc:h2:mem:///site_evaluation_test;DB_CLOSE_DELAY=-1;"
-        + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE")
+@SpringBootTest(properties = "spring.r2dbc.url=r2dbc:h2:mem:///subcontractor_work_test;DB_CLOSE_DELAY=-1;"
+        + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;MODE=PostgreSQL")
 @ActiveProfiles("test")
 class SubcontractorWorkControllerIntegrationTest {
 
@@ -48,6 +53,9 @@ class SubcontractorWorkControllerIntegrationTest {
 
     @Autowired
     private SiteEvaluationRepository siteEvaluations;
+
+    @Autowired
+    private WindowMeasurementRepository windows;
 
     @Autowired
     private SubcontractorNotificationRepository notifications;
@@ -86,6 +94,18 @@ class SubcontractorWorkControllerIntegrationTest {
                 startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now())).block().id();
     }
 
+    private int saveCompletedEvaluation() {
+        Instant startsAt = Instant.parse("2026-12-01T15:00:00Z");
+        Instant assignedAt = startsAt.minus(4, ChronoUnit.DAYS);
+        QuoteRequest request = TestData.entity("completed-request", QuoteRequestStatus.EVALUATION_SCHEDULED,
+                assignedAt.minus(1, ChronoUnit.DAYS));
+        int quoteRequestDbId = quoteRequests.save(request).block().getId();
+        return siteEvaluations.save(new SiteEvaluation(null, quoteRequestDbId, camilleId, startsAt,
+                startsAt.plus(2, ChronoUnit.HOURS), assignedAt, SiteEvaluationStatus.COMPLETED,
+                Instant.parse("2026-12-01T16:24:00Z"), "Moderate", new BigDecimal("3.25"),
+                "Keep west entrance clear.")).block().id();
+    }
+
     private WebTestClient signedInAs(Role role, String subject) {
         return webTestClient.mutateWith(mockJwt()
                 .jwt(jwt -> jwt.subject(subject))
@@ -110,6 +130,8 @@ class SubcontractorWorkControllerIntegrationTest {
                 .jsonPath("$[0].street").isEqualTo("123 Rue Principale")
                 .jsonPath("$[0].startsAt").exists()
                 .jsonPath("$[1].clientName").isEqualTo("Paul Gagnon")
+                .jsonPath("$[0].completedAt").doesNotHaveJsonPath()
+                .jsonPath("$[0].completedRecord").doesNotHaveJsonPath()
                 .jsonPath("$[0].email").doesNotExist();
     }
 
@@ -161,6 +183,79 @@ class SubcontractorWorkControllerIntegrationTest {
     }
 
     @Test
+    void theAssignee_canReopenAllSavedFindingsWithTheOriginalCompletionTime() {
+        int evaluation = saveCompletedEvaluation();
+        windows.save(new WindowMeasurement(null, evaluation, "Front lobby", new BigDecimal("152.50"),
+                new BigDecimal("219.75"), 2, "Tempered glass", QuoteFilmType.PRIVACY,
+                new BigDecimal("8.75"), "m²")).block();
+        windows.save(new WindowMeasurement(null, evaluation, null, new BigDecimal("75.00"),
+                new BigDecimal("100.50"), 1, null, QuoteFilmType.SOLAR, null, null)).block();
+
+        String expected = """
+                {
+                  "id": %d,
+                  "type": "SITE_EVALUATION",
+                  "quoteRequestId": "completed-request",
+                  "clientName": "Marie Tremblay",
+                  "clientPhone": "5145551234",
+                  "street": "123 Rue Principale",
+                  "city": "Chambly",
+                  "province": "QC",
+                  "postalCode": "J3L 1A1",
+                  "startsAt": "2026-12-01T15:00:00Z",
+                  "endsAt": "2026-12-01T17:00:00Z",
+                  "status": "COMPLETED",
+                  "completedAt": "2026-12-01T16:24:00Z",
+                  "completedRecord": {
+                    "installationDifficulty": "Moderate",
+                    "expectedWorkHours": 3.25,
+                    "siteNotes": "Keep west entrance clear.",
+                    "windowMeasurements": [
+                      {
+                        "location": "Front lobby", "width": 152.50, "height": 219.75, "lengthUnit": "cm",
+                        "quantity": 2, "surfaceType": "Tempered glass", "recommendedFilm": "PRIVACY",
+                        "materialAmount": 8.75, "materialUnit": "m²"
+                      },
+                      {
+                        "width": 75.00, "height": 100.50, "lengthUnit": "cm",
+                        "quantity": 1, "recommendedFilm": "SOLAR"
+                      }
+                    ]
+                  }
+                }
+                """.formatted(evaluation);
+
+        WebTestClient client = signedInAs(Role.SUBCONTRACTOR, CAMILLE);
+        for (int read = 0; read < 2; read++) {
+            client.get().uri(EVALUATION_URI + evaluation).exchange()
+                    .expectStatus().isOk()
+                    .expectBody()
+                    .json(expected)
+                    .jsonPath("$.completedRecord.windowMeasurements[1].location").doesNotExist()
+                    .jsonPath("$.completedRecord.windowMeasurements[1].surfaceType").doesNotExist()
+                    .jsonPath("$.completedRecord.windowMeasurements[1].materialAmount").doesNotExist()
+                    .jsonPath("$.completedRecord.windowMeasurements[1].materialUnit").doesNotExist();
+        }
+    }
+
+    @Test
+    void savedFindings_areRestrictedToTheActiveLinkedSubcontractorAssignedToTheEvaluation() {
+        String uri = EVALUATION_URI + saveCompletedEvaluation();
+
+        signedInAs(Role.SUBCONTRACTOR, JULES).get().uri(uri).exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.completedRecord").doesNotHaveJsonPath();
+        signedInAs(Role.OWNER, CAMILLE).get().uri(uri).exchange().expectStatus().isForbidden();
+        signedInAs(Role.SUBCONTRACTOR, "unlinked_user").get().uri(uri).exchange().expectStatus().isForbidden();
+
+        Subcontractor assignee = subcontractors.findById(camilleId).block();
+        subcontractors.save(new Subcontractor(assignee.id(), assignee.fullName(), assignee.email(), assignee.phone(),
+                false, assignee.clerkUserId(), assignee.invitationStatus(), assignee.clerkInvitationId())).block();
+
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(uri).exchange().expectStatus().isForbidden();
+    }
+
+    @Test
     void theAssignee_opensTheirEvaluation_andTheFormerAssigneeIsDenied() {
         int evaluation = scheduleEvaluation("request-1", "Marie Tremblay", camilleId, tomorrowNine);
 
@@ -170,7 +265,11 @@ class SubcontractorWorkControllerIntegrationTest {
                 .jsonPath("$.id").isEqualTo(evaluation)
                 .jsonPath("$.clientName").isEqualTo("Marie Tremblay")
                 .jsonPath("$.quoteRequestId").isEqualTo("request-1")
-                .jsonPath("$.status").isEqualTo("IN_PROGRESS");
+                .jsonPath("$.status").isEqualTo("IN_PROGRESS")
+                .jsonPath("$.startsAt").isEqualTo(tomorrowNine.toString())
+                .jsonPath("$.endsAt").isEqualTo(tomorrowNine.plus(2, ChronoUnit.HOURS).toString())
+                .jsonPath("$.completedAt").doesNotHaveJsonPath()
+                .jsonPath("$.completedRecord").doesNotHaveJsonPath();
 
         SiteEvaluation saved = siteEvaluations.findById(evaluation).block();
         siteEvaluations.save(saved.withAssignment(julesId, saved.startsAt(), saved.endsAt())).block();

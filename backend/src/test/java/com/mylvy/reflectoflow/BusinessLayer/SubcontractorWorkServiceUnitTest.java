@@ -10,9 +10,11 @@ import static org.mockito.Mockito.when;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationView;
@@ -40,13 +42,14 @@ class SubcontractorWorkServiceUnitTest {
 
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
+    private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
 
     private SubcontractorWorkServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluations, notifications,
+        service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SubcontractorWorkResponseMapper.class),
                 new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"), Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -80,9 +83,9 @@ class SubcontractorWorkServiceUnitTest {
     void oneEvaluation_isOnlyReturnedToItsCurrentAssignee() {
         givenTheSubcontractorIs(true);
         Instant tomorrow = NOW.plusSeconds(86_400);
-        when(siteEvaluations.findAssignedById(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new ScheduledSiteEvaluation(5,
+        when(siteEvaluations.findAssignedById(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new AssignedSiteEvaluation(5,
                 "request-1", "Marie Tremblay", "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1",
-                SUBCONTRACTOR_ID, "Camille Martin", tomorrow, tomorrow.plusSeconds(7_200), "IN_PROGRESS")));
+                tomorrow, tomorrow.plusSeconds(7_200), SiteEvaluationStatus.IN_PROGRESS, null, null, null, null)));
         when(siteEvaluations.findAssignedById(6, SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
 
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))

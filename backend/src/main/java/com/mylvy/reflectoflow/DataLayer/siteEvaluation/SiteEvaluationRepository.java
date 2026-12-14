@@ -10,14 +10,20 @@ import reactor.core.publisher.Mono;
 
 public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEvaluation, Integer> {
 
-    String SCHEDULED = """
+    String SCHEDULED_WORK_COLUMNS = """
             SELECT e.id, q.quote_request_id, q.name AS client_name, q.phone AS client_phone,
-                   q.street, q.city, q.province, q.postal_code,
-                   s.id AS subcontractor_id, s.full_name AS subcontractor_name, e.starts_at, e.ends_at, e.status
+                   q.street, q.city, q.province, q.postal_code, e.starts_at, e.ends_at, e.status
+            """;
+
+    String SCHEDULED_WORK_JOINS = """
             FROM site_evaluations e
             JOIN quote_requests q ON q.id = e.quote_request_id
             JOIN subcontractors s ON s.id = e.subcontractor_id
             """;
+
+    String SCHEDULED = SCHEDULED_WORK_COLUMNS + """
+            , s.id AS subcontractor_id, s.full_name AS subcontractor_name
+            """ + SCHEDULED_WORK_JOINS;
 
     Mono<Boolean> existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(
             Integer subcontractorId, Instant endsAt, Instant startsAt);
@@ -40,6 +46,8 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
             """)
     Flux<ScheduledSiteEvaluation> findScheduledForSubcontractorSince(String status, int subcontractorId, Instant since);
 
-    @Query(SCHEDULED + " WHERE e.id = :id AND e.subcontractor_id = :subcontractorId")
-    Mono<ScheduledSiteEvaluation> findAssignedById(int id, int subcontractorId);
+    @Query(SCHEDULED_WORK_COLUMNS + """
+            , e.completed_at, e.installation_difficulty, e.estimated_hours, e.notes
+            """ + SCHEDULED_WORK_JOINS + " WHERE e.id = :id AND e.subcontractor_id = :subcontractorId")
+    Mono<AssignedSiteEvaluation> findAssignedById(int id, int subcontractorId);
 }
