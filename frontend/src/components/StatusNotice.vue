@@ -3,7 +3,7 @@ withDefaults(
   defineProps<{
     title: string
     message?: string
-    tone?: 'info' | 'error'
+    tone?: 'info' | 'error' | 'warning'
   }>(),
   { message: '', tone: 'info' },
 )
@@ -13,7 +13,7 @@ withDefaults(
   <div
     class="notice"
     :class="`notice-${tone}`"
-    :role="tone === 'error' ? 'alert' : 'status'"
+    :role="tone === 'info' ? 'status' : 'alert'"
   >
     <p class="notice-title">{{ title }}</p>
     <p v-if="message" class="notice-message">{{ message }}</p>
@@ -44,6 +44,14 @@ withDefaults(
 .notice-error {
   border-color: var(--color-error);
   background: var(--color-error-background);
+}
+
+.notice-warning {
+  background: var(--color-warning-background);
+}
+
+.notice-warning :is(.notice-title, .notice-message) {
+  color: var(--color-warning);
 }
 
 .notice-title {

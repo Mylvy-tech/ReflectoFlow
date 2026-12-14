@@ -20,7 +20,7 @@ vi.mock('@clerk/vue', () => ({
   }),
   useUser: () => ({ user: shallowRef({ fullName: 'Camille Roy' }) }),
   SignIn: { template: '<div />' },
-  UserButton: { template: '<div />' },
+  UserButton: { template: '<div data-test="user-button" />' },
 }))
 
 afterEach(() => vi.unstubAllGlobals())
@@ -47,7 +47,7 @@ it('opens the incoming quote requests page from the Owner dashboard when the rou
     const reviewLink = app.get('a[href="/owner/quote-requests"]')
     expect(reviewLink.text()).toBe('Examiner les demandes')
     await reviewLink.trigger('click')
-    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Nouvelles demandes'))
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Nouvelles demandes'), { timeout: 5000 })
   } finally {
     app.unmount()
   }
@@ -89,7 +89,7 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
     await app.get('#phone').setValue('5145551234')
     await app.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'), { timeout: 5000 })
     expect(fetchApi).toHaveBeenCalledTimes(2)
   } finally {
     app.unmount()
@@ -111,15 +111,87 @@ it('links the invited Subcontractor after loading the signed-in account', async 
   await router.push('/owner')
   const app = mount(App, { global: { plugins: [router, i18n] } })
   try {
+    // Same 5 s limit as the other App tests: under coverage the redirect can pass 1 s
     await vi.waitFor(() => {
       expect(fetchApi).toHaveBeenCalledWith(
         expect.stringContaining('/api/subcontractors/me/account-link'),
         expect.objectContaining({ method: 'POST' }),
       )
-    })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('forbidden'))
+    }, { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('forbidden'), { timeout: 5000 })
   } finally {
     app.unmount()
     clerkUserId = 'user_owner'
+  }
+})
+
+// US-63: the home page is public, but a signed-in Owner who opens it goes to the dashboard
+it('sends a signed-in Owner who opens the home page to the dashboard', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role: 'OWNER' })
+    }
+    return Response.json([])
+  }))
+  await router.push('/')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('owner-dashboard'), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})
+
+// US-63: a signed-in user sees the Clerk account button in the site header, not "Mon espace"
+it('shows the Clerk account button in the site header when signed in', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ userId: 'user_owner', role: 'OWNER' })))
+  await router.push('/sign-in')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(
+      () => expect(app.find('header [data-test="user-button"]').exists()).toBe(true),
+      { timeout: 5000 },
+    )
+    expect(app.find('[data-test="site-account"]').exists()).toBe(false)
+  } finally {
+    app.unmount()
+  }
+})
+
+// US-63 + RFS-46: a Subcontractor who opens the home page goes to "My work"
+it('sends a signed-in Subcontractor who opens the home page to their work', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role: 'SUBCONTRACTOR' })
+    }
+    return Response.json([])
+  }))
+  await router.push('/')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('subcontractor-work'), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})
+
+// US-63: after sign-in Clerk opens /start, which sends each role to its first page
+it.each([
+  ['CLIENT', 'quote-request'],
+  ['OWNER', 'owner-dashboard'],
+  ['SUBCONTRACTOR', 'subcontractor-work'],
+])('sends a signed-in %s from /start to %s', async (role, page) => {
+  vi.stubGlobal('fetch', vi.fn<FetchApi>(async (url) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role })
+    }
+    return Response.json([])
+  }))
+  await router.push('/start')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe(page), { timeout: 5000 })
+  } finally {
+    app.unmount()
   }
 })

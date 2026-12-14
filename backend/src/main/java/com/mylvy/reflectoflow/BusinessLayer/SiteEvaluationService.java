@@ -4,6 +4,8 @@ import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcont
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.ScheduledSiteEvaluationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionResponseDTO;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -18,4 +20,7 @@ public interface SiteEvaluationService {
     Mono<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluation(int siteEvaluationId);
 
     Mono<SiteEvaluationResponseModel> changeSiteEvaluation(int siteEvaluationId, SiteEvaluationRequestModel request);
+
+    Mono<SiteEvaluationSubmissionResponseDTO> submitSiteEvaluation(int id, String clerkSubject,
+                                                                   SiteEvaluationSubmissionRequest request);
 }

@@ -107,13 +107,196 @@
       "duplicate": "Cette adresse est déjà utilisée ou invitée.",
       "checkUnavailable": "Nous n’avons pas pu vérifier si cette adresse est disponible. Réessayez plus tard."
     },
-    "phone": { "invalid": "Entrez un numéro de 10 chiffres." }
+    "phone": {
+      "invalid": "Entrez un numéro de 10 chiffres."
+    }
   },
   "home": {
-    "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",
-    "intro": "Parlez-nous de votre projet et nous vous reviendrons avec une soumission. Aucun compte n'est nécessaire."
+    "hero": {
+      "badge": "Pellicules pour vitres · Montréal et Rive-Sud",
+      "title": "Plus de confort.\nPlus d’intimité.\nMoins de chaleur.",
+      "description": "Reflecto Prestige installe des pellicules pour vitres chez vous : intimité, contrôle de la chaleur, protection UV, sécurité et décoration. Pour les maisons, les commerces, les bureaux et les condos.",
+      "requestQuote": "Demander une soumission gratuite",
+      "seeProjects": "Voir nos réalisations",
+      "imageAlt": "Façade d’une maison de ville avec pellicules pour vitres",
+      "assurances": [
+        "Soumission gratuite et personnalisée",
+        "Service mobile à domicile",
+        "Résidentiel et commercial"
+      ]
+    },
+    "about": {
+      "eyebrow": "QUI SOMMES-NOUS",
+      "title": "Des fenêtres plus confortables, sans les changer",
+      "description": "Reflecto Prestige est une entreprise de Montréal spécialisée dans l’installation de pellicules pour vitres. Nos installateurs se déplacent chez vous, mesurent vos fenêtres, vous recommandent la pellicule adaptée à votre objectif, puis l’installent proprement.",
+      "imageAlt": "Fenêtre résidentielle donnant sur l’extérieur",
+      "items": [
+        {
+          "title": "Service mobile",
+          "description": "Nous venons à vous, à Montréal et sur la Rive-Sud."
+        },
+        {
+          "title": "Tous types de projets",
+          "description": "Résidentiel, commercial, bureau, condo et appartement."
+        },
+        {
+          "title": "Soumission gratuite",
+          "description": "Une soumission personnalisée, préparée après l’évaluation sur place."
+        }
+      ]
+    },
+    "goals": {
+      "eyebrow": "VOTRE OBJECTIF",
+      "title": "Que voulez-vous améliorer ?",
+      "description": "Dites-nous votre objectif : nous vous recommandons la bonne pellicule.",
+      "items": [
+        {
+          "title": "Plus d’intimité",
+          "description": "Recommandé : Pellicule d’intimité ou miroir"
+        },
+        {
+          "title": "Réduire la chaleur",
+          "description": "Recommandé : Pellicule solaire"
+        },
+        {
+          "title": "Bloquer les UV",
+          "description": "Recommandé : Pellicule anti-UV"
+        },
+        {
+          "title": "Réduire l’éblouissement",
+          "description": "Recommandé : Pellicule solaire"
+        },
+        {
+          "title": "Améliorer l’apparence",
+          "description": "Recommandé : Pellicule décorative"
+        },
+        {
+          "title": "Sécurité",
+          "description": "Recommandé : Pellicule de sécurité"
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "NOS SERVICES",
+      "title": "Six types de pellicules",
+      "description": "Chaque pellicule répond à un besoin précis. Lors de l’évaluation, nous vous aidons à choisir.",
+      "more": "En savoir plus",
+      "items": [
+        {
+          "title": "Pellicule miroir",
+          "description": "Effet miroir de jour : vous voyez dehors, mais on ne voit pas chez vous. Idéal pour vitrines et façades."
+        },
+        {
+          "title": "Pellicule solaire",
+          "description": "Réduit la chaleur et l’éblouissement près des grandes fenêtres, pour plus de confort en été."
+        },
+        {
+          "title": "Pellicule anti-UV",
+          "description": "Bloque une grande partie des rayons UV et aide à protéger planchers, meubles et décor de la décoloration."
+        },
+        {
+          "title": "Pellicule d’intimité",
+          "description": "Fini givré ou teinté pour salles de bain, bureaux et portes vitrées, sans perdre la lumière."
+        },
+        {
+          "title": "Pellicule de sécurité",
+          "description": "Renforce la vitre et retient les éclats de verre en cas de bris."
+        },
+        {
+          "title": "Pellicule décorative",
+          "description": "Motifs, bandes et finis givrés pour personnaliser vos vitres et vitrines."
+        }
+      ]
+    },
+    "benefits": [
+      {
+        "title": "Plus frais l’été",
+        "description": "Moins de chaleur qui entre par les vitres."
+      },
+      {
+        "title": "Protection UV",
+        "description": "Aide à protéger planchers et meubles de la décoloration."
+      },
+      {
+        "title": "Intimité",
+        "description": "Voyez dehors sans être vu."
+      },
+      {
+        "title": "Look moderne",
+        "description": "Une façade uniforme et soignée."
+      }
+    ],
+    "process": {
+      "eyebrow": "COMMENT ÇA MARCHE",
+      "title": "De la demande à l’installation",
+      "items": [
+        {
+          "title": "Demande en ligne",
+          "description": "Remplissez le formulaire en 2 à 3 minutes, sans compte."
+        },
+        {
+          "title": "Évaluation sur place",
+          "description": "Un installateur mesure vos fenêtres et vous conseille."
+        },
+        {
+          "title": "Soumission gratuite",
+          "description": "Consultez le prix détaillé et approuvez-le en ligne."
+        },
+        {
+          "title": "Installation planifiée",
+          "description": "Choisissez un rendez-vous et suivez chaque étape."
+        }
+      ]
+    },
+    "projects": {
+      "eyebrow": "RÉALISATIONS",
+      "title": "Nos derniers projets",
+      "description": "Maisons, commerces et bâtiments : quelques installations récentes.",
+      "all": "Voir toutes nos réalisations",
+      "items": [
+        "Résidentiel · Maison de ville",
+        "Commercial · Salon de barbier",
+        "Résidentiel · Porte-patio",
+        "Résidentiel · Fenêtre",
+        "Commercial · Vitrine",
+        "Commercial · Portes doubles",
+        "Commercial · Porte vitrée"
+      ]
+    },
+    "faq": {
+      "eyebrow": "QUESTIONS FRÉQUENTES",
+      "title": "Vous avez des questions ?",
+      "description": "Appelez-nous au 514-621-0031 ou écrivez à RS.partners{'@'}hotmail.com.",
+      "items": [
+        {
+          "question": "La soumission est-elle gratuite ?",
+          "answer": "Oui. La soumission est gratuite et personnalisée, préparée après l’évaluation sur place."
+        },
+        {
+          "question": "Vous déplacez-vous à domicile ?",
+          "answer": "Oui. Nous nous déplaçons à Montréal et sur la Rive-Sud."
+        },
+        {
+          "question": "Pour quels types de projets ?",
+          "answer": "Maisons, commerces, bureaux, condos et appartements."
+        },
+        {
+          "question": "Quelles pellicules installez-vous ?",
+          "answer": "Miroir, solaire, anti-UV, intimité, sécurité et décorative. Pas certain ? Nous vous conseillons selon votre objectif."
+        },
+        {
+          "question": "Dois-je créer un compte ?",
+          "answer": "Non, pas pour commencer. Un espace client vous permet ensuite de suivre votre projet."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Prêt à transformer vos fenêtres ?",
+      "description": "Remplissez notre formulaire en 2 à 3 minutes pour une soumission gratuite, ou appelez-nous au 514-621-0031."
+    }
   },
   "form": {
+    "backHome": "Retour à l’accueil",
     "title": "Demander une soumission",
     "intro": "Remplissez le formulaire ci-dessous. Les champs marqués d'un * sont obligatoires.",
     "sections": {
@@ -258,6 +441,187 @@
     },
     "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   },
+  "surfaceEvaluation": {
+    "title": "Évaluation du site",
+    "intro": "Rassemblez les relevés du site avant de soumettre l’évaluation.",
+    "formIntro": "Relevez les mesures et le type de pellicule pour chaque fenêtre ou surface.",
+    "step": "Étape 1 sur 3 · Surfaces",
+    "steps": "Surfaces / Conditions de pose / Vérification",
+    "appointment": "Rendez-vous",
+    "request": "Demande n° {id}",
+    "recorded": "Surfaces relevées",
+    "empty": "Aucune surface ajoutée. Commencez par relever une fenêtre ou une autre surface.",
+    "rowTitle": "Fenêtre ou surface {row}",
+    "added": "1 surface ajoutée | {count} surfaces ajoutées",
+    "updated": "Surface {row} modifiée",
+    "material": "Matériau : {amount} {unit}",
+    "add": "Ajouter une surface",
+    "addAnother": "Ajouter une surface",
+    "edit": "Modifier la surface {row}",
+    "saveChanges": "Enregistrer les modifications",
+    "back": "Retour",
+    "exit": "Quitter",
+    "continue": "Continuer",
+    "confirmExit": {
+      "title": "Quitter l’évaluation?",
+      "intro": "Les données saisies depuis l’ouverture de ce formulaire seront perdues si vous quittez.",
+      "prompt": "Revenir au formulaire ou quitter sans soumettre.",
+      "keepWorking": "Reprendre la saisie",
+      "discard": "Quitter sans soumettre"
+    },
+    "installation": {
+      "title": "Conditions de pose",
+      "intro": "Précisez les conditions de pose pour l’ensemble de la visite.",
+      "step": "Étape 2 sur 3 · Conditions de pose",
+      "difficulty": "Difficulté d’installation",
+      "hours": "Temps de travail prévu (h)",
+      "hoursHint": "Indiquez la durée en heures.",
+      "notes": "Notes sur le site",
+      "review": "Vérifier l’évaluation",
+      "errors": {
+        "expectedWorkHours": {
+          "required": "Indiquez le temps de travail prévu en heures.",
+          "range": "Indiquez un temps de travail entre 0,01 et 999,99 heures.",
+          "precision": "Indiquez le temps de travail avec au plus deux décimales."
+        },
+        "siteNotes": { "length": "Saisissez au maximum 1 000 caractères." }
+      }
+    },
+    "review": {
+      "title": "Vérifier l’évaluation",
+      "intro": "Vérifiez les données relevées avant de terminer l’évaluation.",
+      "step": "Étape 3 sur 3 · Vérification",
+      "findings": "Relevés du site",
+      "calculation": "Après l’enregistrement, le calcul de la soumission démarre automatiquement.",
+      "submit": "Soumettre l’évaluation",
+      "editDetails": "Modifier les conditions",
+      "editSurfaces": "Modifier les surfaces",
+      "evaluation": "Évaluation",
+      "inProgress": "En cours",
+      "saveUnconfirmed": "Enregistrement non confirmé",
+      "retry": "Réessayer",
+      "reviewEntries": "Revoir les données",
+      "saving": {
+        "title": "Enregistrement de l’évaluation",
+        "intro": "Gardez cet écran ouvert pendant l’enregistrement.",
+        "messageTitle": "Enregistrement en cours",
+        "message": "Patientez pendant l’enregistrement du relevé."
+      },
+      "saveError": {
+        "title": "L’évaluation n’a pas pu être enregistrée",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Réessayez l’enregistrement",
+        "message": "L’enregistrement n’a pas pu être confirmé. Vos données sont disponibles pour réessayer."
+      },
+      "offline": {
+        "title": "Connexion interrompue",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Vérifiez votre connexion",
+        "message": "Reconnectez-vous, puis réessayez. L’enregistrement n’a pas pu être confirmé."
+      }
+    },
+    "unavailable": {
+      "title": "Évaluation indisponible",
+      "intro": "Cette évaluation ne peut pas être ouverte.",
+      "warning": "Accès à l’évaluation indisponible",
+      "help": "Ouvrez une évaluation assignée et encore en cours depuis votre travail assigné."
+    },
+    "requiredHint": "Les champs marqués d’un * sont obligatoires.",
+    "quantityHint": "Nombre entier supérieur à 0.",
+    "chooseFilm": "Choisir une pellicule",
+    "validation": {
+      "missing": "Il manque des données obligatoires",
+      "surfaceRequired": "Consignez au moins une fenêtre ou surface avant de soumettre l’évaluation.",
+      "surfaceCorrection": "Corrigez les détails de cette surface.",
+      "width": "Corrigez la largeur",
+      "invalid": "Corrigez les champs signalés",
+      "add": "La surface n’a pas été ajoutée. Les autres valeurs sont conservées.",
+      "edit": "Vos modifications n’ont pas été enregistrées. Les valeurs saisies sont conservées."
+    },
+    "fields": {
+      "location": {
+        "label": "Emplacement",
+        "example": "Ex. Salon"
+      },
+      "width": {
+        "label": "Largeur (cm)",
+        "example": "Ex. 152,5"
+      },
+      "height": {
+        "label": "Hauteur (cm)",
+        "example": "Ex. 118"
+      },
+      "quantity": {
+        "label": "Quantité",
+        "example": "Ex. 2"
+      },
+      "surfaceType": {
+        "label": "Type de surface",
+        "example": "Ex. Fenêtre fixe"
+      },
+      "recommendedFilm": {
+        "label": "Pellicule recommandée"
+      },
+      "materialAmount": {
+        "label": "Quantité de matériau (m²)",
+        "example": "Ex. 3,8"
+      }
+    },
+    "films": {
+      "SOLAR": "Protection solaire",
+      "PRIVACY": "Intimité",
+      "DECORATIVE": "Décorative",
+      "SECURITY": "Sécurité",
+      "HEAT": "Chaleur",
+      "GLARE": "Éblouissement",
+      "UV": "UV",
+      "APPEARANCE": "Apparence"
+    },
+    "errors": {
+      "width": {
+        "required": "Entrez la largeur.",
+        "positive": "Entrez une largeur supérieure à 0.",
+        "range": "Entrez une largeur entre 0,01 et 99 999,99 cm.",
+        "precision": "Indiquez la largeur avec au plus deux décimales."
+      },
+      "height": {
+        "required": "Entrez la hauteur.",
+        "positive": "Entrez une hauteur supérieure à 0.",
+        "range": "Entrez une hauteur entre 0,01 et 99 999,99 cm.",
+        "precision": "Indiquez la hauteur avec au plus deux décimales."
+      },
+      "quantity": {
+        "required": "Entrez une quantité.",
+        "whole": "Entrez un nombre entier entre 1 et 2 147 483 647."
+      },
+      "recommendedFilm": {
+        "required": "Choisissez une pellicule recommandée."
+      },
+      "materialAmount": {
+        "decimal": "Entrez un nombre pour la quantité de matériau."
+      }
+    },
+    "address": "{street}, {city}, {province} {postalCode}",
+    "backToWork": "Retour au travail assigné",
+    "workDetails": {
+      "title": "Détails du travail",
+      "context": "Demande n° {id} · {client}, {city}",
+      "intro": "Les renseignements nécessaires avant de consigner le relevé du site.",
+      "evaluation": "Évaluation de site · n° {id}",
+      "pending": "À faire",
+      "at": "Évaluation chez {client}",
+      "notAssigned": "Cette évaluation est indisponible ou ne vous est plus assignée.",
+      "visitTitle": "Relevé du site",
+      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
+      "record": "Consigner l’évaluation",
+      "completed": "Évaluation terminée"
+    },
+    "load": {
+      "loading": "Chargement de l’évaluation…",
+      "failed": "Impossible de charger l’évaluation.",
+      "network": "Vérifiez votre connexion et réessayez."
+    }
+  },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
     "editIntro": "Changez le sous-traitant ou la date de l’évaluation. Le sous-traitant concerné sera avisé.",
@@ -330,23 +694,11 @@
       "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
       "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "load": "Votre travail n’a pas pu être chargé. Réessayez.",
-      "dismiss": "La notification n’a pas pu être masquée. Réessayez.",
-      "notAssigned": "Cette évaluation n’existe pas ou ne vous est plus assignée.",
-      "loadOne": "L’évaluation n’a pas pu être chargée. Réessayez."
+      "dismiss": "La notification n’a pas pu être masquée. Réessayez."
     },
     "status": {
       "IN_PROGRESS": "À faire",
       "COMPLETED": "Terminée"
-    },
-    "detail": {
-      "title": "Détails du travail",
-      "loading": "Chargement de l’évaluation…",
-      "intro": "Les informations utiles sur place, sans encombrer l’écran.",
-      "at": "Évaluation chez {client}",
-      "visitTitle": "Relevé de la visite",
-      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
-      "record": "Consigner l’évaluation",
-      "back": "Retour au travail assigné"
     }
   }
 }

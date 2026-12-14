@@ -4,7 +4,7 @@ import { SignIn } from '@clerk/vue'
 
 <template>
     <main class="sign-in-container">
-        <SignIn routing = "hash" force-redirect-url = "/"/>
+        <SignIn routing = "hash" force-redirect-url = "/start"/>
     </main>
 </template>
 

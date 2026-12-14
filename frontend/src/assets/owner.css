@@ -125,6 +125,108 @@
   color: var(--color-heading);
 }
 
+.owner-button--quiet {
+  box-shadow: none;
+  background: var(--color-surface);
+  color: var(--color-heading);
+}
+
+.owner-button--quiet:hover:not(:disabled) {
+  background: var(--color-background-mute);
+  color: var(--color-heading);
+}
+
+.owner-layout.site-evaluation-worksheet > .site-footer {
+  display: none;
+}
+
+.evaluation-page, .evaluation-card, .installation-fields, .evaluation-review-details dl {
+  display: grid;
+  gap: var(--space-16);
+  overflow-wrap: anywhere;
+}
+
+.evaluation-page header p, .evaluation-review-hint, .evaluation-review-details dt {
+  color: var(--color-text-muted);
+}
+
+.evaluation-page header p {
+  margin-top: var(--space-8);
+}
+
+.installation-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.evaluation-card input, .evaluation-card textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-12);
+  border: 1px solid var(--color-border-hover);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  font: inherit;
+}
+
+.evaluation-card textarea {
+  resize: vertical;
+}
+
+.evaluation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.evaluation-actions .owner-button {
+  width: auto;
+  min-width: min(25%, 100%);
+}
+
+.evaluation-actions--review {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.evaluation-review-details {
+  display: grid;
+  gap: var(--space-16);
+  padding-top: var(--space-16);
+  border-top: 1px solid var(--color-border-hover);
+}
+
+.evaluation-review-details dl > div, .evaluation-reference {
+  display: grid;
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+.evaluation-review-details dl, .evaluation-review-details dd, .evaluation-reference, .evaluation-reference dd {
+  margin: 0;
+}
+
+.evaluation-progress-badge {
+  background: var(--color-pale);
+  color: var(--color-heading);
+}
+
+.evaluation-actions .evaluation-button--awaiting-input {
+  background: var(--color-pale);
+  box-shadow: none;
+  color: var(--color-heading);
+}
+
+@media (max-width: 600px) {
+  .installation-fields, .evaluation-review-details dl > div, .evaluation-reference, .evaluation-actions--review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .evaluation-actions .owner-button {
+    width: 100%;
+  }
+}
+
 @media (max-width: 700px) {
   .owner-layout h1 {
     font-size: var(--font-size-h1-mobile);

@@ -1,7 +1,7 @@
 import { nextTick, ref } from 'vue'
 import type { AddressResponse } from '@/types/addressResponse'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
 import QuoteRequestView from '../QuoteRequestView.vue'
@@ -39,7 +39,10 @@ let wrapper: VueWrapper | undefined
 function mountPage(language: 'fr' | 'en' = 'en') {
   const i18n = createI18n({ legacy: false, locale: language, messages: { fr, en } })
   // attachTo: the page puts the focus on fields, which only works in the document
-  wrapper = mount(QuoteRequestView, { global: { plugins: [i18n] }, attachTo: document.body })
+  wrapper = mount(QuoteRequestView, {
+    global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    attachTo: document.body,
+  })
   return wrapper
 }
 
@@ -171,6 +174,25 @@ describe('QuoteRequestView', () => {
     expect(page.get('[data-test="reference"]').text()).toBe('abc-123')
     expect(page.find('[data-test="tracking-email-notice"]').exists()).toBe(true) // US-27
     expect(document.activeElement?.id).toBe('confirmation-title')
+  })
+
+  // US-63: on a phone the confirmation must not stay above the screen
+  it('scrolls the confirmation title into view after sending', async () => {
+    const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      createQuoteRequestMock.mockResolvedValue({ quoteRequestId: 'abc-123', status: 'SUBMITTED', requestedAt: '2026-12-04T15:00:00Z' })
+      const page = mountPage('en')
+      await fillValidForm(page)
+
+      await submit(page)
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+      expect(scrollIntoView.mock.contexts[0]).toBe(page.get('#confirmation-title').element)
+    } finally {
+      // jsdom has no scrollIntoView: remove it again so other tests see the real jsdom
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
   })
 
   // Fails if a filled optional field is dropped from the request
@@ -353,5 +375,20 @@ describe('QuoteRequestView', () => {
       expect(page.find('[role="listbox"]').exists()).toBe(false)
       expect(street().element.value).toBe('255')
     })
+  })
+})
+
+// US-63: a Visitor on the form can go back to the home page
+describe('back to the home page', () => {
+  it('links to the home page, in the page language', () => {
+    const french = mountPage('fr')
+    // The page has one link: the way back home
+    const link = french.getComponent(RouterLinkStub)
+
+    expect(link.props('to')).toBe('/')
+    expect(link.text()).toContain('Retour à l’accueil')
+
+    french.unmount()
+    expect(mountPage('en').get('[data-test="back-home"]').text()).toContain('Back to home')
   })
 })

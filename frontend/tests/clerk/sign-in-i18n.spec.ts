@@ -6,8 +6,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/sign-in')
 })
 
+// US-63: the site header has one FR/EN toggle; the page starts in French
 test('sign-in form switches between French and English', async ({ page }) => {
-  await page.locator('[data-test="language-fr"]').click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(
     page.getByRole('button', { name: /^continuer$/i })
@@ -17,5 +17,11 @@ test('sign-in form switches between French and English', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(
     page.getByRole('button', { name: /^continue$/i })
+  ).toBeVisible()
+
+  await page.locator('[data-test="language-fr"]').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(
+    page.getByRole('button', { name: /^continuer$/i })
   ).toBeVisible()
 })
