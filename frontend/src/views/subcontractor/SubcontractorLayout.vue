@@ -17,8 +17,8 @@ const mainContent = useTemplateRef<HTMLElement>('mainContent')
 
 watch(
   subcontractorSession,
-  (subcontractor) => {
-    if (!subcontractor) void router.replace({ name: 'quote-request' })
+  (subcontractor, previous) => {
+    if (!subcontractor) void router.replace({ name: previous ? 'home' : 'sign-in' })
   },
   { immediate: true },
 )

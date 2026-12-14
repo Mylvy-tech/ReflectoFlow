@@ -6,12 +6,14 @@ import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
 import SubcontractorLayout from '../SubcontractorLayout.vue'
 
-async function mountLayout(account: Account | null) {
+async function mountLayout(signedIn: Account | null) {
+  const account = shallowRef(signedIn)
   const empty = { template: '<div />' }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/quote-request', name: 'quote-request', component: empty },
+      { path: '/', name: 'home', component: empty },
+      { path: '/sign-in', name: 'sign-in', component: empty },
       { path: '/subcontractor/work', name: 'subcontractor-work', component: empty },
     ],
   })
@@ -21,7 +23,7 @@ async function mountLayout(account: Account | null) {
       plugins: [i18n, router],
       provide: {
         [accountSessionKey as symbol]: {
-          account: shallowRef(account),
+          account,
           getToken: async () => 'token',
           signOut: async () => {},
         },
@@ -30,7 +32,7 @@ async function mountLayout(account: Account | null) {
   })
   await router.isReady()
   await new Promise((resolve) => setTimeout(resolve))
-  return { wrapper, router }
+  return { wrapper, router, account }
 }
 
 describe('SubcontractorLayout', () => {
@@ -41,10 +43,19 @@ describe('SubcontractorLayout', () => {
     expect(wrapper.find('#subcontractor-content').exists()).toBe(true)
   })
 
-  it('sends any other account away', async () => {
+  it('sends any other account to the sign-in page', async () => {
     const { wrapper, router } = await mountLayout({ role: 'OWNER', name: 'Leslie N.' })
 
     expect(wrapper.find('.owner-layout').exists()).toBe(false)
-    expect(router.currentRoute.value.name).toBe('quote-request')
+    expect(router.currentRoute.value.name).toBe('sign-in')
+  })
+
+  it('returns to the home page when the Subcontractor signs out', async () => {
+    const { router, account } = await mountLayout({ role: 'SUBCONTRACTOR', name: 'Camille Martin' })
+
+    account.value = null
+    await new Promise((resolve) => setTimeout(resolve))
+
+    expect(router.currentRoute.value.name).toBe('home')
   })
 })

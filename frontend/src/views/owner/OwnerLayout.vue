@@ -18,8 +18,8 @@ provide(subcontractorConfirmationKey, shallowRef<SavedSubcontractor | null>(null
 
 watch(
   ownerSession,
-  (owner) => {
-    if (!owner) void router.replace({ name: 'quote-request' })
+  (owner, previous) => {
+    if (!owner) void router.replace({ name: previous ? 'home' : 'sign-in' })
   },
   { immediate: true },
 )

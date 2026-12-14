@@ -18,6 +18,7 @@ if ((import.meta.env.DEV && import.meta.env.MODE === 'e2e') || import.meta.env.R
   app.use(clerkPlugin, { 
     publishableKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
     localization: i18n.global.locale.value === 'fr' ? frFR : enUS,
+    afterSignOutUrl: '/',
    })
 }
 

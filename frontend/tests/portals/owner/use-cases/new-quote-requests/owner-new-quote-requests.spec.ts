@@ -77,6 +77,6 @@ guestTest('a signed-out visitor cannot see the new requests', async ({ page }) =
   const newQuoteRequestsPage = new NewQuoteRequestsPage(page)
   await newQuoteRequestsPage.open()
 
-  await expect(page).toHaveURL('/quote-request', { timeout: LOAD_TIMEOUT_MS })
+  await expect(page).toHaveURL('/sign-in', { timeout: LOAD_TIMEOUT_MS })
   await expect(newQuoteRequestsPage.rows).toHaveCount(0)
 })
