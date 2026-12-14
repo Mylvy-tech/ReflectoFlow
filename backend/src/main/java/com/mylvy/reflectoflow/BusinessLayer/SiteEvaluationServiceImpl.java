@@ -61,12 +61,14 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final WindowMeasurementRepository windows;
     private final SubcontractorNotificationRepository notifications;
     private final SiteEvaluationResponseMapper responseMapper;
+    private final SiteEvaluationEmailService emails;
     private final TransactionalOperator transactions;
     private final Clock clock;
     private final Duration evaluationDuration;
     private QuoteService quoteService;
 
-    public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
+    public SiteEvaluationServiceImpl(SiteEvaluationEmailService emails,
+                                     QuoteRequestRepository quoteRequests,
                                      SubcontractorRepository subcontractors,
                                      SiteEvaluationRepository siteEvaluations,
                                      WindowMeasurementRepository windows,
@@ -81,6 +83,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.windows = windows;
         this.notifications = notifications;
         this.responseMapper = responseMapper;
+        this.emails = emails;
         this.transactions = transactions;
         this.clock = clock;
         this.evaluationDuration = Duration.ofMinutes(durationMinutes);
@@ -106,16 +109,17 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         }
         Instant endsAt = startsAt.plus(evaluationDuration);
 
-        Mono<SiteEvaluationResponseModel> assignment = findNewRequest(quoteRequestId)
+        Mono<Assignment> assignment = findNewRequest(quoteRequestId)
                 .flatMap(quoteRequest -> lockActiveSubcontractor(request.getSubcontractorId())
                         .flatMap(subcontractor -> ensureAvailable(subcontractor, startsAt, endsAt)
                                 .then(Mono.defer(() -> siteEvaluations.save(newAssignment(
                                         quoteRequest.getId(), subcontractor.id(), startsAt, endsAt))))
                                 .flatMap(saved -> markEvaluationScheduled(quoteRequest)
-                                        .map(updated -> responseMapper.toResponse(updated, subcontractor, saved)))));
+                                        .map(updated -> new Assignment(updated, subcontractor, saved, true)))));
 
         return transactions.transactional(assignment)
-                .onErrorMap(DuplicateKeyException.class, QuoteRequestAlreadyHandledException::new);
+                .onErrorMap(DuplicateKeyException.class, QuoteRequestAlreadyHandledException::new)
+                .flatMap(this::emailNewAssignee);
     }
 
     private SiteEvaluation newAssignment(int quoteRequestId, int subcontractorId, Instant startsAt, Instant endsAt) {
@@ -221,23 +225,32 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     public Mono<SiteEvaluationResponseModel> changeSiteEvaluation(int siteEvaluationId, SiteEvaluationRequestModel request) {
         Instant startsAt = request.getStartsAt();
 
-        Mono<SiteEvaluationResponseModel> change = siteEvaluations.findForUpdateById(siteEvaluationId)
+        Mono<Assignment> change = siteEvaluations.findForUpdateById(siteEvaluationId)
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Site evaluation not found: " + siteEvaluationId)))
                 .flatMap(current -> ensureChangeable(current, startsAt)
                         .then(quoteRequests.findById(current.quoteRequestId()))
                         .flatMap(quoteRequest -> lockActiveSubcontractor(request.getSubcontractorId())
                                 .flatMap(subcontractor -> applyChange(current, quoteRequest, subcontractor, startsAt))));
 
-        return transactions.transactional(change);
+        return transactions.transactional(change).flatMap(this::emailNewAssignee);
     }
 
-    private Mono<SiteEvaluationResponseModel> applyChange(SiteEvaluation current, QuoteRequest quoteRequest,
+    private Mono<SiteEvaluationResponseModel> emailNewAssignee(Assignment assignment) {
+        Mono<Void> email = assignment.newAssignee()
+                ? emails.sendAssignment(assignment.subcontractor(), assignment.quoteRequest(), assignment.siteEvaluation().id(),
+                        assignment.siteEvaluation().startsAt())
+                : Mono.empty();
+        return email.thenReturn(responseMapper.toResponse(
+                assignment.quoteRequest(), assignment.subcontractor(), assignment.siteEvaluation()));
+    }
+
+    private Mono<Assignment> applyChange(SiteEvaluation current, QuoteRequest quoteRequest,
                                                           Subcontractor subcontractor, Instant startsAt) {
         Instant endsAt = startsAt.equals(current.startsAt()) ? current.endsAt() : startsAt.plus(evaluationDuration);
         return ensureAvailableExcept(subcontractor, startsAt, endsAt, current.id())
                 .then(Mono.defer(() -> siteEvaluations.save(current.withAssignment(subcontractor.id(), startsAt, endsAt))))
-                .flatMap(saved -> notifyChange(current, saved)
-                        .thenReturn(responseMapper.toResponse(quoteRequest, subcontractor, saved)));
+                .flatMap(saved -> notifyChange(current, saved).thenReturn(new Assignment(
+                        quoteRequest, subcontractor, saved, !current.subcontractorId().equals(saved.subcontractorId()))));
     }
 
     private Mono<Void> ensureChangeable(SiteEvaluation current, Instant startsAt) {
@@ -290,5 +303,9 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private Mono<QuoteRequest> markEvaluationScheduled(QuoteRequest quoteRequest) {
         quoteRequest.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         return quoteRequests.save(quoteRequest);
+    }
+
+    private record Assignment(QuoteRequest quoteRequest, Subcontractor subcontractor, SiteEvaluation siteEvaluation,
+                              boolean newAssignee) {
     }
 }
