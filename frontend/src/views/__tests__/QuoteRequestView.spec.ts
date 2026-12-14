@@ -140,6 +140,25 @@ describe('QuoteRequestView', () => {
     expect(document.activeElement?.id).toBe('confirmation-title')
   })
 
+  // US-63: on a phone the confirmation must not stay above the screen
+  it('scrolls the confirmation title into view after sending', async () => {
+    const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>()
+    Element.prototype.scrollIntoView = scrollIntoView
+    try {
+      createQuoteRequestMock.mockResolvedValue({ quoteRequestId: 'abc-123', status: 'SUBMITTED', requestedAt: '2026-12-04T15:00:00Z' })
+      const page = mountPage('en')
+      await fillValidForm(page)
+
+      await submit(page)
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
+      expect(scrollIntoView.mock.contexts[0]).toBe(page.get('#confirmation-title').element)
+    } finally {
+      // jsdom has no scrollIntoView: remove it again so other tests see the real jsdom
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
+  })
+
   // Fails if a filled optional field is dropped from the request
   it('sends the optional fields when they are filled in', async () => {
     createQuoteRequestMock.mockResolvedValue({ quoteRequestId: 'abc-123', status: 'SUBMITTED', requestedAt: '2026-12-04T15:00:00Z' })

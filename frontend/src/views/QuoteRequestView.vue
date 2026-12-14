@@ -184,6 +184,10 @@ async function submit() {
     )
     await nextTick()
     confirmationTitle.value?.focus()
+    // US-63: the page is now shorter than the form was. On a phone the browser can stay
+    // scrolled down near the footer, so bring the confirmation into view.
+    // (jsdom has no scrollIntoView, hence the ?.)
+    confirmationTitle.value?.scrollIntoView?.({ block: 'start' })
 
   } catch (error) {
     await showApiError(error)

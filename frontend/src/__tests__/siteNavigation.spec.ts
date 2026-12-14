@@ -7,7 +7,9 @@ import App from '@/App.vue'
 import { i18n } from '@/i18n'
 import router from '@/router'
 
-const { updateClerkOptions } = vi.hoisted(() => ({ updateClerkOptions: vi.fn() }))
+const { updateClerkOptions } = vi.hoisted(() => ({
+  updateClerkOptions: vi.fn<(options: { localization: unknown }) => void>(),
+}))
 
 // A Visitor: Clerk is loaded but nobody is signed in
 vi.mock('@clerk/vue', () => ({
