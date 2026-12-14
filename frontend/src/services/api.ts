@@ -87,6 +87,17 @@ export function getPublicJson<ResponseBody>(
   language: string,
 ): Promise<ResponseBody> {
   return requestJson<ResponseBody>(path, language, undefined, { method: 'GET', cache: 'no-store' })
+  
+export function patchJson<ResponseBody>(
+  path: string,
+  payload: unknown,
+  language: string,
+  token: string,
+): Promise<ResponseBody> {
+  return requestJson<ResponseBody>(path, language, token, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
 }
 
 async function requestJson<ResponseBody>(

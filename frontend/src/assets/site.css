@@ -1,0 +1,51 @@
+/* US-63: layout shared by the public site pages (home page, header, footer) */
+
+/* The site pages use the full width; other pages keep the narrow #app column. */
+#app:has(.site-layout) {
+  width: 100%;
+  padding: 0;
+}
+
+.site-layout {
+  /* 80 px on a 1440 px screen (Figma), 20 px on a phone */
+  --site-gutter: clamp(20px, 5.56vw, 80px);
+}
+
+.site-layout .container {
+  width: min(100% - 2 * var(--site-gutter), 1280px);
+  margin-inline: auto;
+}
+
+/* Figma "RF / Primary": 48 px high, 8 px radius */
+.site-layout .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-layout .button:hover {
+  background: var(--color-primary-hover);
+  color: var(--color-text-inverse);
+}
+
+/* Pages other than the home page (quote form, tracking, sign-in) keep a narrow column */
+.site-layout .page-content {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding: 32px 24px 64px;
+}
+
+@media (max-width: 600px) {
+  .site-layout .page-content {
+    padding: 20px 16px 40px;
+  }
+}

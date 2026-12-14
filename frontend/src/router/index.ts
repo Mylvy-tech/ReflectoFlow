@@ -1,14 +1,21 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteLocationNormalized } from 'vue-router'
 
 const loadSubcontractorRecord = () => import('../views/owner/SubcontractorRecordView.vue')
+const evaluationProps = (route: RouteLocationNormalized) => ({
+  siteEvaluationId: Number(route.params.siteEvaluationId),
+})
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
 
   routes: [
     {
+      // US-63: the public home page. siteLayout shows the site header and footer.
       path: '/',
-      redirect: '/quote-request',
+      name: 'home',
+      component: () => import('../views/HomeView.vue'),
+      meta: { siteLayout: true },
     },
     {
       path: '/quote-request',
@@ -23,6 +30,14 @@ const router = createRouter({
       path: '/sign-in',
       name: 'sign-in',
       component: () => import('../views/SignInView.vue'),
+    },
+    {
+      // US-63: Clerk opens this page after sign-in. App.vue shows "loading account",
+      // then sends each role to its first page (the home page stays public).
+      path: '/start',
+      name: 'account-start',
+      component: { render: () => null },
+      meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
     },
     {
       path: '/forbidden',
@@ -105,14 +120,37 @@ const router = createRouter({
         {
           path: 'work/:siteEvaluationId(\\d+)',
           name: 'subcontractor-site-evaluation',
-          component: () => import('../views/subcontractor/SubcontractorWorkDetailView.vue'),
-          props: true,
+          component: () => import('../views/subcontractor/AssignedWorkDetailsView.vue'),
+          props: evaluationProps,
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/surfaces',
+          name: 'subcontractor-surface-evaluation',
+          component: () => import('../views/subcontractor/SurfaceEvaluationView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/installation-details',
+          name: 'subcontractor-installation-details',
+          component: () => import('../views/subcontractor/InstallationDetailsView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
+        },
+        {
+          path: 'work/:siteEvaluationId(\\d+)/review',
+          name: 'subcontractor-evaluation-review',
+          component: () => import('../views/subcontractor/EvaluationReviewView.vue'),
+          props: evaluationProps,
+          meta: { evaluationWorksheet: true },
         },
       ],
     },
   ],
 
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
+    // US-63: a header link like /#services scrolls to that section of the home page
+    if (to.hash) return { el: to.hash, top: 16 }
     return savedPosition ?? { top: 0 }
   },
 })

@@ -4,6 +4,8 @@ import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestIdentifier;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.RequestedProjectType;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
 import java.time.Instant;
@@ -17,6 +19,12 @@ public final class TestData {
     private static final QuoteReqRequestMapper REQUEST_MAPPER = Mappers.getMapper(QuoteReqRequestMapper.class);
 
     private TestData() {
+    }
+
+    public static SiteEvaluation assignedEvaluation(int requestId, int subcontractorId, Instant startsAt,
+                                                    Instant endsAt, Instant assignedAt) {
+        return new SiteEvaluation(null, requestId, subcontractorId, startsAt, endsAt, assignedAt,
+                SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
     }
 
     /** A request with every required field and no optional field. */
