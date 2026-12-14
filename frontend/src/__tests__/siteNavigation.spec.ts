@@ -89,3 +89,25 @@ it('switches the page and the Clerk sign-in box to English', async () => {
     app.unmount()
   }
 })
+
+// Review of PR #24: the section links (/#services…) point to the home page too,
+// but only "Accueil" may be announced as the current page
+it('marks only the home link as the current page on the home page', async () => {
+  const app = await mountAppAt('/')
+  try {
+    const current = app.findAll('header nav a[aria-current="page"]')
+    expect(current.map((link) => link.text())).toEqual(['Accueil'])
+  } finally {
+    app.unmount()
+  }
+})
+
+// Review of PR #24: the public footer no longer says "course prototype"
+it('does not show the course prototype notice in the footer', async () => {
+  const app = await mountAppAt('/')
+  try {
+    expect(app.get('footer').text()).not.toContain('Prototype')
+  } finally {
+    app.unmount()
+  }
+})

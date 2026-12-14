@@ -142,14 +142,25 @@ watch(
             {{ t('Accueil', 'Home') }}
           </RouterLink>
 
-          <!-- US-63: links to the sections of the home page (Figma header) -->
+          <!--
+            US-63: links to the sections of the home page (Figma header).
+            Vue Router ignores the #section when it marks the current page, so these
+            links would all say aria-current="page" on the home page. "custom" lets us
+            write the <a> ourselves, without aria-current: only "Accueil" has it.
+          -->
           <RouterLink
             v-for="link in sectionLinks"
             :key="link.hash"
+            v-slot="{ href, navigate }"
             :to="{ path: '/', hash: link.hash }"
-            @click="closeMenu()"
+            custom
           >
-            {{ t(link.fr, link.en) }}
+            <a
+              :href="href"
+              @click="navigate($event); closeMenu()"
+            >
+              {{ t(link.fr, link.en) }}
+            </a>
           </RouterLink>
         </nav>
 

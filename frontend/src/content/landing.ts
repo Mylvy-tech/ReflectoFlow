@@ -9,6 +9,4 @@ export const site = {
   quotePath: '/quote-request',
   // US-63: "Mon espace" opens the sign-in page (Figma: Go | Login)
   accountPath: '/sign-in' as string | null,
-
-  showPrototypeNotice: true,
 }
