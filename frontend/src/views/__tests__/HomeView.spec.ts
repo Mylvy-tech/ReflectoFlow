@@ -41,7 +41,7 @@ describe('HomeView', () => {
     expect(mirror.get('h3').text()).toBe('Pellicule miroir')
     expect(mirror.text()).toContain('Effet miroir de jour')
     // The picture is there and described for screen readers
-    expect(mirror.get('img').attributes('src')).toBe('/images/home/mirror-film.png')
+    expect(mirror.get('img').attributes('src')).toBe('/images/home/mirror-film.webp')
     expect(mirror.get('img').attributes('alt')).toBe('Pellicule miroir')
 
     // Every card has a picture with a description (no empty alt)

@@ -8,29 +8,29 @@ import { site } from '@/content/landing'
 const { t } = useI18n()
 
 // Paths are bound with :src so the compiler keeps them as public URLs.
-const heroPhoto = '/images/home/townhouse.png'
-const aboutPhoto = '/images/home/window.png'
+const heroPhoto = '/images/home/townhouse.webp'
+const aboutPhoto = '/images/home/window.webp'
 
 // The photos stay here (not in the translations): they are the same in both languages.
 // Same order as home.services.items in fr.json / en.json.
 const servicePhotos = [
-  '/images/home/mirror-film.png',
-  '/images/home/solar-film.png',
-  '/images/home/uv-film.jpg',
-  '/images/home/privacy-film.jpg',
-  '/images/home/security-film.jpg',
-  '/images/home/decorative-film.jpg',
+  '/images/home/mirror-film.webp',
+  '/images/home/solar-film.webp',
+  '/images/home/uv-film.webp',
+  '/images/home/privacy-film.webp',
+  '/images/home/security-film.webp',
+  '/images/home/decorative-film.webp',
 ]
 
 // Same order as home.projects.items. The first 3 are the tall row in Figma.
 const projectPhotos = [
-  '/images/home/townhouse.png',
-  '/images/home/barber-shop.png',
-  '/images/home/solar-film.png',
-  '/images/home/window.png',
-  '/images/home/mirror-film.png',
-  '/images/home/double-doors.png',
-  '/images/home/glass-door.png',
+  '/images/home/townhouse.webp',
+  '/images/home/barber-shop.webp',
+  '/images/home/solar-film.webp',
+  '/images/home/window.webp',
+  '/images/home/mirror-film.webp',
+  '/images/home/double-doors.webp',
+  '/images/home/glass-door.webp',
 ]
 
 // Counts of the lists in the translations, so the template can loop over them.
