@@ -107,13 +107,196 @@
       "duplicate": "This email is already in use or invited.",
       "checkUnavailable": "We could not check whether this email is available. Try again later."
     },
-    "phone": { "invalid": "Enter a 10-digit phone number." }
+    "phone": {
+      "invalid": "Enter a 10-digit phone number."
+    }
   },
   "home": {
-    "tagline": "Window film for your home or business.",
-    "intro": "Tell us about your project and we will get back to you with a quote. You do not need an account."
+    "hero": {
+      "badge": "Window films · Montréal and South Shore",
+      "title": "More comfort.\nMore privacy.\nLess heat.",
+      "description": "Reflecto Prestige installs window films at your home or business: privacy, heat control, UV protection, security and decoration. For houses, shops, offices and condos.",
+      "requestQuote": "Request a free quote",
+      "seeProjects": "See our projects",
+      "imageAlt": "Townhouse façade with window films",
+      "assurances": [
+        "Free, personalized quote",
+        "Mobile on-site service",
+        "Residential and commercial"
+      ]
+    },
+    "about": {
+      "eyebrow": "ABOUT US",
+      "title": "More comfortable windows, without replacing them",
+      "description": "Reflecto Prestige is a Montréal company specializing in window film installation. Our installers come to you, measure your windows, recommend the right film for your goal, then install it cleanly.",
+      "imageAlt": "Residential window looking outside",
+      "items": [
+        {
+          "title": "Mobile service",
+          "description": "We come to you, in Montréal and on the South Shore."
+        },
+        {
+          "title": "All types of projects",
+          "description": "Residential, commercial, office, condo and apartment."
+        },
+        {
+          "title": "Free quote",
+          "description": "A personalized quote, prepared after the on-site evaluation."
+        }
+      ]
+    },
+    "goals": {
+      "eyebrow": "YOUR GOAL",
+      "title": "What do you want to improve?",
+      "description": "Tell us your goal and we’ll recommend the right film.",
+      "items": [
+        {
+          "title": "More privacy",
+          "description": "Recommended: Privacy or mirror film"
+        },
+        {
+          "title": "Reduce heat",
+          "description": "Recommended: Solar film"
+        },
+        {
+          "title": "Block UV rays",
+          "description": "Recommended: Anti-UV film"
+        },
+        {
+          "title": "Reduce glare",
+          "description": "Recommended: Solar film"
+        },
+        {
+          "title": "Improve the look",
+          "description": "Recommended: Decorative film"
+        },
+        {
+          "title": "Security",
+          "description": "Recommended: Security film"
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "OUR SERVICES",
+      "title": "Six types of film",
+      "description": "Each film meets a specific need. During the evaluation, we help you choose.",
+      "more": "Learn more",
+      "items": [
+        {
+          "title": "Mirror film",
+          "description": "Daytime mirror effect: you see out, but people can’t see in. Ideal for storefronts and façades."
+        },
+        {
+          "title": "Solar film",
+          "description": "Reduces heat and glare near large windows for more comfort in summer."
+        },
+        {
+          "title": "Anti-UV film",
+          "description": "Blocks most UV rays and helps protect floors, furniture and decor from fading."
+        },
+        {
+          "title": "Privacy film",
+          "description": "Frosted or tinted finish for bathrooms, offices and glass doors, without losing light."
+        },
+        {
+          "title": "Security film",
+          "description": "Strengthens the glass and holds shards together if it breaks."
+        },
+        {
+          "title": "Decorative film",
+          "description": "Patterns, bands and frosted finishes to personalize your windows and storefronts."
+        }
+      ]
+    },
+    "benefits": [
+      {
+        "title": "Cooler in summer",
+        "description": "Less heat coming in through the glass."
+      },
+      {
+        "title": "UV protection",
+        "description": "Helps protect floors and furniture from fading."
+      },
+      {
+        "title": "Privacy",
+        "description": "See out without being seen."
+      },
+      {
+        "title": "Modern look",
+        "description": "A clean, uniform façade."
+      }
+    ],
+    "process": {
+      "eyebrow": "HOW IT WORKS",
+      "title": "From request to installation",
+      "items": [
+        {
+          "title": "Online request",
+          "description": "Fill out the form in 2 to 3 minutes, no account needed."
+        },
+        {
+          "title": "On-site evaluation",
+          "description": "An installer measures your windows and advises you."
+        },
+        {
+          "title": "Free quote",
+          "description": "Review the detailed price and approve it online."
+        },
+        {
+          "title": "Scheduled installation",
+          "description": "Pick an appointment and follow each step."
+        }
+      ]
+    },
+    "projects": {
+      "eyebrow": "PROJECTS",
+      "title": "Our latest projects",
+      "description": "Homes, shops and buildings: a few recent installations.",
+      "all": "See all our projects",
+      "items": [
+        "Residential · Townhouse",
+        "Commercial · Barber shop",
+        "Residential · Patio door",
+        "Residential · Window",
+        "Commercial · Storefront",
+        "Commercial · Double doors",
+        "Commercial · Glass door"
+      ]
+    },
+    "faq": {
+      "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+      "title": "Have questions?",
+      "description": "Call us at 514-621-0031 or write to RS.partners{'@'}hotmail.com.",
+      "items": [
+        {
+          "question": "Is the quote free?",
+          "answer": "Yes. The quote is free and personalized, prepared after the on-site evaluation."
+        },
+        {
+          "question": "Do you come to my home?",
+          "answer": "Yes. We travel across Montréal and the South Shore."
+        },
+        {
+          "question": "What types of projects?",
+          "answer": "Houses, shops, offices, condos and apartments."
+        },
+        {
+          "question": "Which films do you install?",
+          "answer": "Mirror, solar, anti-UV, privacy, security and decorative. Not sure? We’ll advise you based on your goal."
+        },
+        {
+          "question": "Do I need an account?",
+          "answer": "Not to get started. A client account then lets you follow your project."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Ready to transform your windows?",
+      "description": "Fill out our 2-to-3-minute form for a free quote, or call us at 514-621-0031."
+    }
   },
   "form": {
+    "backHome": "Back to home",
     "title": "Request a quote",
     "intro": "Fill in the form below. Fields marked with * are required.",
     "sections": {

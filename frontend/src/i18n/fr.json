@@ -107,13 +107,196 @@
       "duplicate": "Cette adresse est déjà utilisée ou invitée.",
       "checkUnavailable": "Nous n’avons pas pu vérifier si cette adresse est disponible. Réessayez plus tard."
     },
-    "phone": { "invalid": "Entrez un numéro de 10 chiffres." }
+    "phone": {
+      "invalid": "Entrez un numéro de 10 chiffres."
+    }
   },
   "home": {
-    "tagline": "Pellicules pour fenêtres, pour votre maison ou votre entreprise.",
-    "intro": "Parlez-nous de votre projet et nous vous reviendrons avec une soumission. Aucun compte n'est nécessaire."
+    "hero": {
+      "badge": "Pellicules pour vitres · Montréal et Rive-Sud",
+      "title": "Plus de confort.\nPlus d’intimité.\nMoins de chaleur.",
+      "description": "Reflecto Prestige installe des pellicules pour vitres chez vous : intimité, contrôle de la chaleur, protection UV, sécurité et décoration. Pour les maisons, les commerces, les bureaux et les condos.",
+      "requestQuote": "Demander une soumission gratuite",
+      "seeProjects": "Voir nos réalisations",
+      "imageAlt": "Façade d’une maison de ville avec pellicules pour vitres",
+      "assurances": [
+        "Soumission gratuite et personnalisée",
+        "Service mobile à domicile",
+        "Résidentiel et commercial"
+      ]
+    },
+    "about": {
+      "eyebrow": "QUI SOMMES-NOUS",
+      "title": "Des fenêtres plus confortables, sans les changer",
+      "description": "Reflecto Prestige est une entreprise de Montréal spécialisée dans l’installation de pellicules pour vitres. Nos installateurs se déplacent chez vous, mesurent vos fenêtres, vous recommandent la pellicule adaptée à votre objectif, puis l’installent proprement.",
+      "imageAlt": "Fenêtre résidentielle donnant sur l’extérieur",
+      "items": [
+        {
+          "title": "Service mobile",
+          "description": "Nous venons à vous, à Montréal et sur la Rive-Sud."
+        },
+        {
+          "title": "Tous types de projets",
+          "description": "Résidentiel, commercial, bureau, condo et appartement."
+        },
+        {
+          "title": "Soumission gratuite",
+          "description": "Une soumission personnalisée, préparée après l’évaluation sur place."
+        }
+      ]
+    },
+    "goals": {
+      "eyebrow": "VOTRE OBJECTIF",
+      "title": "Que voulez-vous améliorer ?",
+      "description": "Dites-nous votre objectif : nous vous recommandons la bonne pellicule.",
+      "items": [
+        {
+          "title": "Plus d’intimité",
+          "description": "Recommandé : Pellicule d’intimité ou miroir"
+        },
+        {
+          "title": "Réduire la chaleur",
+          "description": "Recommandé : Pellicule solaire"
+        },
+        {
+          "title": "Bloquer les UV",
+          "description": "Recommandé : Pellicule anti-UV"
+        },
+        {
+          "title": "Réduire l’éblouissement",
+          "description": "Recommandé : Pellicule solaire"
+        },
+        {
+          "title": "Améliorer l’apparence",
+          "description": "Recommandé : Pellicule décorative"
+        },
+        {
+          "title": "Sécurité",
+          "description": "Recommandé : Pellicule de sécurité"
+        }
+      ]
+    },
+    "services": {
+      "eyebrow": "NOS SERVICES",
+      "title": "Six types de pellicules",
+      "description": "Chaque pellicule répond à un besoin précis. Lors de l’évaluation, nous vous aidons à choisir.",
+      "more": "En savoir plus",
+      "items": [
+        {
+          "title": "Pellicule miroir",
+          "description": "Effet miroir de jour : vous voyez dehors, mais on ne voit pas chez vous. Idéal pour vitrines et façades."
+        },
+        {
+          "title": "Pellicule solaire",
+          "description": "Réduit la chaleur et l’éblouissement près des grandes fenêtres, pour plus de confort en été."
+        },
+        {
+          "title": "Pellicule anti-UV",
+          "description": "Bloque une grande partie des rayons UV et aide à protéger planchers, meubles et décor de la décoloration."
+        },
+        {
+          "title": "Pellicule d’intimité",
+          "description": "Fini givré ou teinté pour salles de bain, bureaux et portes vitrées, sans perdre la lumière."
+        },
+        {
+          "title": "Pellicule de sécurité",
+          "description": "Renforce la vitre et retient les éclats de verre en cas de bris."
+        },
+        {
+          "title": "Pellicule décorative",
+          "description": "Motifs, bandes et finis givrés pour personnaliser vos vitres et vitrines."
+        }
+      ]
+    },
+    "benefits": [
+      {
+        "title": "Plus frais l’été",
+        "description": "Moins de chaleur qui entre par les vitres."
+      },
+      {
+        "title": "Protection UV",
+        "description": "Aide à protéger planchers et meubles de la décoloration."
+      },
+      {
+        "title": "Intimité",
+        "description": "Voyez dehors sans être vu."
+      },
+      {
+        "title": "Look moderne",
+        "description": "Une façade uniforme et soignée."
+      }
+    ],
+    "process": {
+      "eyebrow": "COMMENT ÇA MARCHE",
+      "title": "De la demande à l’installation",
+      "items": [
+        {
+          "title": "Demande en ligne",
+          "description": "Remplissez le formulaire en 2 à 3 minutes, sans compte."
+        },
+        {
+          "title": "Évaluation sur place",
+          "description": "Un installateur mesure vos fenêtres et vous conseille."
+        },
+        {
+          "title": "Soumission gratuite",
+          "description": "Consultez le prix détaillé et approuvez-le en ligne."
+        },
+        {
+          "title": "Installation planifiée",
+          "description": "Choisissez un rendez-vous et suivez chaque étape."
+        }
+      ]
+    },
+    "projects": {
+      "eyebrow": "RÉALISATIONS",
+      "title": "Nos derniers projets",
+      "description": "Maisons, commerces et bâtiments : quelques installations récentes.",
+      "all": "Voir toutes nos réalisations",
+      "items": [
+        "Résidentiel · Maison de ville",
+        "Commercial · Salon de barbier",
+        "Résidentiel · Porte-patio",
+        "Résidentiel · Fenêtre",
+        "Commercial · Vitrine",
+        "Commercial · Portes doubles",
+        "Commercial · Porte vitrée"
+      ]
+    },
+    "faq": {
+      "eyebrow": "QUESTIONS FRÉQUENTES",
+      "title": "Vous avez des questions ?",
+      "description": "Appelez-nous au 514-621-0031 ou écrivez à RS.partners{'@'}hotmail.com.",
+      "items": [
+        {
+          "question": "La soumission est-elle gratuite ?",
+          "answer": "Oui. La soumission est gratuite et personnalisée, préparée après l’évaluation sur place."
+        },
+        {
+          "question": "Vous déplacez-vous à domicile ?",
+          "answer": "Oui. Nous nous déplaçons à Montréal et sur la Rive-Sud."
+        },
+        {
+          "question": "Pour quels types de projets ?",
+          "answer": "Maisons, commerces, bureaux, condos et appartements."
+        },
+        {
+          "question": "Quelles pellicules installez-vous ?",
+          "answer": "Miroir, solaire, anti-UV, intimité, sécurité et décorative. Pas certain ? Nous vous conseillons selon votre objectif."
+        },
+        {
+          "question": "Dois-je créer un compte ?",
+          "answer": "Non, pas pour commencer. Un espace client vous permet ensuite de suivre votre projet."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Prêt à transformer vos fenêtres ?",
+      "description": "Remplissez notre formulaire en 2 à 3 minutes pour une soumission gratuite, ou appelez-nous au 514-621-0031."
+    }
   },
   "form": {
+    "backHome": "Retour à l’accueil",
     "title": "Demander une soumission",
     "intro": "Remplissez le formulaire ci-dessous. Les champs marqués d'un * sont obligatoires.",
     "sections": {

@@ -11,8 +11,11 @@ const router = createRouter({
 
   routes: [
     {
+      // US-63: the public home page. siteLayout shows the site header and footer.
       path: '/',
-      redirect: '/quote-request',
+      name: 'home',
+      component: () => import('../views/HomeView.vue'),
+      meta: { siteLayout: true },
     },
     {
       path: '/quote-request',
@@ -27,6 +30,14 @@ const router = createRouter({
       path: '/sign-in',
       name: 'sign-in',
       component: () => import('../views/SignInView.vue'),
+    },
+    {
+      // US-63: Clerk opens this page after sign-in. App.vue shows "loading account",
+      // then sends each role to its first page (the home page stays public).
+      path: '/start',
+      name: 'account-start',
+      component: { render: () => null },
+      meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
     },
     {
       path: '/forbidden',
@@ -137,7 +148,9 @@ const router = createRouter({
     },
   ],
 
-  scrollBehavior(_to, _from, savedPosition) {
+  scrollBehavior(to, _from, savedPosition) {
+    // US-63: a header link like /#services scrolls to that section of the home page
+    if (to.hash) return { el: to.hash, top: 16 }
     return savedPosition ?? { top: 0 }
   },
 })
