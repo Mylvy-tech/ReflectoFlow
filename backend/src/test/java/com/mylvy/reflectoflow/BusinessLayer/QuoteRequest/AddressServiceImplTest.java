@@ -1,8 +1,8 @@
 package com.mylvy.reflectoflow.BusinessLayer.QuoteRequest;
 
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.GeoapifyClient;
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos.GeoapifyAddressDTO;
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos.GeoapifyResponseDTO;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.GeoapifyClient;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos.GeoapifyAddressDTO;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos.GeoapifyResponseDTO;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.AddressAutocompleteException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

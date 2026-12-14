@@ -1,12 +1,17 @@
 package com.mylvy.reflectoflow.PresentationLayer.QuoteRequest;
 
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.GeoapifyClient;
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos.GeoapifyAddressDTO;
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos.GeoapifyResponseDTO;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.GeoapifyClient;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos.GeoapifyAddressDTO;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos.GeoapifyResponseDTO;
+import com.mylvy.reflectoflow.Security.Role;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -37,6 +42,42 @@ class AddressControllerIntegrationTest {
 
     @MockitoBean
     private GeoapifyClient geoapifyClient;
+
+    @MockitoBean
+    private ReactiveJwtDecoder jwtDecoder;
+
+    private WebTestClient.ResponseSpec autocompleteAs(Role role) {
+        String token = "test-" + role.name();
+        Jwt jwt = Jwt.withTokenValue(token)
+                .header("alg", "RS256")
+                .subject("test-user")
+                .claim("role", role.name())
+                .build();
+        when(jwtDecoder.decode(token)).thenReturn(Mono.just(jwt));
+
+        return webTestClient.get()
+                .uri(ENDPOINT + "?text=255")
+                .headers(headers -> headers.setBearerAuth(token))
+                .exchange();
+    }
+
+    @Test
+    void autocomplete_client_returns200() {
+        when(geoapifyClient.autocomplete("255", "fr"))
+                .thenReturn(Mono.just(new GeoapifyResponseDTO(List.of())));
+
+        autocompleteAs(Role.CLIENT).expectStatus().isOk();
+
+        verify(geoapifyClient).autocomplete("255", "fr");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OWNER", "SUBCONTRACTOR"})
+    void autocomplete_otherRoles_return403WithoutCallingGeoapify(Role role) {
+        autocompleteAs(role).expectStatus().isForbidden();
+
+        verifyNoInteractions(geoapifyClient);
+    }
 
     private GeoapifyAddressDTO createAddress(
             String houseNumber, String street) {
@@ -206,8 +247,12 @@ class AddressControllerIntegrationTest {
                         .queryParam("text", "25")
                         .queryParam("lang", "fr")
                         .build())
+                .header("Accept-Language", "fr")
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.errors[0].field").isEqualTo("text")
+                .jsonPath("$.errors[0].message").isEqualTo("Saisissez entre 3 et 200 caractères pour rechercher une adresse.");
 
         verifyNoInteractions(geoapifyClient);
     }
@@ -290,8 +335,12 @@ class AddressControllerIntegrationTest {
                         .queryParam("text", "255 ques")
                         .queryParam("lang", "es")
                         .build())
+                .header("Accept-Language", "en")
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.errors[0].field").isEqualTo("lang")
+                .jsonPath("$.errors[0].message").isEqualTo("Choose French (fr) or English (en).");
 
         verifyNoInteractions(geoapifyClient);
     }

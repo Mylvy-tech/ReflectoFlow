@@ -7,12 +7,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -78,61 +78,60 @@ class AddressControllerUnitTest {
 
     @Test
     void autocomplete_emptyText_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete("", "fr")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertEquals("Invalid address search text", exception.getReason());
+        assertEquals(Map.of("text", "address.autocomplete.text"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }
 
     @Test
     void autocomplete_blankText_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete("   ", "fr")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(Map.of("text", "address.autocomplete.text"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }
 
     @Test
     void autocomplete_textTooShort_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete("25", "fr")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(Map.of("text", "address.autocomplete.text"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }
 
     @Test
     void autocomplete_trimmedTextTooShort_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete(" 25 ", "fr")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(Map.of("text", "address.autocomplete.text"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }
 
     @Test
     void autocomplete_textTooLong_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete("a".repeat(201), "fr")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals(Map.of("text", "address.autocomplete.text"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }
@@ -169,13 +168,12 @@ class AddressControllerUnitTest {
 
     @Test
     void autocomplete_unsupportedLanguage_throwsBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
+        RequestValidationException exception = assertThrows(
+                RequestValidationException.class,
                 () -> addressController.autocomplete("255 ques", "es")
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertEquals("Unsupported language", exception.getReason());
+        assertEquals(Map.of("lang", "address.autocomplete.lang"), exception.getMessageKeyByField());
 
         verifyNoInteractions(addressService);
     }

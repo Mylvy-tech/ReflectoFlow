@@ -1,4 +1,4 @@
-package com.mylvy.reflectoflow.BusinessLayer.Geopify;
+package com.mylvy.reflectoflow.BusinessLayer.Geoapify;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -132,7 +132,7 @@ class GeoapifyClientTest {
         );
 
         assertEquals(
-                "countrycode:ca|circle:-73.5673,45.5017,80000",
+                "countrycode:ca",
                 getQueryParam(request, "filter")
         );
 
@@ -153,7 +153,7 @@ class GeoapifyClientTest {
     }
 
     @Test
-    void autocomplete_numericInput_appendsLocation() {
+    void autocomplete_numericInput_doesNotAppendLocation() {
         mockEmptyResponse();
 
         StepVerifier.create(
@@ -162,13 +162,13 @@ class GeoapifyClientTest {
                 .verifyComplete();
 
         assertEquals(
-                "255 Québec Canada",
+                "255",
                 getQueryParam(captureRequest(), "text")
         );
     }
 
     @Test
-    void autocomplete_numericInputWithComma_appendsLocation() {
+    void autocomplete_numericInputWithComma_doesNotAppendLocation() {
         mockEmptyResponse();
 
         StepVerifier.create(
@@ -177,13 +177,13 @@ class GeoapifyClientTest {
                 .verifyComplete();
 
         assertEquals(
-                "255 Québec Canada",
+                "255",
                 getQueryParam(captureRequest(), "text")
         );
     }
 
     @Test
-    void autocomplete_oneLetterStreetPrefix_appendsLocation() {
+    void autocomplete_oneLetterStreetPrefix_doesNotAppendLocation() {
         mockEmptyResponse();
 
         StepVerifier.create(
@@ -192,13 +192,13 @@ class GeoapifyClientTest {
                 .verifyComplete();
 
         assertEquals(
-                "255 r Québec Canada",
+                "255 r",
                 getQueryParam(captureRequest(), "text")
         );
     }
 
     @Test
-    void autocomplete_twoLetterStreetPrefix_appendsLocation() {
+    void autocomplete_twoLetterStreetPrefix_doesNotAppendLocation() {
         mockEmptyResponse();
 
         StepVerifier.create(
@@ -207,7 +207,7 @@ class GeoapifyClientTest {
                 .verifyComplete();
 
         assertEquals(
-                "255 ru Québec Canada",
+                "255 ru",
                 getQueryParam(captureRequest(), "text")
         );
     }

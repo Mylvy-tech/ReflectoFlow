@@ -1,7 +1,7 @@
-package com.mylvy.reflectoflow.BusinessLayer.Geopify;
+package com.mylvy.reflectoflow.BusinessLayer.Geoapify;
 
 
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos.GeoapifyResponseDTO;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos.GeoapifyResponseDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -38,20 +38,17 @@ public class GeoapifyClient {
                 .replaceAll("\\s+", " ")
                 .trim();
 
-        String searchText = query.matches("\\d+(\\s+\\p{L}{1,2})?")
-                ? query + " Québec Canada"
-                : query;
         return webClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/v1/geocode/autocomplete")
                         .queryParam("text", "{text}")
                         .queryParam("apiKey", "{apiKey}")
                         .queryParam("format", "json")
-                        .queryParam("filter", "countrycode:ca|circle:-73.5673,45.5017,80000")
+                        .queryParam("filter", "countrycode:ca")
                         .queryParam("bias", "proximity:-73.5673,45.5017")
                         .queryParam("limit", 20)
                         .queryParam("lang", "{lang}")
-                        .build(searchText, apiKey, lang))
+                        .build(query, apiKey, lang))
                 .retrieve()
                 .bodyToMono(GeoapifyResponseDTO.class)
                 .timeout(Duration.ofSeconds(5));

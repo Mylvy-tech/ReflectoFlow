@@ -1,6 +1,6 @@
 package com.mylvy.reflectoflow.BusinessLayer.QuoteRequest;
 
-import com.mylvy.reflectoflow.BusinessLayer.Geopify.GeoapifyClient;
+import com.mylvy.reflectoflow.BusinessLayer.Geoapify.GeoapifyClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.AddressAutocompleteException;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.dtos.AddressResponseDTO;
 import org.springframework.stereotype.Service;

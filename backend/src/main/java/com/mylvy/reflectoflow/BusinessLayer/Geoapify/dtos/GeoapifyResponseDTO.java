@@ -1,4 +1,4 @@
-package com.mylvy.reflectoflow.BusinessLayer.Geopify.dtos;
+package com.mylvy.reflectoflow.BusinessLayer.Geoapify.dtos;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
