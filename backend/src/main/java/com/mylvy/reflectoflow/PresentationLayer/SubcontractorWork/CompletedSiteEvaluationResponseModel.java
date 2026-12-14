@@ -4,7 +4,7 @@ import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeRespo
 import java.math.BigDecimal;
 import java.util.List;
 
-public record CompletedSiteEvaluationRecord(
+public record CompletedSiteEvaluationResponseModel(
         List<WindowMeasurementResponseModel> windowMeasurements,
         String installationDifficulty,
         BigDecimal expectedWorkHours,

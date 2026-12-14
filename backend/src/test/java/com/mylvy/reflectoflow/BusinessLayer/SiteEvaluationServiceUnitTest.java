@@ -15,10 +15,12 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
@@ -76,6 +78,19 @@ class SiteEvaluationServiceUnitTest {
         service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
                 Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
+    }
+
+    @Test
+    void getWindowMeasurementsReturnsSavedMeasurementsForTheEvaluation() {
+        WindowMeasurement lobby = new WindowMeasurement(12, EVALUATION_ID, "Front lobby", new BigDecimal("120"),
+                new BigDecimal("118"), 2, "Tempered glass", QuoteFilmType.PRIVACY, new BigDecimal("2.83"), "m²");
+        WindowMeasurement office = new WindowMeasurement(13, EVALUATION_ID, "Office", new BigDecimal("90"),
+                new BigDecimal("110"), 1, null, QuoteFilmType.SOLAR, null, null);
+        when(windows.findAllBySiteEvaluationIdOrderById(EVALUATION_ID)).thenReturn(Flux.just(lobby, office));
+
+        StepVerifier.create(service.getWindowMeasurements(EVALUATION_ID))
+                .expectNext(lobby, office)
+                .verifyComplete();
     }
 
     @Test
@@ -450,7 +465,7 @@ class SiteEvaluationServiceUnitTest {
     void scheduledEvaluations_areTheOnesNotCompletedYet() {
         ScheduledSiteEvaluation scheduled = new ScheduledSiteEvaluation(EVALUATION_ID, QUOTE_REQUEST_ID, "Marie Tremblay",
                 "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), "IN_PROGRESS", null);
+                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), SiteEvaluationStatus.IN_PROGRESS, null);
         when(siteEvaluations.findScheduledByStatus("IN_PROGRESS")).thenReturn(Flux.just(scheduled));
 
         StepVerifier.create(service.getScheduledSiteEvaluations())

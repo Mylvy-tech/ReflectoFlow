@@ -18,5 +18,5 @@ public record AssignedWorkResponseModel(
         Instant endsAt,
         SiteEvaluationStatus status,
         @JsonInclude(JsonInclude.Include.NON_NULL) Instant completedAt,
-        @JsonInclude(JsonInclude.Include.NON_NULL) CompletedSiteEvaluationRecord completedRecord) {
+        @JsonInclude(JsonInclude.Include.NON_NULL) CompletedSiteEvaluationResponseModel completedRecord) {
 }

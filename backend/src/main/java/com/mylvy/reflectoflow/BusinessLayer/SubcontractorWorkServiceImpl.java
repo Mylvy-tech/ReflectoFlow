@@ -4,7 +4,6 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
@@ -30,7 +29,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     private final SubcontractorRepository subcontractors;
     private final SiteEvaluationRepository siteEvaluations;
-    private final WindowMeasurementRepository windows;
+    private final SiteEvaluationService siteEvaluationService;
     private final SubcontractorNotificationRepository notifications;
     private final SubcontractorWorkResponseMapper responseMapper;
     private final BusinessDay businessDay;
@@ -39,7 +38,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     public SubcontractorWorkServiceImpl(SubcontractorRepository subcontractors,
                                         SiteEvaluationRepository siteEvaluations,
-                                        WindowMeasurementRepository windows,
+                                        SiteEvaluationService siteEvaluationService,
                                         SubcontractorNotificationRepository notifications,
                                         SubcontractorWorkResponseMapper responseMapper,
                                         BusinessDay businessDay,
@@ -47,7 +46,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                                         Optional<QuoteOutcomeLookup> quoteOutcomeLookup) {
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
-        this.windows = windows;
+        this.siteEvaluationService = siteEvaluationService;
         this.notifications = notifications;
         this.responseMapper = responseMapper;
         this.businessDay = businessDay;
@@ -72,7 +71,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                     if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
                         return Mono.just(responseMapper.toAssignedDetail(evaluation, null));
                     }
-                    return windows.findAllBySiteEvaluationIdOrderById(evaluation.id())
+                    return siteEvaluationService.getWindowMeasurements(evaluation.id())
                             .collectList()
                             .zipWith(findQuoteOutcome(evaluation.id()), (measurements, quoteOutcome) ->
                                     responseMapper.toAssignedDetail(evaluation,

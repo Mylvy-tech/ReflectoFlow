@@ -86,25 +86,31 @@ class SubcontractorWorkControllerIntegrationTest {
                 null, name, email, "5145550100", true, clerkUserId, InvitationStatus.SENT, "inv_" + email)).block().id();
     }
 
-    private int scheduleEvaluation(String requestId, String clientName, int subcontractorId, Instant startsAt) {
-        QuoteRequest request = TestData.entity(requestId);
+    private SiteEvaluation newAssignment(String requestId, String clientName, int subcontractorId, Instant startsAt) {
+        Instant assignedAt = startsAt.minus(4, ChronoUnit.DAYS);
+        QuoteRequest request = TestData.entity(requestId, QuoteRequestStatus.EVALUATION_SCHEDULED,
+                assignedAt.minus(1, ChronoUnit.DAYS));
         request.setName(clientName);
-        request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         int quoteRequestDbId = quoteRequests.save(request).block().getId();
-        return siteEvaluations.save(TestData.assignedEvaluation(quoteRequestDbId, subcontractorId,
-                startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now())).block().id();
+        return TestData.assignedEvaluation(quoteRequestDbId, subcontractorId,
+                startsAt, startsAt.plus(2, ChronoUnit.HOURS), assignedAt);
+    }
+
+    private int scheduleEvaluation(String requestId, String clientName, int subcontractorId, Instant startsAt) {
+        return siteEvaluations.save(newAssignment(requestId, clientName, subcontractorId, startsAt)).block().id();
     }
 
     private int saveCompletedEvaluation() {
-        Instant startsAt = Instant.parse("2026-12-01T15:00:00Z");
-        Instant assignedAt = startsAt.minus(4, ChronoUnit.DAYS);
-        QuoteRequest request = TestData.entity("completed-request", QuoteRequestStatus.EVALUATION_SCHEDULED,
-                assignedAt.minus(1, ChronoUnit.DAYS));
-        int quoteRequestDbId = quoteRequests.save(request).block().getId();
-        return siteEvaluations.save(new SiteEvaluation(null, quoteRequestDbId, camilleId, startsAt,
-                startsAt.plus(2, ChronoUnit.HOURS), assignedAt, SiteEvaluationStatus.COMPLETED,
-                Instant.parse("2026-12-01T16:24:00Z"), "Moderate", new BigDecimal("3.25"),
-                "Keep west entrance clear.")).block().id();
+        return saveCompletedEvaluation("completed-request", "Marie Tremblay", camilleId,
+                Instant.parse("2026-12-01T15:00:00Z"), Instant.parse("2026-12-01T16:24:00Z"));
+    }
+
+    private int saveCompletedEvaluation(String requestId, String clientName, int subcontractorId,
+                                        Instant startsAt, Instant completedAt) {
+        SiteEvaluation assignment = newAssignment(requestId, clientName, subcontractorId, startsAt);
+        return siteEvaluations.save(new SiteEvaluation(null, assignment.quoteRequestId(), subcontractorId,
+                startsAt, assignment.endsAt(), assignment.assignedAt(), SiteEvaluationStatus.COMPLETED,
+                completedAt, "Moderate", new BigDecimal("3.25"), "Keep west entrance clear.")).block().id();
     }
 
     private WebTestClient signedInAs(Role role, String subject) {
@@ -289,18 +295,16 @@ class SubcontractorWorkControllerIntegrationTest {
     void completedWork_returnsOnlyTheAssigneesCompletedHistory_newestCompletionFirst() {
         Instant appointment = Instant.parse("2026-12-01T14:00:00Z");
         Instant newestCompletion = Instant.parse("2026-12-04T17:30:00Z");
-        int newest = scheduleEvaluation("request-newest-completion", "Marie Tremblay", camilleId,
-                appointment.plus(2, ChronoUnit.DAYS));
-        markCompleted(newest, newestCompletion);
-        int older = scheduleEvaluation("request-older-completion", "Paul Gagnon", camilleId,
-                appointment.plus(1, ChronoUnit.DAYS));
-        markCompleted(older, Instant.parse("2026-12-02T17:00:00Z"));
-        int tied = scheduleEvaluation("request-tied-completion", "Louise Roy", camilleId, appointment);
-        markCompleted(tied, newestCompletion);
-        int legacy = scheduleEvaluation("request-legacy-completion", "Sophie Côté", camilleId, appointment);
-        markCompleted(legacy, null);
-        int jules = scheduleEvaluation("request-other-completion", "Client de Jules", julesId, appointment);
-        markCompleted(jules, newestCompletion);
+        int newest = saveCompletedEvaluation("request-newest-completion", "Marie Tremblay", camilleId,
+                appointment.plus(2, ChronoUnit.DAYS), newestCompletion);
+        int older = saveCompletedEvaluation("request-older-completion", "Paul Gagnon", camilleId,
+                appointment.plus(1, ChronoUnit.DAYS), Instant.parse("2026-12-02T17:00:00Z"));
+        int tied = saveCompletedEvaluation("request-tied-completion", "Louise Roy", camilleId, appointment,
+                newestCompletion);
+        int legacy = saveCompletedEvaluation("request-legacy-completion", "Sophie Côté", camilleId,
+                appointment.minus(1, ChronoUnit.DAYS), null);
+        saveCompletedEvaluation("request-other-completion", "Client de Jules", julesId, appointment,
+                newestCompletion);
         scheduleEvaluation("request-upcoming", "Simon Bouchard", camilleId, tomorrowNine);
 
         signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(COMPLETED_WORK_URI).exchange()
@@ -338,13 +342,5 @@ class SubcontractorWorkControllerIntegrationTest {
     void unsupportedWorkStatus_returnsBadRequest() {
         signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(WORK_URI + "?status=UNSUPPORTED").exchange()
                 .expectStatus().isBadRequest();
-    }
-
-    private void markCompleted(int evaluationId, Instant completedAt) {
-        SiteEvaluation evaluation = siteEvaluations.findById(evaluationId).block();
-        siteEvaluations.save(new SiteEvaluation(evaluation.id(), evaluation.quoteRequestId(),
-                evaluation.subcontractorId(), evaluation.startsAt(), evaluation.endsAt(), evaluation.assignedAt(),
-                SiteEvaluationStatus.COMPLETED, completedAt, "STANDARD", new BigDecimal("2.5"), "Side entrance"))
-                .block();
     }
 }

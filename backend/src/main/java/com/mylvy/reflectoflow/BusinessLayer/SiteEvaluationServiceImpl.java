@@ -124,6 +124,11 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     }
 
     @Override
+    public Flux<WindowMeasurement> getWindowMeasurements(int siteEvaluationId) {
+        return windows.findAllBySiteEvaluationIdOrderById(siteEvaluationId);
+    }
+
+    @Override
     public Mono<SiteEvaluationSubmissionResponseDTO> submitSiteEvaluation(
             int id, String clerkSubject, SiteEvaluationSubmissionRequest request) {
         return subcontractors.findByClerkUserId(clerkSubject)
