@@ -11,6 +11,7 @@ public interface SubcontractorService {
     Mono<Subcontractor> getSubcontractor(int id);
     Mono<Subcontractor> findSubcontractor(int id);
     Flux<Subcontractor> findSubcontractors(List<Integer> ids);
+    Mono<Subcontractor> getActiveLinkedSubcontractor(String clerkUserId);
 
     Flux<Subcontractor> listInvitationsToRetry();
 

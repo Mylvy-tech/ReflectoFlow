@@ -18,7 +18,6 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledEx
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SiteEvaluationNotChangeableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
@@ -178,9 +177,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     @Override
     public Mono<SiteEvaluationSubmissionResponseDTO> submitSiteEvaluation(
             int id, String clerkSubject, SiteEvaluationSubmissionRequest request) {
-        return subcontractors.findByClerkUserId(clerkSubject)
-                .filter(Subcontractor::active)
-                .switchIfEmpty(Mono.error(new SubcontractorAccountLinkDeniedException()))
+        return subcontractorService.getActiveLinkedSubcontractor(clerkSubject)
                 .flatMap(actor -> submitAssignedEvaluation(id, actor.id(), request));
     }
 
@@ -201,7 +198,10 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                 SiteEvaluation completed = complete(evaluation, request, completedAt);
                 return saveCompleted(completed, measurements);
             });
-            return transactions.transactional(save).then(Mono.defer(() -> calculateQuote(id, completedAt)));
+            // Finish an accepted submission even if the client disconnects.
+            return transactions.transactional(save)
+                    .then(Mono.defer(() -> calculateQuote(id, completedAt)))
+                    .cache();
         });
     }
 

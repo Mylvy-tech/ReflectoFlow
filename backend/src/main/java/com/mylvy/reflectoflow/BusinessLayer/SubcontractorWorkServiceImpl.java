@@ -1,12 +1,9 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
-import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
-import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
@@ -29,7 +26,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private static final QuoteOutcomeResponseDTO UNKNOWN_QUOTE_OUTCOME =
             new QuoteOutcomeResponseDTO(QuoteOutcomeStatus.UNKNOWN, null);
 
-    private final SubcontractorRepository subcontractors;
+    private final SubcontractorService subcontractorService;
     private final SiteEvaluationService siteEvaluationService;
     private final SubcontractorNotificationRepository notifications;
     private final SubcontractorWorkResponseMapper responseMapper;
@@ -37,14 +34,14 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private final Clock clock;
     private final Optional<QuoteOutcomeLookup> quoteOutcomeLookup;
 
-    public SubcontractorWorkServiceImpl(SubcontractorRepository subcontractors,
+    public SubcontractorWorkServiceImpl(SubcontractorService subcontractorService,
                                         SiteEvaluationService siteEvaluationService,
                                         SubcontractorNotificationRepository notifications,
                                         SubcontractorWorkResponseMapper responseMapper,
                                         BusinessDay businessDay,
                                         Clock clock,
                                         Optional<QuoteOutcomeLookup> quoteOutcomeLookup) {
-        this.subcontractors = subcontractors;
+        this.subcontractorService = subcontractorService;
         this.siteEvaluationService = siteEvaluationService;
         this.notifications = notifications;
         this.responseMapper = responseMapper;
@@ -55,7 +52,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     @Override
     public Flux<AssignedWorkResponseModel> getAssignedWork(String clerkUserId) {
-        return currentSubcontractor(clerkUserId)
+        return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> siteEvaluationService.getUpcomingEvaluations(
                         subcontractor.id(), businessDay.startOfToday()))
                 .map(assigned -> responseMapper.toAssignedWork(assigned, null));
@@ -63,7 +60,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     @Override
     public Mono<AssignedWorkResponseModel> getAssignedSiteEvaluation(String clerkUserId, int siteEvaluationId) {
-        return currentSubcontractor(clerkUserId)
+        return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMap(subcontractor -> siteEvaluationService.getAssignedEvaluation(siteEvaluationId, subcontractor.id()))
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned site evaluation not found: " + siteEvaluationId)))
                 .flatMap(assigned -> {
@@ -81,14 +78,14 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     @Override
     public Flux<NotificationResponseModel> getNotifications(String clerkUserId) {
-        return currentSubcontractor(clerkUserId)
+        return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> notifications.findUnreadForSubcontractor(subcontractor.id()))
                 .map(responseMapper::toNotification);
     }
 
     @Override
     public Mono<Void> dismissNotification(String clerkUserId, int notificationId) {
-        return currentSubcontractor(clerkUserId)
+        return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMap(subcontractor -> notifications.markRead(notificationId, subcontractor.id(), clock.instant()))
                 .flatMap(updated -> updated == 0
                         ? Mono.error(new ResourceNotFoundException("Notification not found: " + notificationId))
@@ -97,7 +94,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
 
     @Override
     public Flux<AssignedWorkResponseModel> getCompletedWork(String clerkUserId) {
-        return currentSubcontractor(clerkUserId)
+        return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> siteEvaluationService.getCompletedEvaluations(subcontractor.id()))
                 .map(assigned -> responseMapper.toAssignedWork(assigned, null));
     }
@@ -120,11 +117,5 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
             case CALCULATION_FAILED, UNKNOWN -> draftQuote == null;
             case null -> false;
         };
-    }
-
-    private Mono<Subcontractor> currentSubcontractor(String clerkUserId) {
-        return subcontractors.findByClerkUserId(clerkUserId)
-                .filter(Subcontractor::active)
-                .switchIfEmpty(Mono.error(new SubcontractorAccountLinkDeniedException()));
     }
 }

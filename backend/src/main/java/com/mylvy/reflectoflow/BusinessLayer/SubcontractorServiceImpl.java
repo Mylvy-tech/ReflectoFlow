@@ -125,6 +125,13 @@ public class SubcontractorServiceImpl implements SubcontractorService {
     }
 
     @Override
+    public Mono<Subcontractor> getActiveLinkedSubcontractor(String clerkUserId) {
+        return repository.findByClerkUserId(clerkUserId)
+                .filter(Subcontractor::active)
+                .switchIfEmpty(Mono.error(new SubcontractorAccountLinkDeniedException()));
+    }
+
+    @Override
     public Flux<Subcontractor> listInvitationsToRetry() {
         return repository.findByActiveTrueAndInvitationStatusInOrderByIdDesc(
                 List.of(InvitationStatus.FAILED, InvitationStatus.PENDING));

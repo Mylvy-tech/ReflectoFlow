@@ -8,6 +8,7 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -146,6 +148,25 @@ class SubcontractorServiceUnitTest {
         StepVerifier.create(service.getSubcontractor(inactive.id()))
                 .expectError(ResourceNotFoundException.class)
                 .verify();
+    }
+
+    @Test
+    void workAccessRequiresAnActiveLinkedSubcontractor() {
+        var active = new Subcontractor(42, REQUEST.fullName(), REQUEST.email(), REQUEST.phone(),
+                true, "user_42", InvitationStatus.SENT, "inv_42");
+        var inactive = new Subcontractor(43, "Jules Martin", "jules@example.com", "5145550111",
+                false, "user_43", InvitationStatus.SENT, "inv_43");
+        when(repository.findByClerkUserId(active.clerkUserId())).thenReturn(Mono.just(active));
+        when(repository.findByClerkUserId(inactive.clerkUserId())).thenReturn(Mono.just(inactive));
+        when(repository.findByClerkUserId("user_unlinked")).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.getActiveLinkedSubcontractor(active.clerkUserId()))
+                .expectNext(active).verifyComplete();
+        StepVerifier.create(service.getActiveLinkedSubcontractor(inactive.clerkUserId()))
+                .verifyError(SubcontractorAccountLinkDeniedException.class);
+        StepVerifier.create(service.getActiveLinkedSubcontractor("user_unlinked"))
+                .verifyError(SubcontractorAccountLinkDeniedException.class);
+        verifyNoInteractions(invitations);
     }
 
     @Test

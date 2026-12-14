@@ -152,7 +152,7 @@ class SiteEvaluationServiceUnitTest {
         String clerkSubject = "assigned-subcontractor";
         SiteEvaluation evaluation = new SiteEvaluation(evaluationId, 1, SUBCONTRACTOR_ID, TOMORROW_NINE,
                 TOMORROW_NINE.plusSeconds(3600), NOW, SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
-        when(subcontractors.findByClerkUserId(clerkSubject))
+        when(subcontractorService.getActiveLinkedSubcontractor(clerkSubject))
                 .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
         when(siteEvaluations.findForUpdateById(evaluationId)).thenReturn(Mono.just(evaluation));
         when(siteEvaluations.save(any(SiteEvaluation.class))).thenAnswer(call -> Mono.just(call.getArgument(0)));
