@@ -31,8 +31,13 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
-@SpringBootTest(properties = "spring.r2dbc.url=r2dbc:h2:mem:///subcontractor_work_test;DB_CLOSE_DELAY=-1;"
-        + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;MODE=PostgreSQL")
+@SpringBootTest(properties = {
+        "spring.r2dbc.url=r2dbc:h2:mem:///subcontractor_work_test;DB_CLOSE_DELAY=-1;"
+                + "DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;MODE=PostgreSQL",
+        "spring.r2dbc.pool.initial-size=1",
+        "spring.r2dbc.pool.max-size=1",
+        "spring.r2dbc.pool.max-acquire-time=2s"
+})
 @ActiveProfiles("test")
 class SubcontractorWorkControllerIntegrationTest {
 

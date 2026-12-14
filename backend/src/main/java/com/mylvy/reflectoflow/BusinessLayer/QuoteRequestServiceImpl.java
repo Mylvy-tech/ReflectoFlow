@@ -81,6 +81,16 @@ public class QuoteRequestServiceImpl implements QuoteRequestService {
                 .map(responseMapper::toNewQuoteRequestModel);
     }
 
+    @Override
+    public Mono<QuoteRequest> findQuoteRequest(int id) {
+        return repository.findById(id);
+    }
+
+    @Override
+    public Flux<QuoteRequest> findQuoteRequests(List<Integer> ids) {
+        return repository.findAllById(ids);
+    }
+
     // The saved request and the token of its link, kept together until the email is sent
     private record SavedRequest(QuoteRequest quoteRequest, String token) {
     }

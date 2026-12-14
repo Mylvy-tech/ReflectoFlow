@@ -8,6 +8,7 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkInvitationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountCheckUnavailableException;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Sinks;
 import reactor.test.StepVerifier;
@@ -115,6 +117,24 @@ class SubcontractorServiceUnitTest {
         clerkResult.tryEmitValue("inv_42");
 
         statusWrite.assertWasSubscribed();
+    }
+
+    @Test
+    void findSubcontractorIncludesInactiveSubcontractorsForExistingAssignments() {
+        var inactive = new Subcontractor(42, REQUEST.fullName(), REQUEST.email(), REQUEST.phone(),
+                false, null, InvitationStatus.FAILED, null);
+        when(repository.findById(inactive.id())).thenReturn(Mono.just(inactive));
+
+        StepVerifier.create(service.findSubcontractor(inactive.id())).expectNext(inactive).verifyComplete();
+    }
+
+    @Test
+    void findSubcontractorsIncludesInactiveSubcontractorsForExistingAssignments() {
+        var inactive = new Subcontractor(42, REQUEST.fullName(), REQUEST.email(), REQUEST.phone(),
+                false, null, InvitationStatus.FAILED, null);
+        when(repository.findAllById(List.of(inactive.id()))).thenReturn(Flux.just(inactive));
+
+        StepVerifier.create(service.findSubcontractors(List.of(inactive.id()))).expectNext(inactive).verifyComplete();
     }
 
     @Test

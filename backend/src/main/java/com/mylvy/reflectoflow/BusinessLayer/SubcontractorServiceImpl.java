@@ -111,7 +111,17 @@ public class SubcontractorServiceImpl implements SubcontractorService {
 
     @Override
     public Mono<Subcontractor> getSubcontractor(int id) {
-        return requireActive(repository.findById(id));
+        return requireActive(findSubcontractor(id));
+    }
+
+    @Override
+    public Mono<Subcontractor> findSubcontractor(int id) {
+        return repository.findById(id);
+    }
+
+    @Override
+    public Flux<Subcontractor> findSubcontractors(List<Integer> ids) {
+        return repository.findAllById(ids);
     }
 
     @Override

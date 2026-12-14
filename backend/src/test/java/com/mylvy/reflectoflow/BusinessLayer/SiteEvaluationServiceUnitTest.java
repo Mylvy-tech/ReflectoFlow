@@ -71,6 +71,8 @@ class SiteEvaluationServiceUnitTest {
     private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
     private final TransactionalOperator transactions = mock(TransactionalOperator.class);
+    private final QuoteRequestService quoteRequestService = mock(QuoteRequestService.class);
+    private final SubcontractorService subcontractorService = mock(SubcontractorService.class);
     private final QuoteService quoteService = mock(QuoteService.class);
 
     private SiteEvaluationServiceImpl service;
@@ -80,14 +82,14 @@ class SiteEvaluationServiceUnitTest {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
         service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
-                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES, quoteService);
+                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES, quoteRequestService, subcontractorService, quoteService);
     }
 
     @Test
     void assignedEvaluationReturnsSavedDetailsForTheCurrentAssignee() {
         SiteEvaluation evaluation = completedEvaluation();
         QuoteRequest quoteRequest = scheduledRequest();
-        when(quoteRequests.findById(evaluation.quoteRequestId())).thenReturn(Mono.just(quoteRequest));
+        when(quoteRequestService.findQuoteRequest(evaluation.quoteRequestId())).thenReturn(Mono.just(quoteRequest));
         when(siteEvaluations.findByIdAndSubcontractorId(EVALUATION_ID, SUBCONTRACTOR_ID)).thenReturn(Mono.just(evaluation));
         when(siteEvaluations.findByIdAndSubcontractorId(EVALUATION_ID, OTHER_SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
 
@@ -102,7 +104,7 @@ class SiteEvaluationServiceUnitTest {
     void completedEvaluationsReturnTheAssigneesSavedVisits() {
         SiteEvaluation evaluation = completedEvaluation();
         QuoteRequest quoteRequest = scheduledRequest();
-        when(quoteRequests.findById(evaluation.quoteRequestId())).thenReturn(Mono.just(quoteRequest));
+        when(quoteRequestService.findQuoteRequests(List.of(evaluation.quoteRequestId()))).thenReturn(Flux.just(quoteRequest));
         when(siteEvaluations.findAllBySubcontractorIdAndStatus(eq(SUBCONTRACTOR_ID), eq(SiteEvaluationStatus.COMPLETED),
                 any(Sort.class))).thenReturn(Flux.just(evaluation));
 
@@ -115,7 +117,7 @@ class SiteEvaluationServiceUnitTest {
     void upcomingEvaluationsReturnTheAssigneesVisitsWithTheRequestContext() {
         SiteEvaluation evaluation = scheduledEvaluation();
         QuoteRequest quoteRequest = scheduledRequest();
-        when(quoteRequests.findById(evaluation.quoteRequestId())).thenReturn(Mono.just(quoteRequest));
+        when(quoteRequestService.findQuoteRequests(List.of(evaluation.quoteRequestId()))).thenReturn(Flux.just(quoteRequest));
         when(siteEvaluations.findAllBySubcontractorIdAndStatusAndStartsAtGreaterThanEqual(
                 eq(SUBCONTRACTOR_ID), eq(SiteEvaluationStatus.IN_PROGRESS), eq(NOW), any(Sort.class)))
                 .thenReturn(Flux.just(evaluation));
@@ -515,9 +517,9 @@ class SiteEvaluationServiceUnitTest {
         SiteEvaluation scheduled = scheduledEvaluation();
         QuoteRequest quoteRequest = scheduledRequest();
         quoteRequest.setName("Marie Tremblay");
-        when(quoteRequests.findById(scheduled.quoteRequestId())).thenReturn(Mono.just(quoteRequest));
-        when(subcontractors.findById(SUBCONTRACTOR_ID))
-                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+        when(quoteRequestService.findQuoteRequests(List.of(scheduled.quoteRequestId()))).thenReturn(Flux.just(quoteRequest));
+        when(subcontractorService.findSubcontractors(List.of(SUBCONTRACTOR_ID)))
+                .thenReturn(Flux.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
         when(siteEvaluations.findAllByStatusOrderByStartsAtAscIdAsc(SiteEvaluationStatus.IN_PROGRESS))
                 .thenReturn(Flux.just(scheduled));
 

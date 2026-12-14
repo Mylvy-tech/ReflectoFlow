@@ -68,6 +68,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final TransactionalOperator transactions;
     private final Clock clock;
     private final Duration evaluationDuration;
+    private final QuoteRequestService quoteRequestService;
+    private final SubcontractorService subcontractorService;
     private final QuoteService quoteService;
 
     public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
@@ -79,6 +81,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      TransactionalOperator transactions,
                                      Clock clock,
                                      @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
+                                     QuoteRequestService quoteRequestService,
+                                     SubcontractorService subcontractorService,
                                      @Lazy QuoteService quoteService) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
@@ -89,6 +93,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.transactions = transactions;
         this.clock = clock;
         this.evaluationDuration = Duration.ofMinutes(durationMinutes);
+        this.quoteRequestService = quoteRequestService;
+        this.subcontractorService = subcontractorService;
         this.quoteService = quoteService;
     }
 
@@ -134,19 +140,34 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     public Flux<AssignedSiteEvaluation> getUpcomingEvaluations(int subcontractorId, Instant since) {
         return siteEvaluations.findAllBySubcontractorIdAndStatusAndStartsAtGreaterThanEqual(
                         subcontractorId, SiteEvaluationStatus.IN_PROGRESS, since, UPCOMING_ORDER)
-                .concatMap(this::withQuoteRequest);
+                .collectList()
+                .flatMapMany(this::withQuoteRequests);
     }
 
     @Override
     public Flux<AssignedSiteEvaluation> getCompletedEvaluations(int subcontractorId) {
         return siteEvaluations.findAllBySubcontractorIdAndStatus(
                         subcontractorId, SiteEvaluationStatus.COMPLETED, COMPLETED_ORDER)
-                .concatMap(this::withQuoteRequest);
+                .collectList()
+                .flatMapMany(this::withQuoteRequests);
     }
 
     private Mono<AssignedSiteEvaluation> withQuoteRequest(SiteEvaluation evaluation) {
-        return quoteRequests.findById(evaluation.quoteRequestId())
+        return quoteRequestService.findQuoteRequest(evaluation.quoteRequestId())
                 .map(quoteRequest -> new AssignedSiteEvaluation(evaluation, quoteRequest));
+    }
+
+    private Flux<AssignedSiteEvaluation> withQuoteRequests(List<SiteEvaluation> evaluations) {
+        if (evaluations.isEmpty()) {
+            return Flux.empty();
+        }
+        List<Integer> requestIds = evaluations.stream().map(SiteEvaluation::quoteRequestId).distinct().toList();
+        return quoteRequestService.findQuoteRequests(requestIds)
+                .collectMap(QuoteRequest::getId)
+                .flatMapMany(requests -> Flux.fromIterable(evaluations).mapNotNull(evaluation -> {
+                    QuoteRequest request = requests.get(evaluation.quoteRequestId());
+                    return request == null ? null : new AssignedSiteEvaluation(evaluation, request);
+                }));
     }
 
     @Override
@@ -233,7 +254,10 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     @Override
     public Flux<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluations() {
         return siteEvaluations.findAllByStatusOrderByStartsAtAscIdAsc(SiteEvaluationStatus.IN_PROGRESS)
-                .concatMap(this::toScheduledResponse);
+                .collectList()
+                .flatMapMany(this::withQuoteRequests)
+                .collectList()
+                .flatMapMany(this::toScheduledResponses);
     }
 
     @Override
@@ -245,7 +269,21 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private Mono<ScheduledSiteEvaluationResponseModel> toScheduledResponse(SiteEvaluation evaluation) {
         return withQuoteRequest(evaluation)
-                .zipWith(subcontractors.findById(evaluation.subcontractorId()), responseMapper::toScheduled);
+                .zipWith(subcontractorService.findSubcontractor(evaluation.subcontractorId()), responseMapper::toScheduled);
+    }
+
+    private Flux<ScheduledSiteEvaluationResponseModel> toScheduledResponses(List<AssignedSiteEvaluation> assignments) {
+        if (assignments.isEmpty()) {
+            return Flux.empty();
+        }
+        List<Integer> subcontractorIds = assignments.stream()
+                .map(assigned -> assigned.evaluation().subcontractorId()).distinct().toList();
+        return subcontractorService.findSubcontractors(subcontractorIds)
+                .collectMap(Subcontractor::id)
+                .flatMapMany(subcontractorsById -> Flux.fromIterable(assignments).mapNotNull(assigned -> {
+                    Subcontractor subcontractor = subcontractorsById.get(assigned.evaluation().subcontractorId());
+                    return subcontractor == null ? null : responseMapper.toScheduled(assigned, subcontractor);
+                }));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.NewQuoteRequestResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequResponseModel;
@@ -18,5 +19,9 @@ public interface QuoteRequestService {
     Flux<NewQuoteRequestResponseModel> getNewQuoteRequests();
 
     Mono<NewQuoteRequestResponseModel> getNewQuoteRequest(String quoteRequestId);
+
+    Mono<QuoteRequest> findQuoteRequest(int id);
+
+    Flux<QuoteRequest> findQuoteRequests(List<Integer> ids);
 
 }
