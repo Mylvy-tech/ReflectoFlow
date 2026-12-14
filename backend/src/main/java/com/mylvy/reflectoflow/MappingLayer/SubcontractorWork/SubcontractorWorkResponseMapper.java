@@ -4,6 +4,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationView;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.CompletedSiteEvaluationRecord;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
@@ -23,7 +24,8 @@ public interface SubcontractorWorkResponseMapper {
                                                CompletedSiteEvaluationRecord completedRecord);
 
     CompletedSiteEvaluationRecord toCompletedRecord(AssignedSiteEvaluation siteEvaluation,
-                                                   List<WindowMeasurement> windowMeasurements);
+                                                   List<WindowMeasurement> windowMeasurements,
+                                                   QuoteOutcomeResponseDTO quoteOutcome);
 
     @Mapping(target = "lengthUnit", constant = "cm")
     WindowMeasurementResponseModel toWindowMeasurement(WindowMeasurement measurement);

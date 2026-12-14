@@ -26,6 +26,7 @@ import com.mylvy.reflectoflow.configuration.BusinessDay;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
@@ -51,7 +52,8 @@ class SubcontractorWorkServiceUnitTest {
     void setUp() {
         service = new SubcontractorWorkServiceImpl(subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SubcontractorWorkResponseMapper.class),
-                new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"), Clock.fixed(NOW, ZoneOffset.UTC));
+                new BusinessDay(Clock.fixed(NOW, ZoneOffset.UTC), "America/Toronto"), Clock.fixed(NOW, ZoneOffset.UTC),
+                Optional.empty());
     }
 
     private void givenTheSubcontractorIs(boolean active) {

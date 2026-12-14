@@ -208,6 +208,7 @@ class SubcontractorWorkControllerIntegrationTest {
                   "status": "COMPLETED",
                   "completedAt": "2026-12-01T16:24:00Z",
                   "completedRecord": {
+                    "quoteOutcome": { "status": "UNKNOWN" },
                     "installationDifficulty": "Moderate",
                     "expectedWorkHours": 3.25,
                     "siteNotes": "Keep west entrance clear.",
@@ -232,6 +233,7 @@ class SubcontractorWorkControllerIntegrationTest {
                     .expectStatus().isOk()
                     .expectBody()
                     .json(expected)
+                    .jsonPath("$.completedRecord.quoteOutcome.draftQuote").doesNotHaveJsonPath()
                     .jsonPath("$.completedRecord.windowMeasurements[1].location").doesNotExist()
                     .jsonPath("$.completedRecord.windowMeasurements[1].surfaceType").doesNotExist()
                     .jsonPath("$.completedRecord.windowMeasurements[1].materialAmount").doesNotExist()

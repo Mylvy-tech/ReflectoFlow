@@ -9,16 +9,24 @@ import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorN
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorAccountLinkDeniedException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
 import java.time.Clock;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
 public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
+
+    private static final Logger log = LoggerFactory.getLogger(SubcontractorWorkServiceImpl.class);
+    private static final QuoteOutcomeResponseDTO UNKNOWN_QUOTE_OUTCOME =
+            new QuoteOutcomeResponseDTO(QuoteOutcomeResponseDTO.Status.UNKNOWN, null);
 
     private final SubcontractorRepository subcontractors;
     private final SiteEvaluationRepository siteEvaluations;
@@ -27,6 +35,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private final SubcontractorWorkResponseMapper responseMapper;
     private final BusinessDay businessDay;
     private final Clock clock;
+    private final Optional<QuoteOutcomeLookup> quoteOutcomeLookup;
 
     public SubcontractorWorkServiceImpl(SubcontractorRepository subcontractors,
                                         SiteEvaluationRepository siteEvaluations,
@@ -34,7 +43,8 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                                         SubcontractorNotificationRepository notifications,
                                         SubcontractorWorkResponseMapper responseMapper,
                                         BusinessDay businessDay,
-                                        Clock clock) {
+                                        Clock clock,
+                                        Optional<QuoteOutcomeLookup> quoteOutcomeLookup) {
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
         this.windows = windows;
@@ -42,6 +52,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         this.responseMapper = responseMapper;
         this.businessDay = businessDay;
         this.clock = clock;
+        this.quoteOutcomeLookup = quoteOutcomeLookup;
     }
 
     @Override
@@ -63,8 +74,9 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                     }
                     return windows.findAllBySiteEvaluationIdOrderById(evaluation.id())
                             .collectList()
-                            .map(measurements -> responseMapper.toAssignedDetail(evaluation,
-                                    responseMapper.toCompletedRecord(evaluation, measurements)));
+                            .zipWith(findQuoteOutcome(evaluation.id()), (measurements, quoteOutcome) ->
+                                    responseMapper.toAssignedDetail(evaluation,
+                                            responseMapper.toCompletedRecord(evaluation, measurements, quoteOutcome)));
                 });
     }
 
@@ -89,6 +101,21 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         return currentSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor -> siteEvaluations.findCompletedForSubcontractor(subcontractor.id()))
                 .map(responseMapper::toAssignedWork);
+    }
+
+    private Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
+        return Mono.justOrEmpty(quoteOutcomeLookup)
+                .flatMap(lookup -> lookup.findQuoteOutcome(siteEvaluationId))
+                .filter(outcome -> switch (outcome.status()) {
+                    case DRAFT_READY -> outcome.draftQuote() != null && "DRAFT".equals(outcome.draftQuote().status());
+                    case CALCULATION_FAILED, UNKNOWN -> outcome.draftQuote() == null;
+                    case null -> false;
+                })
+                .onErrorResume(error -> {
+                    log.warn("Could not read quote outcome for site evaluation {}", siteEvaluationId, error);
+                    return Mono.empty();
+                })
+                .defaultIfEmpty(UNKNOWN_QUOTE_OUTCOME);
     }
 
     private Mono<Subcontractor> currentSubcontractor(String clerkUserId) {
