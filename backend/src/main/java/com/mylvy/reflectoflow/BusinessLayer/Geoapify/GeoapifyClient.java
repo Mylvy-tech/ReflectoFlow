@@ -45,7 +45,7 @@ public class GeoapifyClient {
                         .queryParam("apiKey", "{apiKey}")
                         .queryParam("format", "json")
                         .queryParam("filter", "countrycode:ca")
-                        .queryParam("bias", "proximity:-73.5673,45.5017")
+                        .queryParam("bias", "circle:-73.5673,45.5017,80000")
                         .queryParam("limit", 20)
                         .queryParam("lang", "{lang}")
                         .build(query, apiKey, lang))

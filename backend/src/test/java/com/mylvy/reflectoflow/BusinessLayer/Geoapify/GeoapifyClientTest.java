@@ -137,7 +137,7 @@ class GeoapifyClientTest {
         );
 
         assertEquals(
-                "proximity:-73.5673,45.5017",
+                "circle:-73.5673,45.5017,80000",
                 getQueryParam(request, "bias")
         );
 
