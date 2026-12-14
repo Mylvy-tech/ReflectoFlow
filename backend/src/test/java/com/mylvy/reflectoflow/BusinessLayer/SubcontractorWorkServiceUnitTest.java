@@ -85,7 +85,7 @@ class SubcontractorWorkServiceUnitTest {
         givenTheSubcontractorIs(true);
         Instant appointment = Instant.parse("2026-12-05T14:00:00Z");
         Instant completedAt = Instant.parse("2026-12-06T16:30:00Z");
-        when(siteEvaluations.findCompletedForSubcontractor(SUBCONTRACTOR_ID)).thenReturn(Flux.just(
+        when(siteEvaluationService.getCompletedEvaluations(SUBCONTRACTOR_ID)).thenReturn(Flux.just(
                 new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
                         "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
                         appointment, appointment.plusSeconds(7_200), SiteEvaluationStatus.COMPLETED, completedAt)));
@@ -104,10 +104,10 @@ class SubcontractorWorkServiceUnitTest {
     void oneEvaluation_isOnlyReturnedToItsCurrentAssignee() {
         givenTheSubcontractorIs(true);
         Instant tomorrow = NOW.plusSeconds(86_400);
-        when(siteEvaluations.findAssignedById(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new AssignedSiteEvaluation(5,
+        when(siteEvaluationService.getAssignedEvaluation(5, SUBCONTRACTOR_ID)).thenReturn(Mono.just(new AssignedSiteEvaluation(5,
                 "request-1", "Marie Tremblay", "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1",
                 tomorrow, tomorrow.plusSeconds(7_200), SiteEvaluationStatus.IN_PROGRESS, null, null, null, null)));
-        when(siteEvaluations.findAssignedById(6, SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
+        when(siteEvaluationService.getAssignedEvaluation(6, SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
 
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
                 .assertNext(work -> {

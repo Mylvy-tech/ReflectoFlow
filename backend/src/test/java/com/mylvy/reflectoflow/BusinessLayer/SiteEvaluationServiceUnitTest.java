@@ -15,6 +15,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
@@ -69,6 +71,7 @@ class SiteEvaluationServiceUnitTest {
     private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications = mock(SubcontractorNotificationRepository.class);
     private final TransactionalOperator transactions = mock(TransactionalOperator.class);
+    private final ObjectProvider<QuoteService> quoteServices = mock();
 
     private SiteEvaluationServiceImpl service;
 
@@ -77,7 +80,35 @@ class SiteEvaluationServiceUnitTest {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
         service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
-                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES);
+                Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES, quoteServices);
+    }
+
+    @Test
+    void assignedEvaluationReturnsSavedDetailsForTheCurrentAssignee() {
+        AssignedSiteEvaluation saved = new AssignedSiteEvaluation(EVALUATION_ID, QUOTE_REQUEST_ID, "Marie Tremblay",
+                "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1",
+                NOW.minus(Duration.ofHours(2)), NOW, SiteEvaluationStatus.COMPLETED, NOW,
+                "Moderate", new BigDecimal("2.50"), "Use the side door.");
+        when(siteEvaluations.findAssignedById(EVALUATION_ID, SUBCONTRACTOR_ID)).thenReturn(Mono.just(saved));
+        when(siteEvaluations.findAssignedById(EVALUATION_ID, OTHER_SUBCONTRACTOR_ID)).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.getAssignedEvaluation(EVALUATION_ID, SUBCONTRACTOR_ID))
+                .expectNext(saved)
+                .verifyComplete();
+        StepVerifier.create(service.getAssignedEvaluation(EVALUATION_ID, OTHER_SUBCONTRACTOR_ID))
+                .verifyComplete();
+    }
+
+    @Test
+    void completedEvaluationsReturnTheAssigneesSavedVisits() {
+        ScheduledSiteEvaluation saved = new ScheduledSiteEvaluation(EVALUATION_ID, QUOTE_REQUEST_ID, "Marie Tremblay",
+                "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
+                NOW.minus(Duration.ofHours(2)), NOW, SiteEvaluationStatus.COMPLETED, NOW);
+        when(siteEvaluations.findCompletedForSubcontractor(SUBCONTRACTOR_ID)).thenReturn(Flux.just(saved));
+
+        StepVerifier.create(service.getCompletedEvaluations(SUBCONTRACTOR_ID))
+                .expectNext(saved)
+                .verifyComplete();
     }
 
     @Test
@@ -97,8 +128,6 @@ class SiteEvaluationServiceUnitTest {
     void submissionDoesNotStartQuoteCalculationWhenSavingMeasurementsFails() {
         int evaluationId = 42;
         String clerkSubject = "assigned-subcontractor";
-        QuoteService quotes = mock(QuoteService.class);
-        service.setQuoteService(quotes);
         SiteEvaluation evaluation = new SiteEvaluation(evaluationId, 1, SUBCONTRACTOR_ID, TOMORROW_NINE,
                 TOMORROW_NINE.plusSeconds(3600), NOW, SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
         when(subcontractors.findByClerkUserId(clerkSubject))
@@ -116,7 +145,7 @@ class SiteEvaluationServiceUnitTest {
         StepVerifier.create(service.submitSiteEvaluation(evaluationId, clerkSubject, request))
                 .expectErrorMatches(error -> error == saveFailure)
                 .verify();
-        verifyNoInteractions(quotes);
+        verifyNoInteractions(quoteServices);
     }
 
     private static Subcontractor subcontractor(int id, String name, boolean active) {

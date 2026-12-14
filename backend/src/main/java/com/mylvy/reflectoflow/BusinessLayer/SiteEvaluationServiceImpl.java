@@ -5,7 +5,9 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
@@ -39,7 +41,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -64,7 +66,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final TransactionalOperator transactions;
     private final Clock clock;
     private final Duration evaluationDuration;
-    private QuoteService quoteService;
+    private final ObjectProvider<QuoteService> quoteServices;
 
     public SiteEvaluationServiceImpl(QuoteRequestRepository quoteRequests,
                                      SubcontractorRepository subcontractors,
@@ -74,7 +76,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      SiteEvaluationResponseMapper responseMapper,
                                      TransactionalOperator transactions,
                                      Clock clock,
-                                     @Value("${app.site-evaluation.duration-minutes}") long durationMinutes) {
+                                     @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
+                                     ObjectProvider<QuoteService> quoteServices) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
@@ -84,11 +87,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.transactions = transactions;
         this.clock = clock;
         this.evaluationDuration = Duration.ofMinutes(durationMinutes);
-    }
-
-    @Autowired(required = false)
-    void setQuoteService(QuoteService quoteService) {
-        this.quoteService = quoteService;
+        this.quoteServices = quoteServices;
     }
 
     @Override
@@ -121,6 +120,16 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private SiteEvaluation newAssignment(int quoteRequestId, int subcontractorId, Instant startsAt, Instant endsAt) {
         return new SiteEvaluation(null, quoteRequestId, subcontractorId, startsAt, endsAt, clock.instant(),
                 SiteEvaluationStatus.IN_PROGRESS, null, null, null, null);
+    }
+
+    @Override
+    public Mono<AssignedSiteEvaluation> getAssignedEvaluation(int siteEvaluationId, int subcontractorId) {
+        return siteEvaluations.findAssignedById(siteEvaluationId, subcontractorId);
+    }
+
+    @Override
+    public Flux<ScheduledSiteEvaluation> getCompletedEvaluations(int subcontractorId) {
+        return siteEvaluations.findCompletedForSubcontractor(subcontractorId);
     }
 
     @Override
@@ -184,6 +193,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         SiteEvaluationSubmissionResponseDTO failed = new SiteEvaluationSubmissionResponseDTO(
                 SubmissionOutcome.SAVED_QUOTE_FAILED, completedAt, null);
         return Mono.defer(() -> {
+                    QuoteService quoteService = quoteServices.getIfAvailable();
                     if (quoteService == null) {
                         log.warn("UC-14 is unavailable for completed site evaluation {}", id);
                         return Mono.empty();

@@ -1,5 +1,7 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcontractorResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.ScheduledSiteEvaluationResponseModel;
@@ -21,6 +23,10 @@ public interface SiteEvaluationService {
     Mono<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluation(int siteEvaluationId);
 
     Mono<SiteEvaluationResponseModel> changeSiteEvaluation(int siteEvaluationId, SiteEvaluationRequestModel request);
+
+    Mono<AssignedSiteEvaluation> getAssignedEvaluation(int siteEvaluationId, int subcontractorId);
+
+    Flux<ScheduledSiteEvaluation> getCompletedEvaluations(int subcontractorId);
 
     Flux<WindowMeasurement> getWindowMeasurements(int siteEvaluationId);
 

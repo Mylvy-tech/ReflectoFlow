@@ -65,7 +65,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     @Override
     public Mono<AssignedWorkResponseModel> getAssignedSiteEvaluation(String clerkUserId, int siteEvaluationId) {
         return currentSubcontractor(clerkUserId)
-                .flatMap(subcontractor -> siteEvaluations.findAssignedById(siteEvaluationId, subcontractor.id()))
+                .flatMap(subcontractor -> siteEvaluationService.getAssignedEvaluation(siteEvaluationId, subcontractor.id()))
                 .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned site evaluation not found: " + siteEvaluationId)))
                 .flatMap(evaluation -> {
                     if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
@@ -98,7 +98,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     @Override
     public Flux<AssignedWorkResponseModel> getCompletedWork(String clerkUserId) {
         return currentSubcontractor(clerkUserId)
-                .flatMapMany(subcontractor -> siteEvaluations.findCompletedForSubcontractor(subcontractor.id()))
+                .flatMapMany(subcontractor -> siteEvaluationService.getCompletedEvaluations(subcontractor.id()))
                 .map(responseMapper::toAssignedWork);
     }
 
