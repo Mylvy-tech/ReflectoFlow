@@ -84,6 +84,13 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                         : Mono.empty());
     }
 
+    @Override
+    public Flux<AssignedWorkResponseModel> getCompletedWork(String clerkUserId) {
+        return currentSubcontractor(clerkUserId)
+                .flatMapMany(subcontractor -> siteEvaluations.findCompletedForSubcontractor(subcontractor.id()))
+                .map(responseMapper::toAssignedWork);
+    }
+
     private Mono<Subcontractor> currentSubcontractor(String clerkUserId) {
         return subcontractors.findByClerkUserId(clerkUserId)
                 .filter(Subcontractor::active)

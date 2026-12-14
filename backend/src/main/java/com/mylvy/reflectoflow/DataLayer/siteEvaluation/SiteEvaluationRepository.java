@@ -22,7 +22,7 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
             """;
 
     String SCHEDULED = SCHEDULED_WORK_COLUMNS + """
-            , s.id AS subcontractor_id, s.full_name AS subcontractor_name
+            , s.id AS subcontractor_id, s.full_name AS subcontractor_name, e.completed_at
             """ + SCHEDULED_WORK_JOINS;
 
     Mono<Boolean> existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(
@@ -39,6 +39,12 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
 
     @Query(SCHEDULED + " WHERE e.status = :status AND e.id = :id")
     Mono<ScheduledSiteEvaluation> findScheduledByStatusAndId(String status, int id);
+
+    @Query(SCHEDULED + """
+             WHERE e.status = 'COMPLETED' AND e.subcontractor_id = :subcontractorId
+            ORDER BY e.completed_at DESC NULLS LAST, e.id
+            """)
+    Flux<ScheduledSiteEvaluation> findCompletedForSubcontractor(int subcontractorId);
 
     @Query(SCHEDULED + """
              WHERE e.status = :status AND e.subcontractor_id = :subcontractorId AND e.starts_at >= :since

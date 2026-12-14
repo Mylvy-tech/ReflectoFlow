@@ -37,6 +37,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 class SubcontractorWorkControllerIntegrationTest {
 
     private static final String WORK_URI = "/api/subcontractors/me/work";
+    private static final String COMPLETED_WORK_URI = WORK_URI + "?status=COMPLETED";
     private static final String NOTIFICATIONS_URI = "/api/subcontractors/me/notifications";
     private static final String EVALUATION_URI = "/api/site-evaluations/";
     private static final String CAMILLE = "user_camille";
@@ -280,5 +281,68 @@ class SubcontractorWorkControllerIntegrationTest {
                 .expectStatus().isOk();
         signedInAs(Role.OWNER, "user_owner").get().uri(EVALUATION_URI + evaluation).exchange()
                 .expectStatus().isForbidden();
+    }
+
+    @Test
+    void completedWork_returnsOnlyTheAssigneesCompletedHistory_newestCompletionFirst() {
+        Instant appointment = Instant.parse("2026-12-01T14:00:00Z");
+        Instant newestCompletion = Instant.parse("2026-12-04T17:30:00Z");
+        int newest = scheduleEvaluation("request-newest-completion", "Marie Tremblay", camilleId,
+                appointment.plus(2, ChronoUnit.DAYS));
+        markCompleted(newest, newestCompletion);
+        int older = scheduleEvaluation("request-older-completion", "Paul Gagnon", camilleId,
+                appointment.plus(1, ChronoUnit.DAYS));
+        markCompleted(older, Instant.parse("2026-12-02T17:00:00Z"));
+        int tied = scheduleEvaluation("request-tied-completion", "Louise Roy", camilleId, appointment);
+        markCompleted(tied, newestCompletion);
+        int legacy = scheduleEvaluation("request-legacy-completion", "Sophie Côté", camilleId, appointment);
+        markCompleted(legacy, null);
+        int jules = scheduleEvaluation("request-other-completion", "Client de Jules", julesId, appointment);
+        markCompleted(jules, newestCompletion);
+        scheduleEvaluation("request-upcoming", "Simon Bouchard", camilleId, tomorrowNine);
+
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(COMPLETED_WORK_URI).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(4)
+                .jsonPath("$[0].id").isEqualTo(newest)
+                .jsonPath("$[0].type").isEqualTo("SITE_EVALUATION")
+                .jsonPath("$[0].quoteRequestId").isEqualTo("request-newest-completion")
+                .jsonPath("$[0].clientName").isEqualTo("Marie Tremblay")
+                .jsonPath("$[0].clientPhone").isEqualTo("5145551234")
+                .jsonPath("$[0].street").isEqualTo("123 Rue Principale")
+                .jsonPath("$[0].startsAt").isEqualTo("2026-12-03T14:00:00Z")
+                .jsonPath("$[0].endsAt").isEqualTo("2026-12-03T16:00:00Z")
+                .jsonPath("$[0].status").isEqualTo("COMPLETED")
+                .jsonPath("$[0].completedAt").isEqualTo("2026-12-04T17:30:00Z")
+                .jsonPath("$[0].completedRecord").doesNotExist()
+                .jsonPath("$[1].id").isEqualTo(tied)
+                .jsonPath("$[2].id").isEqualTo(older)
+                .jsonPath("$[3].id").isEqualTo(legacy)
+                .jsonPath("$[3].completedAt").doesNotExist();
+    }
+
+    @Test
+    void completedWork_isEmptyWithoutCompletedAssignments_andRequiresTheSubcontractorRole() {
+        scheduleEvaluation("request-upcoming", "Simon Bouchard", camilleId, tomorrowNine);
+
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(COMPLETED_WORK_URI).exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(0);
+        signedInAs(Role.OWNER, CAMILLE).get().uri(COMPLETED_WORK_URI).exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void unsupportedWorkStatus_returnsBadRequest() {
+        signedInAs(Role.SUBCONTRACTOR, CAMILLE).get().uri(WORK_URI + "?status=UNSUPPORTED").exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    private void markCompleted(int evaluationId, Instant completedAt) {
+        SiteEvaluation evaluation = siteEvaluations.findById(evaluationId).block();
+        siteEvaluations.save(new SiteEvaluation(evaluation.id(), evaluation.quoteRequestId(),
+                evaluation.subcontractorId(), evaluation.startsAt(), evaluation.endsAt(), evaluation.assignedAt(),
+                SiteEvaluationStatus.COMPLETED, completedAt, "STANDARD", new BigDecimal("2.5"), "Side entrance"))
+                .block();
     }
 }

@@ -15,7 +15,6 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface SubcontractorWorkResponseMapper {
     @Mapping(target = "type", constant = "SITE_EVALUATION")
-    @Mapping(target = "completedAt", ignore = true)
     @Mapping(target = "completedRecord", ignore = true)
     AssignedWorkResponseModel toAssignedWork(ScheduledSiteEvaluation siteEvaluation);
 

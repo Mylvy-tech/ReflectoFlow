@@ -67,7 +67,7 @@ class SubcontractorWorkServiceUnitTest {
         when(siteEvaluations.findScheduledForSubcontractorSince("IN_PROGRESS", SUBCONTRACTOR_ID, START_OF_TODAY_IN_MONTREAL))
                 .thenReturn(Flux.just(new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
                         "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                        tomorrow, tomorrow.plusSeconds(7_200), "IN_PROGRESS")));
+                        tomorrow, tomorrow.plusSeconds(7_200), "IN_PROGRESS", null)));
 
         StepVerifier.create(service.getAssignedWork(CLERK_USER_ID))
                 .assertNext(work -> {
@@ -75,6 +75,26 @@ class SubcontractorWorkServiceUnitTest {
                     assertThat(work.id()).isEqualTo(5);
                     assertThat(work.clientPhone()).isEqualTo("5145551234");
                     assertThat(work.startsAt()).isEqualTo(tomorrow);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void completedWork_includesTheVisitContextAndOriginalCompletionTime() {
+        givenTheSubcontractorIs(true);
+        Instant appointment = Instant.parse("2026-12-05T14:00:00Z");
+        Instant completedAt = Instant.parse("2026-12-06T16:30:00Z");
+        when(siteEvaluations.findCompletedForSubcontractor(SUBCONTRACTOR_ID)).thenReturn(Flux.just(
+                new ScheduledSiteEvaluation(5, "request-1", "Marie Tremblay", "5145551234",
+                        "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
+                        appointment, appointment.plusSeconds(7_200), "COMPLETED", completedAt)));
+
+        StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
+                .assertNext(work -> {
+                    assertThat(work.id()).isEqualTo(5);
+                    assertThat(work.startsAt()).isEqualTo(appointment);
+                    assertThat(work.status()).isEqualTo(SiteEvaluationStatus.COMPLETED);
+                    assertThat(work.completedAt()).isEqualTo(completedAt);
                 })
                 .verifyComplete();
     }
@@ -108,6 +128,9 @@ class SubcontractorWorkServiceUnitTest {
                 .verify();
 
         givenTheSubcontractorIs(false);
+        StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
+                .expectError(SubcontractorAccountLinkDeniedException.class)
+                .verify();
         StepVerifier.create(service.getNotifications(CLERK_USER_ID))
                 .expectError(SubcontractorAccountLinkDeniedException.class)
                 .verify();

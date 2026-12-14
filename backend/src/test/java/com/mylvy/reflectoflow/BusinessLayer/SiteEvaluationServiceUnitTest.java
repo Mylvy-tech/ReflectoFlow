@@ -450,7 +450,7 @@ class SiteEvaluationServiceUnitTest {
     void scheduledEvaluations_areTheOnesNotCompletedYet() {
         ScheduledSiteEvaluation scheduled = new ScheduledSiteEvaluation(EVALUATION_ID, QUOTE_REQUEST_ID, "Marie Tremblay",
                 "5145551234", "123 Rue Principale", "Chambly", "QC", "J3L 1A1", SUBCONTRACTOR_ID, "Camille Martin",
-                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), "IN_PROGRESS");
+                TOMORROW_NINE, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), "IN_PROGRESS", null);
         when(siteEvaluations.findScheduledByStatus("IN_PROGRESS")).thenReturn(Flux.just(scheduled));
 
         StepVerifier.create(service.getScheduledSiteEvaluations())
