@@ -28,6 +28,14 @@ const router = createRouter({
       component: () => import('../views/SignInView.vue'),
     },
     {
+      // US-63: Clerk opens this page after sign-in. App.vue shows "loading account",
+      // then sends each role to its first page (the home page stays public).
+      path: '/start',
+      name: 'account-start',
+      component: { render: () => null },
+      meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
+    },
+    {
       path: '/forbidden',
       name: 'forbidden',
       component: () => import('../views/ForbiddenView.vue'),

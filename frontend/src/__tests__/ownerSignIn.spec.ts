@@ -174,3 +174,24 @@ it('sends a signed-in Subcontractor who opens the home page to their work', asyn
     app.unmount()
   }
 })
+
+// US-63: after sign-in Clerk opens /start, which sends each role to its first page
+it.each([
+  ['CLIENT', 'quote-request'],
+  ['OWNER', 'owner-dashboard'],
+  ['SUBCONTRACTOR', 'subcontractor-work'],
+])('sends a signed-in %s from /start to %s', async (role, page) => {
+  vi.stubGlobal('fetch', vi.fn<FetchApi>(async (url) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role })
+    }
+    return Response.json([])
+  }))
+  await router.push('/start')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe(page), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})

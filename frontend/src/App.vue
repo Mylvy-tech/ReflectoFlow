@@ -52,6 +52,13 @@ function setLanguage(language: 'fr' | 'en') {
   }
 }
 
+// The first page of each role, after sign-in (US-63)
+const startPage: Record<Role, string> = {
+  OWNER: 'owner-dashboard',
+  SUBCONTRACTOR: 'subcontractor-work',
+  CLIENT: 'quote-request',
+}
+
 watch(
   [isLoaded, isSignedIn, account, () => route.fullPath],
   async () => {
@@ -60,10 +67,9 @@ watch(
     // US-63: the home page is public, but an Owner or a Subcontractor who opens it
     // goes to their own workspace (RFS-46)
     if (route.name === 'home') {
-      if (isSignedIn.value && account.value?.role === 'OWNER') {
-        await router.replace({ name: 'owner-dashboard' })
-      } else if (isSignedIn.value && account.value?.role === 'SUBCONTRACTOR') {
-        await router.replace({ name: 'subcontractor-work' })
+      const role = isSignedIn.value ? account.value?.role : undefined
+      if (role === 'OWNER' || role === 'SUBCONTRACTOR') {
+        await router.replace({ name: startPage[role] })
       }
       return
     }
@@ -79,6 +85,12 @@ watch(
     }
 
     if (!account.value) return
+
+    // After sign-in (/start): go to the first page of this role
+    if (route.name === 'account-start') {
+      await router.replace({ name: startPage[account.value.role] })
+      return
+    }
 
     if (!allowedRoles.includes(account.value.role)) {
       await router.replace('/forbidden')
