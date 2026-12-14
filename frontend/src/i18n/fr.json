@@ -251,6 +251,187 @@
     },
     "contact": "Pour obtenir un nouveau lien, communiquez avec Reflecto Prestige :"
   },
+  "surfaceEvaluation": {
+    "title": "Évaluation du site",
+    "intro": "Rassemblez les relevés du site avant de soumettre l’évaluation.",
+    "formIntro": "Relevez les mesures et le type de pellicule pour chaque fenêtre ou surface.",
+    "step": "Étape 1 sur 3 · Surfaces",
+    "steps": "Surfaces / Conditions de pose / Vérification",
+    "appointment": "Rendez-vous",
+    "request": "Demande n° {id}",
+    "recorded": "Surfaces relevées",
+    "empty": "Aucune surface ajoutée. Commencez par relever une fenêtre ou une autre surface.",
+    "rowTitle": "Fenêtre ou surface {row}",
+    "added": "1 surface ajoutée | {count} surfaces ajoutées",
+    "updated": "Surface {row} modifiée",
+    "material": "Matériau : {amount} {unit}",
+    "add": "Ajouter une surface",
+    "addAnother": "Ajouter une surface",
+    "edit": "Modifier la surface {row}",
+    "saveChanges": "Enregistrer les modifications",
+    "back": "Retour",
+    "exit": "Quitter",
+    "continue": "Continuer",
+    "confirmExit": {
+      "title": "Quitter l’évaluation?",
+      "intro": "Les données saisies depuis l’ouverture de ce formulaire seront perdues si vous quittez.",
+      "prompt": "Revenir au formulaire ou quitter sans soumettre.",
+      "keepWorking": "Reprendre la saisie",
+      "discard": "Quitter sans soumettre"
+    },
+    "installation": {
+      "title": "Conditions de pose",
+      "intro": "Précisez les conditions de pose pour l’ensemble de la visite.",
+      "step": "Étape 2 sur 3 · Conditions de pose",
+      "difficulty": "Difficulté d’installation",
+      "hours": "Temps de travail prévu (h)",
+      "hoursHint": "Indiquez la durée en heures.",
+      "notes": "Notes sur le site",
+      "review": "Vérifier l’évaluation",
+      "errors": {
+        "expectedWorkHours": {
+          "required": "Indiquez le temps de travail prévu en heures.",
+          "range": "Indiquez un temps de travail entre 0,01 et 999,99 heures.",
+          "precision": "Indiquez le temps de travail avec au plus deux décimales."
+        },
+        "siteNotes": { "length": "Saisissez au maximum 1 000 caractères." }
+      }
+    },
+    "review": {
+      "title": "Vérifier l’évaluation",
+      "intro": "Vérifiez les données relevées avant de terminer l’évaluation.",
+      "step": "Étape 3 sur 3 · Vérification",
+      "findings": "Relevés du site",
+      "calculation": "Après l’enregistrement, le calcul de la soumission démarre automatiquement.",
+      "submit": "Soumettre l’évaluation",
+      "editDetails": "Modifier les conditions",
+      "editSurfaces": "Modifier les surfaces",
+      "evaluation": "Évaluation",
+      "inProgress": "En cours",
+      "saveUnconfirmed": "Enregistrement non confirmé",
+      "retry": "Réessayer",
+      "reviewEntries": "Revoir les données",
+      "saving": {
+        "title": "Enregistrement de l’évaluation",
+        "intro": "Gardez cet écran ouvert pendant l’enregistrement.",
+        "messageTitle": "Enregistrement en cours",
+        "message": "Patientez pendant l’enregistrement du relevé."
+      },
+      "saveError": {
+        "title": "L’évaluation n’a pas pu être enregistrée",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Réessayez l’enregistrement",
+        "message": "L’enregistrement n’a pas pu être confirmé. Vos données sont disponibles pour réessayer."
+      },
+      "offline": {
+        "title": "Connexion interrompue",
+        "intro": "Vos données sont encore affichées.",
+        "messageTitle": "Vérifiez votre connexion",
+        "message": "Reconnectez-vous, puis réessayez. L’enregistrement n’a pas pu être confirmé."
+      }
+    },
+    "unavailable": {
+      "title": "Évaluation indisponible",
+      "intro": "Cette évaluation ne peut pas être ouverte.",
+      "warning": "Accès à l’évaluation indisponible",
+      "help": "Ouvrez une évaluation assignée et encore en cours depuis votre travail assigné."
+    },
+    "requiredHint": "Les champs marqués d’un * sont obligatoires.",
+    "quantityHint": "Nombre entier supérieur à 0.",
+    "chooseFilm": "Choisir une pellicule",
+    "validation": {
+      "missing": "Il manque des données obligatoires",
+      "surfaceRequired": "Consignez au moins une fenêtre ou surface avant de soumettre l’évaluation.",
+      "surfaceCorrection": "Corrigez les détails de cette surface.",
+      "width": "Corrigez la largeur",
+      "invalid": "Corrigez les champs signalés",
+      "add": "La surface n’a pas été ajoutée. Les autres valeurs sont conservées.",
+      "edit": "Vos modifications n’ont pas été enregistrées. Les valeurs saisies sont conservées."
+    },
+    "fields": {
+      "location": {
+        "label": "Emplacement",
+        "example": "Ex. Salon"
+      },
+      "width": {
+        "label": "Largeur (cm)",
+        "example": "Ex. 152,5"
+      },
+      "height": {
+        "label": "Hauteur (cm)",
+        "example": "Ex. 118"
+      },
+      "quantity": {
+        "label": "Quantité",
+        "example": "Ex. 2"
+      },
+      "surfaceType": {
+        "label": "Type de surface",
+        "example": "Ex. Fenêtre fixe"
+      },
+      "recommendedFilm": {
+        "label": "Pellicule recommandée"
+      },
+      "materialAmount": {
+        "label": "Quantité de matériau (m²)",
+        "example": "Ex. 3,8"
+      }
+    },
+    "films": {
+      "SOLAR": "Protection solaire",
+      "PRIVACY": "Intimité",
+      "DECORATIVE": "Décorative",
+      "SECURITY": "Sécurité",
+      "HEAT": "Chaleur",
+      "GLARE": "Éblouissement",
+      "UV": "UV",
+      "APPEARANCE": "Apparence"
+    },
+    "errors": {
+      "width": {
+        "required": "Entrez la largeur.",
+        "positive": "Entrez une largeur supérieure à 0.",
+        "range": "Entrez une largeur entre 0,01 et 99 999,99 cm.",
+        "precision": "Indiquez la largeur avec au plus deux décimales."
+      },
+      "height": {
+        "required": "Entrez la hauteur.",
+        "positive": "Entrez une hauteur supérieure à 0.",
+        "range": "Entrez une hauteur entre 0,01 et 99 999,99 cm.",
+        "precision": "Indiquez la hauteur avec au plus deux décimales."
+      },
+      "quantity": {
+        "required": "Entrez une quantité.",
+        "whole": "Entrez un nombre entier entre 1 et 2 147 483 647."
+      },
+      "recommendedFilm": {
+        "required": "Choisissez une pellicule recommandée."
+      },
+      "materialAmount": {
+        "decimal": "Entrez un nombre pour la quantité de matériau."
+      }
+    },
+    "address": "{street}, {city}, {province} {postalCode}",
+    "backToWork": "Retour au travail assigné",
+    "workDetails": {
+      "title": "Détails du travail",
+      "context": "Demande n° {id} · {client}, {city}",
+      "intro": "Les renseignements nécessaires avant de consigner le relevé du site.",
+      "evaluation": "Évaluation de site · n° {id}",
+      "pending": "À faire",
+      "at": "Évaluation chez {client}",
+      "notAssigned": "Cette évaluation est indisponible ou ne vous est plus assignée.",
+      "visitTitle": "Relevé du site",
+      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
+      "record": "Consigner l’évaluation",
+      "completed": "Évaluation terminée"
+    },
+    "load": {
+      "loading": "Chargement de l’évaluation…",
+      "failed": "Impossible de charger l’évaluation.",
+      "network": "Vérifiez votre connexion et réessayez."
+    }
+  },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
     "editIntro": "Changez le sous-traitant ou la date de l’évaluation. Le sous-traitant concerné sera avisé.",
@@ -323,23 +504,11 @@
       "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
       "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "load": "Votre travail n’a pas pu être chargé. Réessayez.",
-      "dismiss": "La notification n’a pas pu être masquée. Réessayez.",
-      "notAssigned": "Cette évaluation n’existe pas ou ne vous est plus assignée.",
-      "loadOne": "L’évaluation n’a pas pu être chargée. Réessayez."
+      "dismiss": "La notification n’a pas pu être masquée. Réessayez."
     },
     "status": {
       "IN_PROGRESS": "À faire",
       "COMPLETED": "Terminée"
-    },
-    "detail": {
-      "title": "Détails du travail",
-      "loading": "Chargement de l’évaluation…",
-      "intro": "Les informations utiles sur place, sans encombrer l’écran.",
-      "at": "Évaluation chez {client}",
-      "visitTitle": "Relevé de la visite",
-      "visitHelp": "Après la visite, consignez les mesures et les conditions de pose.",
-      "record": "Consigner l’évaluation",
-      "back": "Retour au travail assigné"
     }
   }
 }

@@ -82,7 +82,7 @@ class SubcontractorWorkControllerIntegrationTest {
         request.setName(clientName);
         request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
         int quoteRequestDbId = quoteRequests.save(request).block().getId();
-        return siteEvaluations.save(SiteEvaluation.newAssignment(quoteRequestDbId, subcontractorId,
+        return siteEvaluations.save(TestData.assignedEvaluation(quoteRequestDbId, subcontractorId,
                 startsAt, startsAt.plus(2, ChronoUnit.HOURS), Instant.now())).block().id();
     }
 
