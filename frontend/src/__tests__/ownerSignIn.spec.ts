@@ -47,7 +47,7 @@ it('opens the incoming quote requests page from the Owner dashboard when the rou
     const reviewLink = app.get('a[href="/owner/quote-requests"]')
     expect(reviewLink.text()).toBe('Examiner les demandes')
     await reviewLink.trigger('click')
-    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Nouvelles demandes'))
+    await vi.waitFor(() => expect(app.get('h1').text()).toBe('Nouvelles demandes'), { timeout: 5000 })
   } finally {
     app.unmount()
   }
@@ -89,7 +89,7 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
     await app.get('#phone').setValue('5145551234')
     await app.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'), { timeout: 5000 })
     expect(fetchApi).toHaveBeenCalledTimes(2)
   } finally {
     app.unmount()
@@ -111,13 +111,14 @@ it('links the invited Subcontractor after loading the signed-in account', async 
   await router.push('/owner')
   const app = mount(App, { global: { plugins: [router, i18n] } })
   try {
+    // Same 5 s limit as the other App tests: under coverage the redirect can pass 1 s
     await vi.waitFor(() => {
       expect(fetchApi).toHaveBeenCalledWith(
         expect.stringContaining('/api/subcontractors/me/account-link'),
         expect.objectContaining({ method: 'POST' }),
       )
-    })
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('forbidden'))
+    }, { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('forbidden'), { timeout: 5000 })
   } finally {
     app.unmount()
     clerkUserId = 'user_owner'
