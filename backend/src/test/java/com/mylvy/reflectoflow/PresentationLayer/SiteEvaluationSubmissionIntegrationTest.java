@@ -8,20 +8,25 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockJwt;
 import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.springSecurity;
 
+import com.mylvy.reflectoflow.BusinessLayer.QuoteService;
+import com.mylvy.reflectoflow.BusinessLayer.SiteEvaluationService;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.Quote;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
-import com.mylvy.reflectoflow.BusinessLayer.QuoteService;
-import com.mylvy.reflectoflow.DataLayer.quote.Quote;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
 import com.mylvy.reflectoflow.TestData;
-import java.time.Instant;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +38,8 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Sinks;
+import reactor.test.publisher.PublisherProbe;
 import reactor.util.context.Context;
 
 @SpringBootTest(properties = "spring.r2dbc.url=r2dbc:h2:mem:///site_evaluation_submission;DB_CLOSE_DELAY=-1;"
@@ -62,6 +69,9 @@ class SiteEvaluationSubmissionIntegrationTest {
 
     @Autowired
     private WindowMeasurementRepository windows;
+
+    @Autowired
+    private SiteEvaluationService siteEvaluationService;
 
     @MockitoBean
     private QuoteService quoteService;
@@ -169,6 +179,34 @@ class SiteEvaluationSubmissionIntegrationTest {
 
         assertThat(siteEvaluations.findById(evaluation.id()).block().status().name()).isEqualTo("COMPLETED");
         assertThat(windowCount()).isEqualTo(2);
+    }
+
+    @Test
+    void quoteCalculationContinuesAfterTheSubcontractorDisconnects() {
+        var calculationStarted = Sinks.<Void>one();
+        var quoteResult = Sinks.<Quote>one();
+        var calculation = PublisherProbe.of(quoteResult.asMono());
+        when(quoteService.calculateQuote(evaluation.id())).thenReturn(calculation.mono()
+                .doOnRequest(demand -> calculationStarted.tryEmitEmpty()));
+        var window = new WindowMeasurementRequestDto("Living room", new BigDecimal("132.5"),
+                new BigDecimal("80"), "cm", BigDecimal.ONE, null, "SOLAR", null, null);
+        var request = new SiteEvaluationSubmissionRequest(List.of(window), "Ladder", new BigDecimal("2.5"),
+                "Use the side door.");
+
+        var submission = siteEvaluationService.submitSiteEvaluation(evaluation.id(), SUBJECT, request).subscribe();
+        try {
+            calculationStarted.asMono().block(Duration.ofSeconds(5));
+        } finally {
+            submission.dispose();
+            quoteResult.tryEmitValue(new Quote(12, new BigDecimal("148.75"), "DRAFT"));
+        }
+
+        calculation.assertWasNotCancelled();
+        verify(quoteService).calculateQuote(evaluation.id());
+        webTestClient.mutateWith(mockJwt().jwt(jwt -> jwt.subject(SUBJECT))
+                        .authorities(new SimpleGrantedAuthority("ROLE_SUBCONTRACTOR")))
+                .get().uri("/api/site-evaluations/{siteEvaluationId}", evaluation.id()).exchange()
+                .expectStatus().isOk().expectBody().jsonPath("$.status").isEqualTo("COMPLETED");
     }
 
     private long windowCount() {

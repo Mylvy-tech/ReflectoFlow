@@ -17,6 +17,7 @@ import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqRequestMapper;
 import com.mylvy.reflectoflow.MappingLayer.QuoteRequest.QuoteReqResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.QuoteRequest.QuoteRequRequestModel;
 import com.mylvy.reflectoflow.TestData;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -59,6 +60,22 @@ class QuoteRequestServiceImplTest {
         // lenient: the "save fails" tests never reach these steps
         lenient().when(trackingLinkService.createLink(any(QuoteRequest.class))).thenReturn(Mono.just("token-1"));
         lenient().when(trackingLinkService.sendLink(any(QuoteRequest.class), any())).thenReturn(Mono.empty());
+    }
+
+    @Test
+    void findQuoteRequestReturnsTheRequestForAScheduledEvaluation() {
+        QuoteRequest assigned = TestData.entity("request-1", QuoteRequestStatus.EVALUATION_SCHEDULED, TestData.REQUESTED_AT);
+        when(repository.findById(42)).thenReturn(Mono.just(assigned));
+
+        StepVerifier.create(service.findQuoteRequest(42)).expectNext(assigned).verifyComplete();
+    }
+
+    @Test
+    void findQuoteRequestsReturnsTheRequestsLinkedToTheEvaluations() {
+        QuoteRequest assigned = TestData.entity("request-1", QuoteRequestStatus.EVALUATION_SCHEDULED, TestData.REQUESTED_AT);
+        when(repository.findAllById(List.of(42))).thenReturn(Flux.just(assigned));
+
+        StepVerifier.create(service.findQuoteRequests(List.of(42))).expectNext(assigned).verifyComplete();
     }
 
     @Test

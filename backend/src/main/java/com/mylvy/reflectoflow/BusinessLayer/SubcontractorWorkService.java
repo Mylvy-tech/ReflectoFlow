@@ -14,4 +14,6 @@ public interface SubcontractorWorkService {
     Flux<NotificationResponseModel> getNotifications(String clerkUserId);
 
     Mono<Void> dismissNotification(String clerkUserId, int notificationId);
+
+    Flux<AssignedWorkResponseModel> getCompletedWork(String clerkUserId);
 }

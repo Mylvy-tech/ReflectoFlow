@@ -2,7 +2,7 @@ package com.mylvy.reflectoflow.MappingLayer.SiteEvaluation;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcontractorResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.ScheduledSiteEvaluationResponseModel;
@@ -15,7 +15,13 @@ import org.mapstruct.Mappings;
 public interface SiteEvaluationResponseMapper {
     AssignableSubcontractorResponseModel toAssignableSubcontractor(Subcontractor subcontractor);
 
-    ScheduledSiteEvaluationResponseModel toScheduled(ScheduledSiteEvaluation siteEvaluation);
+    @Mapping(target = ".", source = "assigned.evaluation")
+    @Mapping(target = ".", source = "assigned.quoteRequest.serviceAddress")
+    @Mapping(target = "id", source = "assigned.evaluation.id")
+    @Mapping(target = "quoteRequestId", source = "assigned.quoteRequest.quoteRequestIdentifier.quoteRequestId")
+    @Mapping(target = "clientName", source = "assigned.quoteRequest.name")
+    @Mapping(target = "subcontractorName", source = "subcontractor.fullName")
+    ScheduledSiteEvaluationResponseModel toScheduled(AssignedSiteEvaluation assigned, Subcontractor subcontractor);
 
     @Mappings({
             @Mapping(source = "quoteRequest.quoteRequestIdentifier.quoteRequestId", target = "quoteRequestId"),
