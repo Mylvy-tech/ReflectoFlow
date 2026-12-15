@@ -392,3 +392,15 @@ describe('back to the home page', () => {
     expect(mountPage('en').get('[data-test="back-home"]').text()).toContain('Back to home')
   })
 })
+
+// US-66: the quote form uses the shared form layout
+describe('form layout', () => {
+  it('shows the title above the card and the form inside the card', () => {
+    const page = mountPage('fr')
+
+    const card = page.get('[data-test="form-page-card"]')
+    expect(card.find('form').exists()).toBe(true)
+    expect(card.find('h1').exists()).toBe(false)
+    expect(page.get('[data-test="form-page"] h1').text()).toBe(fr.form.title)
+  })
+})

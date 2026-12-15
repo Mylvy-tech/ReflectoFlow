@@ -17,6 +17,8 @@
   --color-background-soft: var(--color-white);
   --color-background-mute: var(--color-pale);
   --color-surface: var(--color-white);
+  /* US-66: page background behind the form cards, a light tint of the brand grey (Rida let the team choose) */
+  --color-form-page: #eceeef;
 
   /* Text */
   --color-heading: var(--color-navy);

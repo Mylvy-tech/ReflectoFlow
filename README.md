@@ -78,6 +78,7 @@ A story is done only when all of these are true.
 5. The story's main scenario is covered by an end-to-end test.
 6. Every page works in French and English.
 7. Every page works on mobile (390 px) and desktop (1440 px).
+   Every form page uses the shared form layout (`FormPage.vue`): page title above, form on a centered white card of at most 720 px on the grey background, full width on a phone (US-66).
 8. Accessibility: every field has a label, everything can be used with the keyboard, and text contrast is at least 4.5:1.
 9. The API checks the user's role and checks that the record belongs to that user.
 10. Emails are sent in the Client's language. A failed email is logged and does not cancel the action.

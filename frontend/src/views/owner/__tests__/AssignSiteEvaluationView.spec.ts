@@ -2,6 +2,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
+import fr from '@/i18n/fr.json'
 import { i18n } from '@/i18n'
 import { ApiError } from '@/services/api'
 import {
@@ -230,5 +231,21 @@ describe('AssignSiteEvaluationView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Assign a site evaluation')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Assign the evaluation')
+  })
+})
+
+// US-66: the assign evaluation form uses the shared form layout
+describe('form layout', () => {
+  it('shows the title above the card and the form inside the card', async () => {
+    i18n.global.locale.value = 'fr'
+    getRequestMock.mockResolvedValue(request)
+    listMock.mockResolvedValue([{ id: 7, fullName: 'Camille Martin' }])
+    const wrapper = mountView()
+    await flushPromises()
+
+    const card = wrapper.get('[data-test="form-page-card"]')
+    expect(card.find('form').exists()).toBe(true)
+    expect(card.find('h1').exists()).toBe(false)
+    expect(wrapper.get('[data-test="form-page"] h1').text()).toBe(fr.siteEvaluation.title)
   })
 })
