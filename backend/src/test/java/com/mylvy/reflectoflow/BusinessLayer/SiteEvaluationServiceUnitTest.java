@@ -65,6 +65,7 @@ class SiteEvaluationServiceUnitTest {
     private static final int EVALUATION_ID = 5;
     private static final int OTHER_SUBCONTRACTOR_ID = 8;
 
+    private final SiteEvaluationEmailService emails = mock(SiteEvaluationEmailService.class, call -> Mono.empty());
     private final QuoteRequestRepository quoteRequests = mock(QuoteRequestRepository.class);
     private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
     private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
@@ -80,7 +81,7 @@ class SiteEvaluationServiceUnitTest {
     @BeforeEach
     void setUp() {
         when(transactions.transactional(any(Mono.class))).thenAnswer(call -> call.getArgument(0));
-        service = new SiteEvaluationServiceImpl(quoteRequests, subcontractors, siteEvaluations, windows, notifications,
+        service = new SiteEvaluationServiceImpl(emails, quoteRequests, subcontractors, siteEvaluations, windows, notifications,
                 Mappers.getMapper(SiteEvaluationResponseMapper.class), transactions,
                 Clock.fixed(NOW, ZoneOffset.UTC), DURATION_MINUTES, quoteRequestService, subcontractorService, quoteService);
     }
@@ -220,6 +221,9 @@ class SiteEvaluationServiceUnitTest {
         assertThat(saved.getValue().assignedAt()).isEqualTo(NOW);
         verify(siteEvaluations).existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(
                 SUBCONTRACTOR_ID, TOMORROW_NINE.plus(Duration.ofMinutes(DURATION_MINUTES)), TOMORROW_NINE);
+        ArgumentCaptor<Subcontractor> emailed = ArgumentCaptor.forClass(Subcontractor.class);
+        verify(emails).sendAssignment(emailed.capture(), any(), any(), any());
+        assertThat(emailed.getValue().id()).isEqualTo(SUBCONTRACTOR_ID);
     }
 
     @Test
@@ -254,6 +258,7 @@ class SiteEvaluationServiceUnitTest {
 
         verify(siteEvaluations, never()).save(any());
         verify(quoteRequests, never()).save(any());
+        verify(emails, never()).sendAssignment(any(), any(), any(), any());
     }
 
     @Test
@@ -376,6 +381,7 @@ class SiteEvaluationServiceUnitTest {
         assertThat(sent.getValue().newStartsAt()).isEqualTo(later);
         verify(siteEvaluations).existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfterAndIdNot(
                 SUBCONTRACTOR_ID, later.plus(Duration.ofMinutes(DURATION_MINUTES)), later, EVALUATION_ID);
+        verify(emails, never()).sendAssignment(any(), any(), any(), any());
     }
 
     @Test
@@ -391,6 +397,9 @@ class SiteEvaluationServiceUnitTest {
         assertThat(sent.getValue().kind()).isEqualTo(NotificationKind.REASSIGNED);
         assertThat(sent.getValue().subcontractorId()).isEqualTo(SUBCONTRACTOR_ID);
         assertThat(sent.getValue().newStartsAt()).isNull();
+        ArgumentCaptor<Subcontractor> emailed = ArgumentCaptor.forClass(Subcontractor.class);
+        verify(emails).sendAssignment(emailed.capture(), any(), any(), any());
+        assertThat(emailed.getValue().id()).isEqualTo(OTHER_SUBCONTRACTOR_ID);
     }
 
     @Test

@@ -40,6 +40,9 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
           <h2>{{ t('Navigation', 'Navigation') }}</h2>
 
           <span v-if="ownerWorkspace">{{ t('Services', 'Services') }}</span>
+          <RouterLink v-else :to="{ path: '/', hash: '#services' }">
+            {{ t('Services', 'Services') }}
+          </RouterLink>
 
           <RouterLink :to="site.quotePath">
             {{ t('Demander une soumission', 'Request a quote') }}
@@ -47,7 +50,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 
           <RouterLink
             v-if="ownerWorkspace || site.accountPath"
-            :to="site.accountPath ?? { name: workspaceHome }"
+            :to="ownerWorkspace ? { name: workspaceHome } : site.accountPath!"
           >
             {{ t('Mon espace', 'My account') }}
           </RouterLink>
@@ -64,18 +67,6 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
           <a :href="site.emailHref">{{ site.email }}</a>
         </div>
       </div>
-
-      <p
-        v-if="!ownerWorkspace && site.showPrototypeNotice"
-        class="prototype-notice"
-      >
-        {{
-          t(
-            'Prototype de cours • aucune demande réelle envoyée',
-            'Course prototype • no real requests sent',
-          )
-        }}
-      </p>
     </div>
   </footer>
 </template>
@@ -83,7 +74,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 <style scoped>
 .site-footer {
   padding: 40px 0 48px;
-  background: var(--color-navy);
+  background: var(--color-brand);
   color: white;
   scroll-margin-top: 24px;
 }
@@ -133,12 +124,6 @@ a:hover {
 
 .pending-account {
   opacity: 0.7;
-}
-
-.prototype-notice {
-  padding-top: 20px;
-  border-top: 1px solid rgb(255 255 255 / 35%);
-  font-size: 14px;
 }
 
 .owner-footer {

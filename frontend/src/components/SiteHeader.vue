@@ -11,6 +11,23 @@ const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 
+// Bound with :src so the compiler keeps them as public URLs (files in public/images)
+const icons = {
+  logo: '/images/logo-mark.png',
+  pin: '/images/icons/pin.svg',
+  phone: '/images/icons/phone-light.svg',
+  mail: '/images/icons/mail.svg',
+  instagram: '/images/icons/instagram.svg',
+}
+
+const sectionLinks = [
+  { hash: '#services', fr: 'Services', en: 'Services' },
+  { hash: '#projects', fr: 'Réalisations', en: 'Projects' },
+  { hash: '#about', fr: 'À propos', en: 'About' },
+  { hash: '#faq', fr: 'FAQ', en: 'FAQ' },
+  { hash: '#contact', fr: 'Contact', en: 'Contact' },
+]
+
 const isFrench = computed(() =>
   locale.value.toLowerCase().startsWith('fr'),
 )
@@ -36,8 +53,11 @@ async function toggleMenu() {
   }
 }
 
+// App.vue changes the language (it also switches the Clerk sign-in box, RFS-89)
+const emit = defineEmits<{ language: [language: 'fr' | 'en'] }>()
+
 function toggleLanguage() {
-  locale.value = isFrench.value ? 'en' : 'fr'
+  emit('language', isFrench.value ? 'en' : 'fr')
 }
 
 watch(
@@ -54,6 +74,7 @@ watch(
     <div class="top-bar">
       <div class="container top-bar-inner">
         <p class="service-area">
+          <img :src="icons.pin" alt="" width="14" height="14" />
           {{
             t(
               'Montréal et Rive-Sud · Service mobile à domicile · Soumission gratuite',
@@ -63,11 +84,13 @@ watch(
         </p>
 
         <a class="mobile-phone" :href="site.phoneHref">
+          <img :src="icons.phone" alt="" width="14" height="14" />
           {{ site.phone }}
         </a>
 
         <div class="top-contact">
           <a class="top-email" :href="site.emailHref">
+            <img :src="icons.mail" alt="" width="14" height="14" />
             {{ site.email }}
           </a>
 
@@ -76,6 +99,7 @@ watch(
             target="_blank"
             rel="noopener noreferrer"
           >
+            <img :src="icons.instagram" alt="" width="14" height="14" />
             {{ site.instagram }}
           </a>
         </div>
@@ -89,7 +113,7 @@ watch(
         @click="closeMenu()"
       >
         <img
-          src="/images/logo-mark.png"
+          :src="icons.logo"
           alt=""
           width="40"
           height="40"
@@ -117,6 +141,27 @@ watch(
           >
             {{ t('Accueil', 'Home') }}
           </RouterLink>
+
+          <!--
+            US-63: links to the sections of the home page (Figma header).
+            Vue Router ignores the #section when it marks the current page, so these
+            links would all say aria-current="page" on the home page. "custom" lets us
+            write the <a> ourselves, without aria-current: only "Accueil" has it.
+          -->
+          <RouterLink
+            v-for="link in sectionLinks"
+            :key="link.hash"
+            v-slot="{ href, navigate }"
+            :to="{ path: '/', hash: link.hash }"
+            custom
+          >
+            <a
+              :href="href"
+              @click="navigate($event); closeMenu()"
+            >
+              {{ t(link.fr, link.en) }}
+            </a>
+          </RouterLink>
         </nav>
 
         <div class="header-actions">
@@ -124,23 +169,18 @@ watch(
             {{ site.phone }}
           </a>
 
-          <RouterLink
-            v-if="site.accountPath"
-            class="account-link"
-            :to="site.accountPath"
-            @click="closeMenu()"
-          >
-            {{ t('Mon espace', 'My account') }}
-          </RouterLink>
-
-          <button
-            v-else
-            class="account-link account-pending"
-            type="button"
-            disabled
-          >
-            {{ t('Mon espace', 'My account') }}
-          </button>
+          <!-- App.vue puts the Clerk account button here when someone is signed in -->
+          <slot name="account">
+            <RouterLink
+              v-if="site.accountPath"
+              class="account-link"
+              :to="site.accountPath"
+              data-test="site-account"
+              @click="closeMenu()"
+            >
+              {{ t('Mon espace', 'My account') }}
+            </RouterLink>
+          </slot>
 
           <RouterLink
             class="button quote-link"
@@ -172,6 +212,7 @@ watch(
           type="button"
           :aria-label="t('Changer de langue', 'Change language')"
           :lang="isFrench ? 'en' : 'fr'"
+          :data-test="isFrench ? 'language-en' : 'language-fr'"
           @click="toggleLanguage"
         >
           {{ isFrench ? 'EN' : 'FR' }}
@@ -204,10 +245,20 @@ watch(
 }
 
 .top-bar {
-  background: var(--color-navy);
+  background: var(--color-brand);
   color: white;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
+}
+
+.top-bar a {
+  white-space: nowrap;
+}
+
+.top-bar img {
+  display: inline-block; /* base.css makes images block */
+  margin-right: 6px;
+  vertical-align: -2px;
 }
 
 .top-bar-inner,
@@ -261,14 +312,14 @@ watch(
 }
 
 .brand-name {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
 }
 
 .brand-subtitle {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .header-panel {
@@ -292,7 +343,7 @@ nav a,
 .header-phone,
 .account-link {
   color: var(--color-navy);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
 }
@@ -310,16 +361,6 @@ nav a:hover,
 .header-phone,
 .account-link {
   white-space: nowrap;
-}
-
-.account-pending,
-.account-pending:disabled {
-  min-height: 44px;
-  padding: 8px 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 14px;
 }
 
 .quote-link {

@@ -4,6 +4,9 @@
   /* Colours from the Figma design */
   --color-navy: #142f43;
   --color-navy-hover: #24485f;
+  /* US-63: the Figma brand colour is now a dark grey (Rida, Dec 11) */
+  --color-brand: #2f3337;
+  --color-brand-hover: #474c51;
   --color-gold: #c7a66a;
   --color-cream: #f8f6f1;
   --color-white: #ffffff;
@@ -14,6 +17,8 @@
   --color-background-soft: var(--color-white);
   --color-background-mute: var(--color-pale);
   --color-surface: var(--color-white);
+  /* US-66: page background behind the form cards, a light tint of the brand grey (Rida let the team choose) */
+  --color-form-page: #eceeef;
 
   /* Text */
   --color-heading: var(--color-navy);
@@ -26,8 +31,8 @@
   --color-border-hover: #8797a2;
 
   /* Actions */
-  --color-primary: var(--color-navy);
-  --color-primary-hover: var(--color-navy-hover);
+  --color-primary: var(--color-brand);
+  --color-primary-hover: var(--color-brand-hover);
   --color-focus: #0868a0;
 
   /* Feedback */
