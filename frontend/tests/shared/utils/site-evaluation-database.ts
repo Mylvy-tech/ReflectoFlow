@@ -92,6 +92,15 @@ export async function deleteSiteEvaluationData(quoteRequestEmails: string[], sub
     [quoteRequestEmails, subcontractorEmails],
   )
   await query(
+    `DELETE FROM quotes
+     WHERE site_evaluation_id IN (
+       SELECT e.id FROM site_evaluations e JOIN quote_requests q ON q.id = e.quote_request_id WHERE q.email = ANY($1)
+       UNION
+       SELECT e.id FROM site_evaluations e JOIN subcontractors s ON s.id = e.subcontractor_id WHERE s.email = ANY($2)
+     )`,
+    [quoteRequestEmails, subcontractorEmails],
+  )
+  await query(
     `DELETE FROM site_evaluations
      WHERE quote_request_id IN (SELECT id FROM quote_requests WHERE email = ANY($1))
         OR subcontractor_id IN (SELECT id FROM subcontractors WHERE email = ANY($2))`,

@@ -9,7 +9,9 @@ import { ApiError } from '@/services/api'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import EvaluationResultView from '../EvaluationResultView.vue'
 
-const { openMock } = vi.hoisted(() => ({ openMock: vi.fn() }))
+const { openMock } = vi.hoisted(() => ({
+  openMock: vi.fn<(id: number) => Promise<unknown>>(),
+}))
 
 vi.mock('@/services/siteEvaluationApiService', () => ({
   SiteEvaluationApiService: class {
@@ -68,12 +70,16 @@ function mountView(routeId = '5') {
 }
 
 describe('EvaluationResultView', () => {
+  let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
     i18n.global.locale.value = 'fr'
     openMock.mockResolvedValue(workWith())
+    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
+    consoleErrorSpy.mockRestore()
     vi.clearAllMocks()
   })
 
@@ -85,7 +91,7 @@ describe('EvaluationResultView', () => {
 
     expect(openMock).toHaveBeenCalledWith(5)
     expect(wrapper.find('h1').exists()).toBe(true)
-    expect(wrapper.get('[data-test="result-back-to-work"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="result-back-to-work"]').exists()).toBe(true)
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'subcontractor-work' })
   })
 
@@ -111,30 +117,25 @@ describe('EvaluationResultView', () => {
   })
 
   it('shows an error and logs it when the API fails with an ApiError', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     openMock.mockRejectedValue(new ApiError('network'))
     const { wrapper } = mountView()
     await flushPromises()
 
     expect(wrapper.find('.result-card').exists()).toBe(false)
     expect(wrapper.find('[data-test="result-back-to-work"]').exists()).toBe(false)
-    expect(spy).toHaveBeenCalledOnce()
-    spy.mockRestore()
+    expect(consoleErrorSpy).toHaveBeenCalledOnce()
   })
 
   it('shows an error without logging when the failure is not an ApiError', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     openMock.mockRejectedValue(new Error('boom'))
     const { wrapper } = mountView()
     await flushPromises()
 
     expect(wrapper.find('.result-card').exists()).toBe(false)
-    expect(spy).not.toHaveBeenCalled()
-    spy.mockRestore()
+    expect(consoleErrorSpy).not.toHaveBeenCalled()
   })
 
   it('still shows the saved result when the reload fails', async () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     openMock.mockRejectedValue(new ApiError('network'))
     const { wrapper, store } = mountView()
     store.savedResult = {
@@ -148,7 +149,6 @@ describe('EvaluationResultView', () => {
 
     expect(wrapper.find('.result-status--success').exists()).toBe(true)
     expect(wrapper.get('.result-card').text()).toContain('#42')
-    spy.mockRestore()
   })
 
   it('shows the draft quote from the result that was just saved', async () => {
