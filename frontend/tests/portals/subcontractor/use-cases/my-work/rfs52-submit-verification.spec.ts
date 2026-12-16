@@ -68,7 +68,15 @@ test('rejects missing and nonpositive values and submits the corrected evaluatio
     const responsePromise = page.waitForResponse(res => res.url().endsWith('/api/site-evaluations/' + id) && res.request().method() === 'PATCH')
     await page.getByRole('button', { name: 'Soumettre l’évaluation' }).click()
     const response = await responsePromise
-    expect(await response.json()).toMatchObject({ outcome: 'SAVED_QUOTE_FAILED', draftQuote: null, completedAt: expect.any(String) })
+expect(await response.json()).toMatchObject({
+  outcome: 'SAVED_QUOTE_READY',
+  draftQuote: {
+    quoteId: expect.any(Number),
+    status: 'DRAFT',
+    totalAmount: expect.any(Number),
+  },
+  completedAt: expect.any(String),
+})
     await expect(page).toHaveURL(/\/subcontractor\/work$/)
     const rows = await query<{ status: string; width_cm: string }>(
       'SELECT e.status, w.width_cm FROM site_evaluations e JOIN windows w ON w.site_evaluation_id = e.id WHERE e.id = $1 ORDER BY w.id', [id])
