@@ -121,6 +121,8 @@ spring:
         - classpath:db/migration/V5__create_pricing_config.sql
         - classpath:db/migration/V7__add_evaluation_status_and_subcontractor_notifications.sql
         - classpath:db/migration/V8__record_site_evaluation_findings.sql
+        - classpath:db/migration/V9__create_quotes.sql
+        - classpath:db/migration/V10__increase_quote_line_area_precision.sql
 
 geoapify:
   api-key: ""
