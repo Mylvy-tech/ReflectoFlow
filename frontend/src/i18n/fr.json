@@ -484,7 +484,9 @@
           "range": "Indiquez un temps de travail entre 0,01 et 999,99 heures.",
           "precision": "Indiquez le temps de travail avec au plus deux décimales."
         },
-        "siteNotes": { "length": "Saisissez au maximum 1 000 caractères." }
+        "siteNotes": {
+          "length": "Saisissez au maximum 1 000 caractères."
+        }
       }
     },
     "review": {
@@ -620,25 +622,24 @@
       "loading": "Chargement de l’évaluation…",
       "failed": "Impossible de charger l’évaluation.",
       "network": "Vérifiez votre connexion et réessayez."
-    }, 
+    },
     "result": {
-  "completedBadge": "Évaluation terminée",
-  "title": "Évaluation soumise",
-  "intro": "Votre évaluation du site a été enregistrée.",
-  "loadError": "Les détails de l’évaluation enregistrée n’ont pas pu être chargés. Retournez à vos travaux assignés et réessayez.",
-  "quoteReady": "Soumission préliminaire créée",
-  "draftTitle": "Soumission prête à être vérifiée",
-  "quoteNumber": "Numéro de soumission",
-  "total": "Total estimé",
-  "quoteStatus": "Statut",
-  "reviewNotice": "La soumission préliminaire est enregistrée et prête à être vérifiée par le propriétaire. Elle n’a pas été envoyée au client.",
-  "saved": "Évaluation enregistrée avec succès",
-  "calculationFailedTitle": "La soumission préliminaire n’a pas pu être créée",
-  "calculationFailedMessage": "Votre évaluation du site a été enregistrée, mais le calcul automatique de la soumission n’a pas abouti. Le propriétaire peut consulter l’évaluation.",
-  "pendingTitle": "Statut de la soumission indisponible",
-  "pendingMessage": "Votre évaluation est enregistrée, mais le résultat de la soumission n’est pas disponible actuellement. Le propriétaire peut consulter l’évaluation enregistrée."
-}
-
+      "completedBadge": "Évaluation terminée",
+      "title": "Évaluation soumise",
+      "intro": "Votre évaluation du site a été enregistrée.",
+      "loadError": "Les détails de l’évaluation enregistrée n’ont pas pu être chargés. Retournez à vos travaux assignés et réessayez.",
+      "quoteReady": "Soumission préliminaire créée",
+      "draftTitle": "Soumission prête à être vérifiée",
+      "quoteNumber": "Numéro de soumission",
+      "total": "Total estimé",
+      "quoteStatus": "Statut",
+      "reviewNotice": "La soumission préliminaire est enregistrée et prête à être vérifiée par le propriétaire. Elle n’a pas été envoyée au client.",
+      "saved": "Évaluation enregistrée avec succès",
+      "calculationFailedTitle": "La soumission préliminaire n’a pas pu être créée",
+      "calculationFailedMessage": "Votre évaluation du site a été enregistrée, mais le calcul automatique de la soumission n’a pas abouti. Le propriétaire peut consulter l’évaluation.",
+      "pendingTitle": "Statut de la soumission indisponible",
+      "pendingMessage": "Votre évaluation est enregistrée, mais le résultat de la soumission n’est pas disponible actuellement. Le propriétaire peut consulter l’évaluation enregistrée."
+    }
   },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
@@ -687,82 +688,67 @@
       "notNew": "Cette demande n’est plus une nouvelle demande. Actualisez la liste des nouvelles demandes."
     }
   },
-  
-"subcontractorWork": {
-  "navigation": "Mon travail",
-  "today": "Aujourd'hui",
-  "open": "Voir les détails",
-  "workspace": "Espace sous-traitant",
-  "title": "Mon travail",
-  "loading": "Chargement de vos travaux…",
-  "retry": "Réessayer",
-  "upcoming": "Travaux assignés",
-  "empty": "Aucun travail assigné pour le moment.",
-  "notificationsTitle": "Modifications à votre horaire",
-  "dismiss": "Ignorer",
-  "types": {
-    "SITE_EVALUATION": "Évaluation de chantier"
-  },
-  "notification": {
-    "RESCHEDULED": "Évaluation reportée",
-    "REASSIGNED": "Évaluation retirée de votre horaire",
-    "movedFromTo": "Déplacée du {previous} au {next}",
-    "wasPlannedOn": "Elle était prévue le {date}"
-  },
-  "errors": {
-    "permission": "Connectez-vous avec votre compte de sous-traitant pour consulter vos travaux.",
-    "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
-    "load": "Impossible de charger vos travaux. Veuillez réessayer.",
-    "dismiss": "Impossible d'ignorer cette notification. Veuillez réessayer."
-  },
-  "status": {
-    "IN_PROGRESS": "À faire",
-    "COMPLETED": "Terminée"
-  },
-  "completed": "Travaux terminés",
-  "completedEmpty": "Vous n'avez encore terminé aucun travail.",
-  "viewCompleted": "Voir les travaux terminés",
-  "completedAt": "Terminée le",
-  "completedDetails": "Détails de l'évaluation terminée",
-  "installationDifficulty": "Difficulté d'installation",
-  "expectedWorkHours": "Heures de travail estimées",
-  "hours": "heures",
-  "siteNotes": "Notes du chantier",
-  "windowMeasurements": "Mesures des fenêtres",
-  "noMeasurements": "Aucune mesure de fenêtre enregistrée.",
-  "dimensions": "Dimensions",
-  "quantity": "Quantité",
-  "surfaceType": "Type de surface",
-  "recommendedFilm": "Pellicule recommandée",
-  "materialAmount": "Quantité de matériau",
-  "materialUnit": "Unité",
-  "quoteTitle": "Calcul automatique de la soumission",
-  "quoteReady": "Soumission préliminaire créée avec succès",
-  "quoteReadyHelp": "La soumission a été calculée et enregistrée sous forme de brouillon. Elle est prête à être vérifiée par le propriétaire.",
-  "quoteId": "Numéro de soumission",
-  "quoteTotal": "Montant total",
-  "quoteStatus": "Statut de la soumission",
-  "draft": "Brouillon — en attente de vérification",
-  "quoteNotSent": "Cette soumission n'a pas été envoyée au client. Elle sera partagée uniquement après sa vérification et son envoi par le propriétaire.",
-  "quoteFailed": "L'évaluation a été enregistrée, mais le calcul de la soumission a échoué.",
-  "quoteUnknown": "L'évaluation a été enregistrée. Le résultat de la soumission n'est pas disponible actuellement.",
-  "labourAmount": "Coût de la main-d'œuvre",
-  "labourHours": "Heures de main-d'œuvre",
-  "hourlyRate": "Taux horaire",
-  "subtotal": "Sous-total"
+  "subcontractorWork": {
+    "navigation": "Mon travail",
+    "today": "Aujourd’hui",
+    "open": "Voir les détails",
+    "workspace": "Espace sous-traitant",
+    "title": "Mon travail",
+    "loading": "Chargement de votre travail…",
+    "retry": "Réessayer",
+    "upcoming": "Travail assigné",
+    "empty": "Aucun travail assigné pour le moment.",
+    "notificationsTitle": "Changements à votre horaire",
+    "dismiss": "Masquer",
+    "types": {
+      "SITE_EVALUATION": "Évaluation de chantier"
+    },
+    "notification": {
+      "RESCHEDULED": "Évaluation déplacée",
+      "REASSIGNED": "Évaluation retirée de votre horaire",
+      "movedFromTo": "Déplacée du {previous} au {next}",
+      "wasPlannedOn": "Elle était prévue le {date}"
+    },
+    "errors": {
+      "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
+      "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
+      "load": "Votre travail n’a pas pu être chargé. Réessayez.",
+      "dismiss": "La notification n’a pas pu être masquée. Réessayez."
+    },
+    "status": {
+      "IN_PROGRESS": "À faire",
+      "COMPLETED": "Terminée"
+    },
+    "completed": "Travaux terminés",
+    "completedEmpty": "Vous n'avez encore terminé aucun travail.",
+    "viewCompleted": "Voir les travaux terminés",
+    "completedAt": "Terminée le",
+    "completedDetails": "Détails de l'évaluation terminée",
+    "installationDifficulty": "Difficulté d'installation",
+    "expectedWorkHours": "Heures de travail estimées",
+    "hours": "heures",
+    "siteNotes": "Notes du chantier",
+    "windowMeasurements": "Mesures des fenêtres",
+    "noMeasurements": "Aucune mesure de fenêtre enregistrée.",
+    "dimensions": "Dimensions",
+    "quantity": "Quantité",
+    "surfaceType": "Type de surface",
+    "recommendedFilm": "Pellicule recommandée",
+    "materialAmount": "Quantité de matériau",
+    "materialUnit": "Unité",
+    "quoteTitle": "Calcul automatique de la soumission",
+    "quoteReady": "Brouillon de soumission créé avec succès",
+    "quoteReadyHelp": "La soumission a été calculée et enregistrée comme brouillon. Elle est prête à être examinée par le propriétaire.",
+    "quoteId": "Numéro de soumission",
+    "quoteTotal": "Montant total",
+    "quoteStatus": "État de la soumission",
+    "draft": "Brouillon — prêt à être examiné",
+    "quoteNotSent": "Cette soumission n’a pas été envoyée au client. Elle lui sera communiquée uniquement après sa vérification et son envoi par le propriétaire.",
+    "quoteFailed": "L’évaluation a été enregistrée, mais le calcul de la soumission a échoué.",
+    "quoteUnknown": "L’évaluation a été enregistrée. Le résultat du calcul de la soumission n’est pas disponible pour le moment.",
+    "labourAmount": "Coût de la main-d'œuvre",
+    "labourHours": "Heures de main-d'œuvre",
+    "hourlyRate": "Taux horaire",
+    "subtotal": "Sous-total"
+  }
 }
-,
-  "completedAt": "Terminée le",
-"completedDetails": "Détails de l’évaluation terminée",
-"quoteTitle": "Calcul automatique de la soumission",
-"quoteReady": "Brouillon de soumission créé avec succès",
-"quoteReadyHelp": "La soumission a été calculée et enregistrée comme brouillon. Elle est prête à être examinée par le propriétaire.",
-"quoteId": "Numéro de soumission",
-"quoteTotal": "Montant total",
-"quoteStatus": "État de la soumission",
-"draft": "Brouillon — prêt à être examiné",
-"quoteNotSent": "Cette soumission n’a pas été envoyée au client. Elle lui sera communiquée uniquement après sa vérification et son envoi par le propriétaire.",
-"quoteFailed": "L’évaluation a été enregistrée, mais le calcul de la soumission a échoué.",
-"quoteUnknown": "L’évaluation a été enregistrée. Le résultat du calcul de la soumission n’est pas disponible pour le moment."
-}
-
