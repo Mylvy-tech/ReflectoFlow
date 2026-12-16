@@ -1,0 +1,8 @@
+package com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+public record QuoteOutcomeResponseDTO(
+        QuoteOutcomeStatus status,
+        @JsonInclude(JsonInclude.Include.NON_NULL) QuoteSummaryResponseDTO draftQuote) {
+}

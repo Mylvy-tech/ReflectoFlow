@@ -25,7 +25,7 @@ test.afterEach(async () => {
   await deleteQuoteRequests(emailsToClean.splice(0))
 })
 
-test('a guest submits the form and exactly one SUBMITTED request is saved', async ({
+test('a visitor submits the form and exactly one SUBMITTED request is saved', async ({
   quoteRequestPage,
 }) => {
   const data = buildQuoteRequest()
@@ -59,6 +59,118 @@ test('a guest submits the form and exactly one SUBMITTED request is saved', asyn
   await expect(quoteRequestPage.reference).toHaveText(
     saved[0]!.quote_request_id,
   )
+})
+
+test('a visitor can select an address suggestion with arrow keys and submit it', async ({
+  page,
+  quoteRequestPage,
+}) => {
+  const data = buildQuoteRequest()
+  emailsToClean.push(data.email)
+  const formattedAddress = '456 Rue du Test, Montréal, QC H2X 1Y4'
+
+  await page.route('**/api/addresses/autocomplete**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          street: '456 Rue du Test',
+          city: 'Montréal',
+          province: 'QC',
+          postalCode: 'H2X 1Y4',
+          formatted: formattedAddress,
+        },
+        {
+          street: '700 Avenue Demo',
+          city: 'Montréal',
+          province: 'QC',
+          postalCode: 'H3A 2K6',
+          formatted: '700 Avenue Demo, Montréal, QC H3A 2K6',
+        },
+        {
+          street: 'Unformatted address',
+          city: null,
+          province: null,
+          postalCode: null,
+          formatted: null,
+        },
+      ]),
+    })
+  })
+
+  await quoteRequestPage.goto()
+  const autocompleteRequest = page.waitForRequest((candidate) =>
+    candidate.url().includes('/api/addresses/autocomplete'),
+  )
+  await quoteRequestPage.field('street').fill('456 Rue du')
+  const request = await autocompleteRequest
+
+  const requestUrl = new URL(request.url())
+  expect(requestUrl.searchParams.get('text')).toBe('456 Rue du')
+  expect(requestUrl.searchParams.get('lang')).toBe('fr')
+
+  const addressSuggestions = page.getByRole('listbox')
+  const suggestion = addressSuggestions.getByRole('option', {
+    name: formattedAddress,
+    exact: true,
+  })
+  await expect(suggestion).toBeVisible()
+  await expect(addressSuggestions.getByRole('option')).toHaveCount(2)
+  const geoapifyAttribution = page.locator(
+    '.address-attribution a[href="https://www.geoapify.com/"]',
+  )
+  const openStreetMapAttribution = page.locator(
+    '.address-attribution a[href="https://www.openstreetmap.org/copyright"]',
+  )
+  await expect(geoapifyAttribution).toBeVisible()
+  await expect(geoapifyAttribution).toHaveText('Propulsé par Geoapify')
+  await expect(openStreetMapAttribution).toBeVisible()
+  await expect(openStreetMapAttribution).toHaveText('© Les contributeurs d’OpenStreetMap')
+
+  const streetField = quoteRequestPage.field('street')
+  await streetField.press('ArrowDown')
+  await expect(streetField).toHaveAttribute(
+    'aria-activedescendant',
+    'address-suggestion-0',
+  )
+  await streetField.press('ArrowDown')
+  await expect(streetField).toHaveAttribute(
+    'aria-activedescendant',
+    'address-suggestion-1',
+  )
+  await streetField.press('ArrowUp')
+  await expect(streetField).toHaveAttribute(
+    'aria-activedescendant',
+    'address-suggestion-0',
+  )
+  await streetField.press('Enter')
+
+  await expect(quoteRequestPage.field('street')).toHaveValue('456 Rue du Test')
+  await expect(quoteRequestPage.field('city')).toHaveValue('Montréal')
+  await expect(quoteRequestPage.field('province')).toHaveValue('QC')
+  await expect(quoteRequestPage.field('postalCode')).toHaveValue('H2X 1Y4')
+
+  await quoteRequestPage.field('name').fill(data.name)
+  await quoteRequestPage.field('email').fill(data.email)
+  await quoteRequestPage.field('phone').fill(data.phone)
+  await quoteRequestPage.field('projectType').selectOption(data.projectType)
+  await quoteRequestPage.field('requestedWindowCount').fill(data.windowCount)
+  await quoteRequestPage.submit()
+
+  await expect(quoteRequestPage.confirmationTitle).toBeVisible({
+    timeout: 15_000,
+  })
+
+  const saved = await findQuoteRequests(data.email)
+  expect(saved).toHaveLength(1)
+  expect(saved[0]).toMatchObject({
+    street: '456 Rue du Test',
+    city: 'Montréal',
+    province: 'QC',
+    postal_code: 'H2X 1Y4',
+    status: 'SUBMITTED',
+  })
 })
 
 test('an empty form shows the messages and sends nothing to the API', async ({

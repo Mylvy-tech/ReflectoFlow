@@ -3,6 +3,7 @@ import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
+import FormPage from '@/components/FormPage.vue'
 import RecordRow from '@/components/RecordRow.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import {
@@ -167,13 +168,17 @@ async function submit() {
 </script>
 
 <template>
-  <div class="owner-main assign-page">
-    <div class="owner-page-heading">
-      <p>{{ t('owner.workspace') }} · {{ t(editing ? 'owner.scheduledEvaluations.title' : 'owner.incoming') }}</p>
-      <h1>{{ t(editing ? 'siteEvaluation.editTitle' : 'siteEvaluation.title') }}</h1>
-    </div>
+  <!-- US-66: shared form layout (title above, everything else on a centered white card) -->
+  <FormPage>
+    <template #heading>
+      <div class="owner-page-heading">
+        <p>{{ t('owner.workspace') }} · {{ t(editing ? 'owner.scheduledEvaluations.title' : 'owner.incoming') }}</p>
+        <h1>{{ t(editing ? 'siteEvaluation.editTitle' : 'siteEvaluation.title') }}</h1>
+      </div>
+    </template>
 
-    <p v-if="loading" class="owner-card" role="status" data-test="assign-loading">
+    <div class="assign-page assign-section">
+    <p v-if="loading" role="status" data-test="assign-loading">
       {{ t('siteEvaluation.loading') }}
     </p>
 
@@ -317,7 +322,8 @@ async function submit() {
         </div>
       </form>
     </template>
-  </div>
+    </div>
+  </FormPage>
 </template>
 
 <style scoped>

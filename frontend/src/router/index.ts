@@ -24,6 +24,8 @@ const router = createRouter({
       meta: {
         allowAnonymous: true,
         allowedRoles: ['CLIENT'],
+        // US-66: full-width page, the form layout centers the card itself
+        formPage: true,
       }
     },
     {

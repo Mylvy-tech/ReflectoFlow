@@ -125,7 +125,8 @@ watch(
     <!-- The home page is public: it never waits for Clerk -->
     <RouterView v-if="route.meta.siteLayout" />
 
-    <div v-else :class="{ 'page-content': !route.meta.portal }">
+    <!-- US-66: a form page (meta.formPage) is full width: FormPage centers its own card -->
+    <div v-else :class="{ 'page-content': !route.meta.portal && !route.meta.formPage }">
       <div v-if="clerk && !isLoaded" data-test="authentication-loading" class="account-status">
         {{ t('app.loadingAuthentication') }}
       </div>

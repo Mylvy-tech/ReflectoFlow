@@ -67,18 +67,6 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
           <a :href="site.emailHref">{{ site.email }}</a>
         </div>
       </div>
-
-      <p
-        v-if="!ownerWorkspace && site.showPrototypeNotice"
-        class="prototype-notice"
-      >
-        {{
-          t(
-            'Prototype de cours • aucune demande réelle envoyée',
-            'Course prototype • no real requests sent',
-          )
-        }}
-      </p>
     </div>
   </footer>
 </template>
@@ -136,12 +124,6 @@ a:hover {
 
 .pending-account {
   opacity: 0.7;
-}
-
-.prototype-notice {
-  padding-top: 20px;
-  border-top: 1px solid rgb(255 255 255 / 35%);
-  font-size: 14px;
 }
 
 .owner-footer {

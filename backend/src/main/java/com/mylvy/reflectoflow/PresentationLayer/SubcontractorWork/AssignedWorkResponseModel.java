@@ -1,5 +1,7 @@
+
 package com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.CompletedSiteEvaluationResponseModel;
 import java.time.Instant;
@@ -17,6 +19,7 @@ public record AssignedWorkResponseModel(
         Instant startsAt,
         Instant endsAt,
         SiteEvaluationStatus status,
-        CompletedSiteEvaluationResponseModel completedRecord
+        @JsonInclude(JsonInclude.Include.NON_NULL) Instant completedAt,
+        @JsonInclude(JsonInclude.Include.NON_NULL) CompletedSiteEvaluationResponseModel completedRecord
 ) {
 }

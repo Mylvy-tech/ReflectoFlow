@@ -31,5 +31,15 @@ export default defineConfigWithVueTs(
     files: ['tests/**/*.spec.ts'],
   },
 
+  {
+    // US-66: these shared helpers (tests/shared/utils/form-layout.ts) hold the assertions
+    files: ['tests/**/*.spec.ts'],
+    rules: {
+      'playwright/expect-expect': ['warn', {
+        assertFunctionNames: ['expectCenteredCard', 'expectFullWidthCard', 'expectReadableContrast'],
+      }],
+    },
+  },
+
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 )

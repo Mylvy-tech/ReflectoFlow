@@ -1,10 +1,18 @@
+
 package com.mylvy.reflectoflow.MappingLayer.SubcontractorWork;
 
-import com.mylvy.reflectoflow.DataLayer.siteEvaluation.ScheduledSiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationView;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.CompletedSiteEvaluationResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.CompletedSiteEvaluationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.WindowMeasurementResponseModel;
+
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -12,15 +20,24 @@ import org.mapstruct.Mapping;
 public interface SubcontractorWorkResponseMapper {
 
     @Mapping(target = "type", constant = "SITE_EVALUATION")
-    @Mapping(target = "completedRecord", ignore = true)
-    AssignedWorkResponseModel toAssignedWork(ScheduledSiteEvaluation siteEvaluation);
-
-    @Mapping(target = "type", constant = "SITE_EVALUATION")
-    @Mapping(target = "completedRecord", source = "completedRecord")
+    @Mapping(target = ".", source = "assigned.evaluation")
+    @Mapping(target = ".", source = "assigned.quoteRequest.serviceAddress")
+    @Mapping(target = "quoteRequestId",
+            source = "assigned.quoteRequest.quoteRequestIdentifier.quoteRequestId")
+    @Mapping(target = "clientName", source = "assigned.quoteRequest.name")
+    @Mapping(target = "clientPhone", source = "assigned.quoteRequest.phone")
     AssignedWorkResponseModel toAssignedWork(
-            ScheduledSiteEvaluation siteEvaluation,
-            CompletedSiteEvaluationResponseModel completedRecord
-    );
+            AssignedSiteEvaluation assigned,
+            CompletedSiteEvaluationResponseModel completedRecord);
 
-    NotificationResponseModel toNotification(SubcontractorNotificationView notification);
+    CompletedSiteEvaluationResponseModel toCompletedRecord(
+            SiteEvaluation siteEvaluation,
+            List<WindowMeasurement> windowMeasurements,
+            QuoteOutcomeResponseDTO quoteOutcome);
+
+    @Mapping(target = "lengthUnit", constant = "cm")
+    WindowMeasurementResponseModel toWindowMeasurement(WindowMeasurement measurement);
+
+    NotificationResponseModel toNotification(
+            SubcontractorNotificationView notification);
 }
