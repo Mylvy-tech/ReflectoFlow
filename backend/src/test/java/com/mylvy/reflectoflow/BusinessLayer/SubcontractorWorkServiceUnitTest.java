@@ -145,8 +145,8 @@ class SubcontractorWorkServiceUnitTest {
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
                 .assertNext(work -> {
                     assertThat(work.completedAt()).isEqualTo(NOW);
-                    assertThat(work.completedRecord().quoteOutcome().status()).isEqualTo(QuoteOutcomeStatus.UNKNOWN);
-                    assertThat(work.completedRecord().quoteOutcome().draftQuote()).isNull();
+                    assertThat(work.completedRecord().quoteOutcome().getStatus()).isEqualTo(QuoteOutcomeStatus.UNKNOWN);
+                    assertThat(work.completedRecord().quoteOutcome().getDraftQuote()).isNull();
                 })
                 .verifyComplete();
     }

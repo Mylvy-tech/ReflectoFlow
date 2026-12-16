@@ -3,9 +3,8 @@ package com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.CompletedSiteEvaluationResponseModel;
 import java.time.Instant;
-
+import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.CompletedSiteEvaluationResponseModel;
 public record AssignedWorkResponseModel(
         WorkType type,
         int id,
