@@ -159,7 +159,8 @@ class SubcontractorWorkServiceUnitTest {
                                 completedAt
                         )
                 ));
-
+        when(siteEvaluationService.getWindowMeasurements(5))
+                .thenReturn(Flux.empty());
         StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
                 .assertNext(work -> {
                     assertThat(work.id()).isEqualTo(5);

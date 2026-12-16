@@ -1,8 +1,6 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.BusinessLayer.quotePricing.QuotePricingService;
-import com.mylvy.reflectoflow.DataLayer.quote.Quote;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
@@ -12,11 +10,13 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -34,7 +34,7 @@ public class QuoteServiceImpl implements QuoteService {
     private static final BigDecimal CM2_TO_M2 = new BigDecimal("10000");
 
     private static final int MONEY_SCALE = 2;
-    private static final int AREA_SCALE = 4;
+    private static final int AREA_SCALE = 8;
 
     private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
 
@@ -44,6 +44,7 @@ public class QuoteServiceImpl implements QuoteService {
     private final QuoteLineRepository quoteLineRepository;
     private final QuotePricingService quotePricingService;
     private final TransactionalOperator transactionalOperator;
+    private final Clock clock;
 
     public QuoteServiceImpl(
             SiteEvaluationRepository siteEvaluationRepository,
@@ -51,7 +52,8 @@ public class QuoteServiceImpl implements QuoteService {
             QuoteRepository quoteRepository,
             QuoteLineRepository quoteLineRepository,
             QuotePricingService quotePricingService,
-            TransactionalOperator transactionalOperator) {
+            TransactionalOperator transactionalOperator,
+            Clock clock) {
 
         this.siteEvaluationRepository = siteEvaluationRepository;
         this.windowMeasurementRepository = windowMeasurementRepository;
@@ -59,34 +61,43 @@ public class QuoteServiceImpl implements QuoteService {
         this.quoteLineRepository = quoteLineRepository;
         this.quotePricingService = quotePricingService;
         this.transactionalOperator = transactionalOperator;
+        this.clock = clock;
     }
 
     @Override
-    public Mono<Quote> calculateQuote(int siteEvaluationId) {
-
-        return quoteRepository.findBySiteEvaluationId(siteEvaluationId)
-                .map(this::toQuote)
-                .switchIfEmpty(
-                        siteEvaluationRepository.findById(siteEvaluationId)
-                                .switchIfEmpty(Mono.error(
-                                        new IllegalArgumentException(
-                                                "Site evaluation not found: " + siteEvaluationId)))
-                                .flatMap(this::calculateAndSaveQuote)
-                )
-                .as(transactionalOperator::transactional);
+    public Mono<QuoteSummaryResponseDTO> calculateQuote(int siteEvaluationId) {
+        return transactionalOperator.transactional(
+                quoteRepository.findBySiteEvaluationId(siteEvaluationId)
+                        .map(this::toQuoteSummaryResponse)
+                        .switchIfEmpty(Mono.defer(() ->
+                                siteEvaluationRepository.findById(siteEvaluationId)
+                                        .switchIfEmpty(Mono.error(
+                                                new IllegalArgumentException(
+                                                        "Site evaluation not found"
+                                                )
+                                        ))
+                                        .flatMap(this::calculateAndSaveQuote)
+                        ))
+        );
     }
 
-    private Mono<Quote> calculateAndSaveQuote(SiteEvaluation evaluation) {
+
+
+    private Mono<QuoteSummaryResponseDTO> calculateAndSaveQuote(
+            SiteEvaluation evaluation) {
 
         if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
             return Mono.error(new IllegalStateException(
-                    "A quote can only be calculated for a completed site evaluation."));
+                    "A quote can only be calculated for a completed site evaluation."
+            ));
         }
 
         if (evaluation.expectedWorkHours() == null
                 || evaluation.expectedWorkHours().compareTo(BigDecimal.ZERO) <= 0) {
+
             return Mono.error(new IllegalStateException(
-                    "The site evaluation must have valid estimated work hours."));
+                    "The site evaluation must have valid estimated work hours."
+            ));
         }
 
         return windowMeasurementRepository
@@ -94,21 +105,23 @@ public class QuoteServiceImpl implements QuoteService {
                 .collectList()
                 .filter(windows -> !windows.isEmpty())
                 .switchIfEmpty(Mono.error(new IllegalStateException(
-                        "The site evaluation has no window measurements.")))
+                        "The site evaluation has no window measurements."
+                )))
                 .flatMap(windows -> calculateAmounts(evaluation, windows));
     }
 
-    private Mono<Quote> calculateAmounts(
+    private Mono<QuoteSummaryResponseDTO> calculateAmounts(
             SiteEvaluation evaluation,
             List<WindowMeasurement> windows) {
 
         Mono<LabourRateResponseDTO> labourRateMono =
                 quotePricingService.getLabourRate()
                         .switchIfEmpty(Mono.error(new IllegalStateException(
-                                "No labour rate is configured.")));
+                                "No labour rate is configured."
+                        )));
 
         return Flux.fromIterable(windows)
-                .flatMap(this::calculateQuoteLine)
+                .concatMap(this::calculateQuoteLine)
                 .collectList()
                 .zipWith(labourRateMono)
                 .flatMap(tuple -> {
@@ -160,7 +173,7 @@ public class QuoteServiceImpl implements QuoteService {
                             totalAmount,
                             labourHours,
                             hourlyRate,
-                            Instant.now()
+                            Instant.now(clock)
                     );
 
                     return quoteRepository.save(quote)
@@ -170,7 +183,9 @@ public class QuoteServiceImpl implements QuoteService {
                                         line.setQuoteId(savedQuote.getId()));
 
                                 return quoteLineRepository.saveAll(quoteLines)
-                                        .then(Mono.just(toQuote(savedQuote)));
+                                        .then(Mono.just(
+                                                toQuoteSummaryResponse(savedQuote)
+                                        ));
                             });
                 });
     }
@@ -185,14 +200,16 @@ public class QuoteServiceImpl implements QuoteService {
                 || window.getRecommendedFilm() == null) {
 
             return Mono.error(new IllegalStateException(
-                    "Invalid window measurement: " + window.getId()));
+                    "Invalid window measurement: " + window.getId()
+            ));
         }
 
         String filmType = window.getRecommendedFilm().name();
 
         return quotePricingService.getFilmPrice(filmType)
                 .switchIfEmpty(Mono.error(new IllegalStateException(
-                        "No configured price for film type: " + filmType)))
+                        "No configured price for film type: " + filmType
+                )))
                 .map(filmPrice -> createQuoteLine(window, filmPrice));
     }
 
@@ -222,8 +239,8 @@ public class QuoteServiceImpl implements QuoteService {
         );
     }
 
-    private Quote toQuote(QuoteEntity entity) {
-        return new Quote(
+    private QuoteSummaryResponseDTO toQuoteSummaryResponse(QuoteEntity entity) {
+        return new QuoteSummaryResponseDTO(
                 entity.getId(),
                 entity.getTotalAmount(),
                 entity.getStatus()

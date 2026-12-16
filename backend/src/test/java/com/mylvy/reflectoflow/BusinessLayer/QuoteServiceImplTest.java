@@ -1,8 +1,6 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.BusinessLayer.quotePricing.QuotePricingService;
-import com.mylvy.reflectoflow.DataLayer.quote.Quote;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
@@ -16,13 +14,16 @@ import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDT
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -34,13 +35,18 @@ import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyIterable;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class QuoteServiceImplTest {
 
     private static final int EVALUATION_ID = 1;
+
+    private static final Clock FIXED_CLOCK = Clock.fixed(
+            Instant.parse("2026-12-15T12:00:00Z"),
+            ZoneOffset.UTC
+    );
 
     @Mock
     private SiteEvaluationRepository siteEvaluationRepository;
@@ -70,7 +76,8 @@ class QuoteServiceImplTest {
                 quoteRepository,
                 quoteLineRepository,
                 quotePricingService,
-                transactionalOperator
+                transactionalOperator,
+                FIXED_CLOCK
         );
 
         when(transactionalOperator.transactional(any(Mono.class)))
@@ -166,7 +173,9 @@ class QuoteServiceImplTest {
 
         when(quoteLineRepository.saveAll(anyIterable()))
                 .thenAnswer(invocation ->
-                        Flux.fromIterable((Iterable<QuoteLine>) invocation.getArgument(0)));
+                        Flux.fromIterable(
+                                (Iterable<QuoteLine>) invocation.getArgument(0)
+                        ));
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
                 .assertNext(quote -> {
@@ -188,6 +197,55 @@ class QuoteServiceImplTest {
     }
 
     @Test
+    void calculateQuote_preservesSmallWindowAreaPrecision() {
+
+        SiteEvaluation evaluation = createEvaluation(
+                SiteEvaluationStatus.COMPLETED,
+                new BigDecimal("1.00")
+        );
+
+        WindowMeasurement window = createWindow(
+                10,
+                "0.50",
+                "0.50",
+                1,
+                "PRIVACY"
+        );
+
+        mockEvaluation(evaluation, List.of(window));
+
+        mockFilmPrice("PRIVACY", "45.00");
+        mockLabourRate("55.00");
+
+        when(quoteRepository.save(any(QuoteEntity.class)))
+                .thenAnswer(invocation -> {
+                    QuoteEntity quote = invocation.getArgument(0);
+                    quote.setId(100);
+                    return Mono.just(quote);
+                });
+
+        when(quoteLineRepository.saveAll(anyIterable()))
+                .thenAnswer(invocation -> {
+                    Iterable<QuoteLine> lines = invocation.getArgument(0);
+                    return Flux.fromIterable(lines);
+                });
+
+        StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
+                .expectNextCount(1)
+                .verifyComplete();
+
+        ArgumentCaptor<Iterable<QuoteLine>> captor =
+                ArgumentCaptor.forClass(Iterable.class);
+
+        verify(quoteLineRepository).saveAll(captor.capture());
+
+        QuoteLine savedLine = captor.getValue().iterator().next();
+
+        assertThat(savedLine.getAreaSqm())
+                .isEqualByComparingTo("0.00002500");
+    }
+
+    @Test
     void calculateQuote_returnsExistingQuoteWithoutCreatingAnother() {
 
         QuoteEntity existingQuote = createQuoteEntity(
@@ -199,8 +257,7 @@ class QuoteServiceImplTest {
 
         when(quoteRepository.findBySiteEvaluationId(EVALUATION_ID))
                 .thenReturn(Mono.just(existingQuote));
-        when(siteEvaluationRepository.findById(EVALUATION_ID))
-                .thenReturn(Mono.empty());
+
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
                 .assertNext(quote -> {
                     assertThat(quote.quoteId()).isEqualTo(100);
@@ -211,7 +268,7 @@ class QuoteServiceImplTest {
                 .verifyComplete();
 
         verify(quoteRepository, never()).save(any());
-        verify(siteEvaluationRepository).findById(EVALUATION_ID);
+        verify(siteEvaluationRepository, never()).findById(EVALUATION_ID);
         verifyNoInteractions(windowMeasurementRepository);
     }
 
@@ -330,7 +387,9 @@ class QuoteServiceImplTest {
 
         when(quotePricingService.getFilmPrice("PRIVACY"))
                 .thenReturn(Mono.empty());
+
         mockLabourRate("55.00");
+
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
                 .expectError(IllegalStateException.class)
                 .verify();
@@ -393,7 +452,9 @@ class QuoteServiceImplTest {
         when(windowMeasurementRepository
                 .findAllBySiteEvaluationIdOrderById(EVALUATION_ID))
                 .thenReturn(Flux.just(window));
+
         mockLabourRate("55.00");
+
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
                 .expectError(IllegalStateException.class)
                 .verify();
@@ -441,6 +502,7 @@ class QuoteServiceImplTest {
         when(quotePricingService.getLabourRate())
                 .thenReturn(Mono.just(response));
     }
+
     private SiteEvaluation createEvaluation(
             SiteEvaluationStatus status,
             BigDecimal hours) {
@@ -449,11 +511,11 @@ class QuoteServiceImplTest {
                 EVALUATION_ID,
                 1,
                 1,
-                Instant.now(),
-                Instant.now(),
-                Instant.now(),
+                Instant.now(FIXED_CLOCK),
+                Instant.now(FIXED_CLOCK),
+                Instant.now(FIXED_CLOCK),
                 status,
-                Instant.now(),
+                Instant.now(FIXED_CLOCK),
                 "NORMAL",
                 hours,
                 "Test evaluation"

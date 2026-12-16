@@ -12,7 +12,13 @@ const router = useRouter()
 const store = useSiteEvaluationStore()
 const { t, d, locale } = useI18n()
 
-const { evaluation: work, loading, loadError, unavailable, noLongerAssigned } = useAssignedSiteEvaluation(
+const {
+  evaluation: work,
+  loading,
+  loadError,
+  unavailable,
+  noLongerAssigned,
+} = useAssignedSiteEvaluation(
   () => props.siteEvaluationId,
   { showCompleted: true },
 )
@@ -104,10 +110,11 @@ function recordEvaluation() {
             </time>
           </p>
 
-          <p v-if="work.completedAt">
-            {{ t('surfaceEvaluation.workDetails.completedAt') }}:
-            <time :datetime="work.completedAt">
-              {{ d(new Date(work.completedAt), 'submittedAt') }}
+          <p v-if="completedRecord?.completedAt">
+            {{ t('surfaceEvaluation.workDetails.completed') }}
+            ·
+            <time :datetime="completedRecord.completedAt">
+              {{ d(new Date(completedRecord.completedAt), 'submittedAt') }}
             </time>
           </p>
 
@@ -158,7 +165,7 @@ function recordEvaluation() {
 
           <article
             v-for="(measurement, index) in completedRecord.windowMeasurements"
-            :key="index"
+            :key="measurement.id"
             class="measurement-card"
           >
             <h4>
@@ -169,12 +176,12 @@ function recordEvaluation() {
 
             <p>
               {{ t('surfaceEvaluation.fields.width.label') }}:
-              {{ measurement.width }} {{ measurement.lengthUnit }}
+              {{ measurement.width }}
             </p>
 
             <p>
               {{ t('surfaceEvaluation.fields.height.label') }}:
-              {{ measurement.height }} {{ measurement.lengthUnit }}
+              {{ measurement.height }}
             </p>
 
             <p>

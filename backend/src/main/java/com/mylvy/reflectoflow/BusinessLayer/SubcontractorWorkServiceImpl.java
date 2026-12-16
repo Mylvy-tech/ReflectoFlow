@@ -8,7 +8,6 @@ import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkRe
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
@@ -125,23 +124,8 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor ->
                         siteEvaluationService.getCompletedEvaluations(subcontractor.id()))
-                .flatMap(assigned -> {
-                    SiteEvaluation evaluation = assigned.evaluation();
-
-                    return siteEvaluationService
-                            .getWindowMeasurements(evaluation.id())
-                            .collectList()
-                            .zipWith(findQuoteOutcome(evaluation.id()),
-                                    (measurements, quoteOutcome) ->
-                                            responseMapper.toAssignedWork(
-                                                    assigned,
-                                                    responseMapper.toCompletedRecord(
-                                                            evaluation,
-                                                            measurements,
-                                                            quoteOutcome)));
-                });
+                .map(assigned -> responseMapper.toAssignedWork(assigned, null));
     }
-
     private Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return Mono.justOrEmpty(quoteOutcomeLookup)
                 .flatMap(lookup -> lookup.findQuoteOutcome(siteEvaluationId))
