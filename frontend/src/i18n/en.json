@@ -434,6 +434,8 @@
     "quotePreparing": "We are preparing your quote. It will appear here as soon as it is sent.",
     "quote": {
       "title": "Your quote",
+      "sentOn": "Sent on {date}",
+      "validUntil": "Valid until {date}",
       "film": "Film",
       "area": "Area",
       "pricePerSqm": "Price per m²",

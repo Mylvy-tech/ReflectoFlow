@@ -103,7 +103,9 @@ public class TrackingProgressServiceImpl implements TrackingProgressService {
     }
 
     // AC 1: the most recent of the dates we keep. There is no updated_at column, so this compares
-    // the request date, when the evaluation was scheduled, when it was finished and the sent quote's date.
+    // the request date, when the evaluation was scheduled, when it was finished and when the quote was SENT.
+    // Not the quote's created_at: a draft made on Monday and sent on Friday last changed on Friday
+    // (review of PR #33).
     static Instant lastChangedAt(QuoteRequest quoteRequest,
                                  Optional<SiteEvaluation> evaluation,
                                  Optional<SentQuote> quote) {
@@ -111,7 +113,7 @@ public class TrackingProgressServiceImpl implements TrackingProgressService {
                         quoteRequest.getRequestedAt(),
                         evaluation.map(SiteEvaluation::assignedAt).orElse(null),
                         evaluation.map(SiteEvaluation::completedAt).orElse(null),
-                        quote.map(found -> found.quote().getCreatedAt()).orElse(null))
+                        quote.map(found -> found.quote().getSentAt()).orElse(null))
                 .filter(Objects::nonNull)
                 .max(Instant::compareTo)
                 .orElse(quoteRequest.getRequestedAt());
@@ -124,6 +126,7 @@ public class TrackingProgressServiceImpl implements TrackingProgressService {
                         line.getFilmType(), line.getAreaSqm(), line.getPricePerSqm(), line.getLineTotal()))
                 .toList();
         return new TrackingQuoteModel(lines, quote.getLabourAmount(), quote.getSubtotal(),
-                quote.getGstAmount(), quote.getQstAmount(), quote.getTotalAmount());
+                quote.getGstAmount(), quote.getQstAmount(), quote.getTotalAmount(),
+                quote.getSentAt(), quote.getExpiresAt());
     }
 }

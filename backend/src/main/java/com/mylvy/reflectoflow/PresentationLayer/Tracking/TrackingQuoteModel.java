@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.PresentationLayer.Tracking;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -18,4 +19,7 @@ public class TrackingQuoteModel {
     private BigDecimal gstAmount;
     private BigDecimal qstAmount;
     private BigDecimal totalAmount;
+    // When the quote was sent, and the last day it can be approved
+    private Instant sentAt;
+    private Instant expiresAt;
 }

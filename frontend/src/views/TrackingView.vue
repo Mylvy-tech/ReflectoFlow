@@ -136,6 +136,12 @@ const appointment = computed(() => {
       <!-- US-28 AC 3: the sent quote, line by line, with the taxes -->
       <section v-if="request.quote" class="block" aria-labelledby="tracking-quote-title" data-test="tracking-quote">
         <h2 id="tracking-quote-title">{{ t('tracking.quote.title') }}</h2>
+        <p class="quote-dates">
+          <span data-test="tracking-quote-sent">{{ t('tracking.quote.sentOn', { date: longDate(request.quote.sentAt) }) }}</span>
+          <strong data-test="tracking-quote-expires">
+            {{ t('tracking.quote.validUntil', { date: longDate(request.quote.expiresAt) }) }}
+          </strong>
+        </p>
         <div class="table-scroll">
           <table class="quote">
             <caption class="visually-hidden">{{ t('tracking.quote.title') }}</caption>
@@ -334,6 +340,14 @@ h2 {
   padding: 16px;
   border-radius: var(--radius-control);
   background: var(--color-background);
+  color: var(--color-heading);
+}
+
+.quote-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 12px;
   color: var(--color-heading);
 }
 

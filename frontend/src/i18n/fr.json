@@ -434,6 +434,8 @@
     "quotePreparing": "Nous préparons votre soumission. Elle apparaîtra ici dès qu’elle sera envoyée.",
     "quote": {
       "title": "Votre soumission",
+      "sentOn": "Envoyée le {date}",
+      "validUntil": "Valide jusqu’au {date}",
       "film": "Pellicule",
       "area": "Surface",
       "pricePerSqm": "Prix au m²",

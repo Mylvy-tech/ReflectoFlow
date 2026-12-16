@@ -33,6 +33,8 @@ const SENT_QUOTE: TrackedQuote = {
   gstAmount: 17.5,
   qstAmount: 34.91,
   totalAmount: 402.41,
+  sentAt: '2026-12-11T15:00:00Z',
+  expiresAt: '2027-01-10T15:00:00Z',
 }
 
 async function mountPage(language: 'fr' | 'en' = 'en') {
@@ -203,6 +205,16 @@ describe('TrackingView progress', () => {
     expect(wrapper.get('[data-test="tracking-quote-qst"]').text()).toBe('$34.91')
     expect(wrapper.get('[data-test="tracking-quote-total"]').text()).toBe('$402.41')
     expect(wrapper.find('[data-test="tracking-quote-preparing"]').exists()).toBe(false)
+  })
+
+  // AC 3. Fails if the expiry date of the sent quote is missing or is another date
+  it('shows when the sent quote expires', async () => {
+    getTrackedRequestMock.mockResolvedValue({ ...REQUEST, step: 'QUOTE_SENT', quote: SENT_QUOTE })
+
+    const wrapper = await mountPage('fr')
+
+    expect(wrapper.get('[data-test="tracking-quote-expires"]').text()).toBe('Valide jusqu’au 10 janvier 2027')
+    expect(wrapper.get('[data-test="tracking-quote-sent"]').text()).toBe('Envoyée le 11 décembre 2026')
   })
 
   // AC 3 in French: amounts written the Quebec way, taxes named TPS and TVQ

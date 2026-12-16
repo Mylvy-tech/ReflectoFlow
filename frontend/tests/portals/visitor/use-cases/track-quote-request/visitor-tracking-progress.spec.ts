@@ -75,4 +75,5 @@ test('a sent quote shows its lines, taxes and total', async ({ page, trackingPag
   await expect(page.locator('[data-test="tracking-quote-gst"]')).toContainText('17,50')
   await expect(page.locator('[data-test="tracking-quote-qst"]')).toContainText('34,91')
   await expect(page.locator('[data-test="tracking-quote-total"]')).toContainText('402,41')
+  await expect(page.locator('[data-test="tracking-quote-expires"]')).toContainText('Valide jusqu’au')
 })

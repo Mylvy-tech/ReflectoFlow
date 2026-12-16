@@ -31,6 +31,10 @@ class TrackingProgressIntegrationTest {
     private static final Instant ASSIGNED_AT = Instant.parse("2026-11-03T15:00:00Z");
     private static final Instant STARTS_AT = Instant.parse("2026-11-10T14:00:00Z");
     private static final Instant COMPLETED_AT = Instant.parse("2026-11-10T16:30:00Z");
+    // Created on Monday, sent on Friday, valid 30 days (review of PR #33)
+    private static final Instant QUOTE_CREATED_AT = Instant.parse("2026-11-16T14:00:00Z");
+    private static final Instant SENT_AT = Instant.parse("2026-11-20T15:00:00Z");
+    private static final Instant EXPIRES_AT = Instant.parse("2026-12-20T15:00:00Z");
 
     @Autowired
     private ApplicationContext context;
@@ -78,8 +82,10 @@ class TrackingProgressIntegrationTest {
                 STARTS_AT.plusSeconds(7200), ASSIGNED_AT, status, completedAt, null, null, null)).block();
     }
 
-    // A quote of 1 line (2 m² of SOLAR at 100 $) + 150 $ of labour, with the Quebec taxes
+    // A quote of 1 line (2 m² of SOLAR at 100 $) + 150 $ of labour, with the Quebec taxes.
+    // A SENT quote gets its sent and expiry dates, like US-17 will set them.
     private void saveQuote(SiteEvaluation evaluation, String status) {
+        boolean sent = "SENT".equals(status);
         Integer windowId = database.sql("""
                         INSERT INTO windows (site_evaluation_id, location, width_cm, height_cm, quantity, film_type)
                         VALUES (:evaluation, 'Living room', 200, 100, 1, 'SOLAR')
@@ -87,13 +93,20 @@ class TrackingProgressIntegrationTest {
                 .bind("evaluation", evaluation.id())
                 .filter(statement -> statement.returnGeneratedValues("id"))
                 .map(row -> row.get("id", Integer.class)).one().block();
-        Integer quoteId = database.sql("""
+        DatabaseClient.GenericExecuteSpec insertQuote = database.sql("""
                         INSERT INTO quotes (site_evaluation_id, status, material_amount, labour_amount, subtotal,
-                                            gst_amount, qst_amount, total_amount, labour_hours, hourly_rate)
-                        VALUES (:evaluation, :status, 200.00, 150.00, 350.00, 17.50, 34.91, 402.41, 2.00, 75.00)
+                                            gst_amount, qst_amount, total_amount, labour_hours, hourly_rate,
+                                            created_at, sent_at, expires_at)
+                        VALUES (:evaluation, :status, 200.00, 150.00, 350.00, 17.50, 34.91, 402.41, 2.00, 75.00,
+                                :created, :sent, :expires)
                         """)
                 .bind("evaluation", evaluation.id())
                 .bind("status", status)
+                .bind("created", QUOTE_CREATED_AT);
+        insertQuote = sent
+                ? insertQuote.bind("sent", SENT_AT).bind("expires", EXPIRES_AT)
+                : insertQuote.bindNull("sent", Instant.class).bindNull("expires", Instant.class);
+        Integer quoteId = insertQuote
                 .filter(statement -> statement.returnGeneratedValues("id"))
                 .map(row -> row.get("id", Integer.class)).one().block();
         database.sql("""
@@ -144,13 +157,17 @@ class TrackingProgressIntegrationTest {
                 .jsonPath("$..lineTotal").isEmpty();
     }
 
-    // AC 3. Fails if a line, a tax or the total of the sent quote is missing.
+    // AC 1 and AC 3. Fails if a line, a tax, the total or the expiry date of the sent quote is missing,
+    // or if the last change is when the quote was created (Monday) instead of sent (Friday).
     @Test
-    void sentQuote_showsItsLinesAndTotals() {
+    void sentQuote_showsItsLinesTotalsAndExpiry_andChangedWhenSent() {
         saveQuote(scheduleEvaluation(SiteEvaluationStatus.COMPLETED, COMPLETED_AT), "SENT");
 
         track()
                 .jsonPath("$.step").isEqualTo("QUOTE_SENT")
+                .jsonPath("$.lastChangedAt").isEqualTo(SENT_AT.toString())
+                .jsonPath("$.quote.sentAt").isEqualTo(SENT_AT.toString())
+                .jsonPath("$.quote.expiresAt").isEqualTo(EXPIRES_AT.toString())
                 .jsonPath("$.quote.lines.length()").isEqualTo(1)
                 .jsonPath("$.quote.lines[0].filmType").isEqualTo("SOLAR")
                 .jsonPath("$.quote.lines[0].lineTotal").isEqualTo(200.00)
@@ -159,6 +176,25 @@ class TrackingProgressIntegrationTest {
                 .jsonPath("$.quote.gstAmount").isEqualTo(17.50)
                 .jsonPath("$.quote.qstAmount").isEqualTo(34.91)
                 .jsonPath("$.quote.totalAmount").isEqualTo(402.41);
+    }
+
+    // V11: a quote cannot be SENT without its sent and expiry dates. Fails if the database accepts one,
+    // which would let US-17 send a quote the tracking page cannot date.
+    @Test
+    void theDatabase_refusesASentQuoteWithoutItsDates() {
+        SiteEvaluation evaluation = scheduleEvaluation(SiteEvaluationStatus.COMPLETED, COMPLETED_AT);
+
+        StepVerifier.create(database.sql("""
+                                INSERT INTO quotes (site_evaluation_id, status, material_amount, labour_amount,
+                                                    subtotal, gst_amount, qst_amount, total_amount, labour_hours,
+                                                    hourly_rate)
+                                VALUES (:evaluation, 'SENT', 200.00, 150.00, 350.00, 17.50, 34.91, 402.41, 2.00,
+                                        75.00)
+                                """)
+                        .bind("evaluation", evaluation.id())
+                        .then())
+                .expectError(org.springframework.dao.DataIntegrityViolationException.class)
+                .verify();
     }
 
     // US-27 AC 2 still holds with the new fields. Fails if a contact detail appears in the answer.

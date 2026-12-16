@@ -26,6 +26,9 @@ export interface TrackedQuote {
   gstAmount: number
   qstAmount: number
   totalAmount: number
+  // When the quote was sent, and the last day it can be approved
+  sentAt: string
+  expiresAt: string
 }
 
 export interface TrackedQuoteLine {

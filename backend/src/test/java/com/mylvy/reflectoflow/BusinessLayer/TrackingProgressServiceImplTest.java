@@ -42,7 +42,10 @@ class TrackingProgressServiceImplTest {
     private static final Instant STARTS_AT = Instant.parse("2026-11-10T14:00:00Z");
     private static final Instant ENDS_AT = Instant.parse("2026-11-10T16:00:00Z");
     private static final Instant COMPLETED_AT = Instant.parse("2026-11-10T16:30:00Z");
-    private static final Instant QUOTE_CREATED_AT = Instant.parse("2026-11-11T09:00:00Z");
+    // The draft is calculated on Tuesday, but the quote is only sent on Friday (review of PR #33)
+    private static final Instant QUOTE_CREATED_AT = Instant.parse("2026-11-10T17:00:00Z");
+    private static final Instant SENT_AT = Instant.parse("2026-11-13T15:00:00Z");
+    private static final Instant EXPIRES_AT = Instant.parse("2026-12-13T15:00:00Z");
 
     @Mock
     private SiteEvaluationRepository siteEvaluationRepository;
@@ -70,12 +73,15 @@ class TrackingProgressServiceImplTest {
                 status, completedAt, null, null, null);
     }
 
+    // A sent quote has its sent and expiry dates; a draft or reviewed quote has none
     private static QuoteEntity quote(String status) {
+        boolean sent = "SENT".equals(status);
         return new QuoteEntity(QUOTE_ID, EVALUATION_ID, status,
                 new BigDecimal("300.00"), new BigDecimal("150.00"), new BigDecimal("450.00"),
                 new BigDecimal("0.0500"), new BigDecimal("22.50"),
                 new BigDecimal("0.09975"), new BigDecimal("44.89"),
-                new BigDecimal("517.39"), new BigDecimal("2.00"), new BigDecimal("75.00"), QUOTE_CREATED_AT);
+                new BigDecimal("517.39"), new BigDecimal("2.00"), new BigDecimal("75.00"), QUOTE_CREATED_AT,
+                sent ? SENT_AT : null, sent ? EXPIRES_AT : null);
     }
 
     private void evaluationIs(SiteEvaluation evaluation) {
@@ -117,6 +123,7 @@ class TrackingProgressServiceImplTest {
     }
 
     // AC 4. Fails if a draft quote shows amounts, or if its lines are even read.
+    // Also fails if the draft's creation (17:00, after the evaluation) counts as a change the Visitor sees.
     @Test
     void draftQuote_isBeingPrepared_andShowsNoAmounts() {
         evaluationIs(evaluation(SiteEvaluationStatus.COMPLETED, COMPLETED_AT));
@@ -146,7 +153,8 @@ class TrackingProgressServiceImplTest {
                 .verifyComplete();
     }
 
-    // AC 3. Fails if a line, the labour, a tax or the total is missing or comes from the wrong field.
+    // AC 1 and AC 3. Fails if a line, the labour, a tax, the total or the expiry date is missing,
+    // or if the last change is when the draft was created (Tuesday) instead of when it was sent (Friday).
     @Test
     void sentQuote_showsEachLineAndTheTotals() {
         evaluationIs(evaluation(SiteEvaluationStatus.COMPLETED, COMPLETED_AT));
@@ -160,7 +168,9 @@ class TrackingProgressServiceImplTest {
         StepVerifier.create(service.describe(request))
                 .assertNext(page -> {
                     assertThat(page.getStep()).isEqualTo(TrackingStep.QUOTE_SENT);
-                    assertThat(page.getLastChangedAt()).isEqualTo(QUOTE_CREATED_AT);
+                    assertThat(page.getLastChangedAt()).isEqualTo(SENT_AT);
+                    assertThat(page.getQuote().getSentAt()).isEqualTo(SENT_AT);
+                    assertThat(page.getQuote().getExpiresAt()).isEqualTo(EXPIRES_AT);
                     assertThat(page.getQuote().getLines())
                             .extracting("filmType", "lineTotal")
                             .containsExactly(
