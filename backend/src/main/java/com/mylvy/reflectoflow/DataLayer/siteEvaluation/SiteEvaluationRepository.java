@@ -42,4 +42,11 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
 
     @Query(SCHEDULED + " WHERE e.id = :id AND e.subcontractor_id = :subcontractorId")
     Mono<ScheduledSiteEvaluation> findAssignedById(int id, int subcontractorId);
+
+    @Query(SCHEDULED + """
+        WHERE e.status = 'COMPLETED'
+          AND e.subcontractor_id = :subcontractorId
+        ORDER BY e.ends_at DESC, e.id DESC
+        """)
+    Flux<ScheduledSiteEvaluation> findCompletedForSubcontractor(int subcontractorId);
 }

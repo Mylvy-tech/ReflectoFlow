@@ -45,9 +45,12 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                 quote.getGstAmount(),
                 quote.getQstAmount(),
                 quote.getTotalAmount(),
-                quote.getStatus()
+                quote.getStatus(),
+                quote.getGstRate(),
+                quote.getQstRate(),
+                quote.getLabourHours(),
+                quote.getHourlyRate()
         );
-
         return new QuoteOutcomeResponseDTO(
                 QuoteOutcomeStatus.DRAFT_READY,
                 details

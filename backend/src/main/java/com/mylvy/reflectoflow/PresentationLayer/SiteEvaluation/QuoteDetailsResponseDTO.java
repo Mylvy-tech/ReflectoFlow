@@ -18,4 +18,9 @@ public class QuoteDetailsResponseDTO {
     private BigDecimal qstAmount;
     private BigDecimal totalAmount;
     private String status;
+
+    private BigDecimal gstRate;
+    private BigDecimal qstRate;
+    private BigDecimal labourHours;
+    private BigDecimal hourlyRate;
 }

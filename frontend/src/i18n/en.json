@@ -680,38 +680,71 @@
       "notNew": "This request is no longer a new request. Refresh the list of new requests."
     }
   },
-  "subcontractorWork": {
-    "navigation": "My work",
-    "today": "Today",
-    "open": "View details",
-    "workspace": "Subcontractor workspace",
-    "title": "My work",
-    "loading": "Loading your work…",
-    "retry": "Try again",
-    "upcoming": "Assigned work",
-    "empty": "No work assigned yet.",
-    "notificationsTitle": "Changes to your schedule",
-    "dismiss": "Dismiss",
-    "types": {
-      "SITE_EVALUATION": "Site evaluation"
-    },
-    "notification": {
-      "RESCHEDULED": "Evaluation moved",
-      "REASSIGNED": "Evaluation removed from your schedule",
-      "movedFromTo": "Moved from {previous} to {next}",
-      "wasPlannedOn": "It was planned on {date}"
-    },
-    "errors": {
-      "permission": "Sign in with your Subcontractor account to see your work.",
-      "network": "We could not reach the server. Check your connection and try again.",
-      "load": "Your work could not be loaded. Try again.",
-      "dismiss": "The notification could not be dismissed. Try again."
-    },
-    "status": {
-      "IN_PROGRESS": "To do",
-      "COMPLETED": "Completed"
-    }
+  
+"subcontractorWork": {
+  "navigation": "My work",
+  "today": "Today",
+  "open": "View details",
+  "workspace": "Subcontractor workspace",
+  "title": "My work",
+  "loading": "Loading your work…",
+  "retry": "Try again",
+  "upcoming": "Assigned work",
+  "empty": "No work assigned yet.",
+  "notificationsTitle": "Changes to your schedule",
+  "dismiss": "Dismiss",
+  "types": {
+    "SITE_EVALUATION": "Site evaluation"
   },
+  "notification": {
+    "RESCHEDULED": "Evaluation moved",
+    "REASSIGNED": "Evaluation removed from your schedule",
+    "movedFromTo": "Moved from {previous} to {next}",
+    "wasPlannedOn": "It was planned on {date}"
+  },
+  "errors": {
+    "permission": "Sign in with your Subcontractor account to see your work.",
+    "network": "We could not reach the server. Check your connection and try again.",
+    "load": "Your work could not be loaded. Try again.",
+    "dismiss": "The notification could not be dismissed. Try again."
+  },
+  "status": {
+    "IN_PROGRESS": "To do",
+    "COMPLETED": "Completed"
+  },
+  "completed": "Completed work",
+  "completedEmpty": "You don't have any completed work yet.",
+  "viewCompleted": "View completed work",
+  "completedAt": "Completed on",
+  "completedDetails": "Completed evaluation details",
+  "installationDifficulty": "Installation difficulty",
+  "expectedWorkHours": "Estimated work hours",
+  "hours": "hours",
+  "siteNotes": "Site notes",
+  "windowMeasurements": "Window measurements",
+  "noMeasurements": "No window measurements recorded.",
+  "dimensions": "Dimensions",
+  "quantity": "Quantity",
+  "surfaceType": "Surface type",
+  "recommendedFilm": "Recommended film",
+  "materialAmount": "Material amount",
+  "materialUnit": "Unit",
+  "quoteTitle": "Automatic quote calculation",
+  "quoteReady": "Draft quote created successfully",
+  "quoteReadyHelp": "The quote has been calculated and saved as a draft. It is ready for the Owner to review.",
+  "quoteId": "Quote number",
+  "quoteTotal": "Total amount",
+  "quoteStatus": "Quote status",
+  "draft": "Draft — ready for review",
+  "quoteNotSent": "This quote has not been sent to the client. It will only be shared after the Owner reviews and sends it.",
+  "quoteFailed": "The evaluation was saved, but quote calculation failed.",
+  "quoteUnknown": "The evaluation was saved. The quote outcome is not currently available.",
+  "labourAmount": "Labour amount",
+  "labourHours": "Labour hours",
+  "hourlyRate": "Hourly rate",
+  "subtotal": "Subtotal"
+}
+,
   "completedAt": "Completed on",
 "completedDetails": "Completed evaluation details",
 "quoteTitle": "Automatic quote calculation",
@@ -724,5 +757,7 @@
 "quoteNotSent": "This quote has not been sent to the client. It will only be shared after the Owner reviews and sends it.",
 "quoteFailed": "The evaluation was saved, but quote calculation failed.",
 "quoteUnknown": "The evaluation was saved. The quote outcome is not currently available."
+
+
   
 }
