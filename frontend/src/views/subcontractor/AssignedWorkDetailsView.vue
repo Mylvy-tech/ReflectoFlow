@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -9,18 +10,42 @@ import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 const props = defineProps<{ siteEvaluationId: number }>()
 const router = useRouter()
 const store = useSiteEvaluationStore()
-const { t, d } = useI18n()
+const { t, d, locale } = useI18n()
 
-const { evaluation: work, loading, loadError, unavailable, noLongerAssigned } = useAssignedSiteEvaluation(
+const {
+  evaluation: work,
+  loading,
+  loadError,
+  unavailable,
+  noLongerAssigned,
+} = useAssignedSiteEvaluation(
   () => props.siteEvaluationId,
   { showCompleted: true },
 )
-const canRecord = computed(() => work.value?.id === props.siteEvaluationId && work.value.status === 'IN_PROGRESS')
-const phone = computed(() => work.value?.clientPhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'))
+
+const canRecord = computed(
+  () => work.value?.id === props.siteEvaluationId && work.value.status === 'IN_PROGRESS',
+)
+
+const completedRecord = computed(() => work.value?.completedRecord)
+const quoteOutcome = computed(() => completedRecord.value?.quoteOutcome)
+
+const phone = computed(() =>
+  work.value?.clientPhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'),
+)
+
+function formatCurrency(amount: number): string {
+  return new Intl.NumberFormat(locale.value === 'fr' ? 'fr-CA' : 'en-CA', {
+    style: 'currency',
+    currency: 'CAD',
+  }).format(amount)
+}
 
 function recordEvaluation() {
   if (!canRecord.value) return
+
   store.start(props.siteEvaluationId)
+
   void router.push({
     name: 'subcontractor-surface-evaluation',
     params: { siteEvaluationId: props.siteEvaluationId },
@@ -32,42 +57,221 @@ function recordEvaluation() {
   <div class="owner-main detail-page">
     <h1>{{ t('surfaceEvaluation.workDetails.title') }}</h1>
 
-    <StatusNotice v-if="loading" :title="t('surfaceEvaluation.load.loading')" data-test="detail-loading" />
+    <StatusNotice
+      v-if="loading"
+      :title="t('surfaceEvaluation.load.loading')"
+      data-test="detail-loading"
+    />
 
     <StatusNotice
       v-else-if="unavailable"
-      :title="t(noLongerAssigned ? 'surfaceEvaluation.workDetails.notAssigned' : 'surfaceEvaluation.unavailable.warning')"
+      :title="t(noLongerAssigned
+        ? 'surfaceEvaluation.workDetails.notAssigned'
+        : 'surfaceEvaluation.unavailable.warning')"
       tone="error"
       data-test="detail-load-error"
     />
-    <StatusNotice v-else-if="loadError" tone="error" :title="t(loadError)" data-test="detail-load-error" />
+
+    <StatusNotice
+      v-else-if="loadError"
+      tone="error"
+      :title="t(loadError)"
+      data-test="detail-load-error"
+    />
 
     <template v-else-if="work">
       <div class="owner-page-heading">
-        <p>{{ t('surfaceEvaluation.workDetails.context', { id: work.quoteRequestId, client: work.clientName, city: work.city }) }}</p>
+        <p>
+          {{ t('surfaceEvaluation.workDetails.context', {
+            id: work.quoteRequestId,
+            client: work.clientName,
+            city: work.city,
+          }) }}
+        </p>
       </div>
+
       <p class="instructions">{{ t('surfaceEvaluation.workDetails.intro') }}</p>
 
       <article class="owner-card visit-summary" data-test="detail-card">
         <h2>{{ t('surfaceEvaluation.workDetails.evaluation', { id: work.quoteRequestId }) }}</h2>
+
         <div>
-          <p>{{ t(canRecord ? 'surfaceEvaluation.workDetails.pending' : 'surfaceEvaluation.workDetails.completed') }} · {{ t('surfaceEvaluation.workDetails.at', { client: work.clientName }) }}</p>
-          <p><time :datetime="work.startsAt">{{ d(new Date(work.startsAt), 'submittedAt') }}</time></p>
           <p>
-            {{ t('surfaceEvaluation.address', { street: work.street, city: work.city, province: work.province, postalCode: work.postalCode }) }} ·
-            <a :href="`tel:${work.clientPhone}`" data-test="detail-phone">{{ phone }}</a>
+            {{ t(canRecord
+              ? 'surfaceEvaluation.workDetails.pending'
+              : 'surfaceEvaluation.workDetails.completed') }}
+            ·
+            {{ t('surfaceEvaluation.workDetails.at', { client: work.clientName }) }}
+          </p>
+
+          <p>
+            <time :datetime="work.startsAt">
+              {{ d(new Date(work.startsAt), 'submittedAt') }}
+            </time>
+          </p>
+
+          <p v-if="completedRecord?.completedAt">
+            {{ t('surfaceEvaluation.workDetails.completed') }}
+            ·
+            <time :datetime="completedRecord.completedAt">
+              {{ d(new Date(completedRecord.completedAt), 'submittedAt') }}
+            </time>
+          </p>
+
+          <p>
+            {{ t('surfaceEvaluation.address', {
+              street: work.street,
+              city: work.city,
+              province: work.province,
+              postalCode: work.postalCode,
+            }) }}
+            ·
+            <a :href="`tel:${work.clientPhone}`" data-test="detail-phone">
+              {{ phone }}
+            </a>
           </p>
         </div>
       </article>
 
+      <section
+        v-if="completedRecord"
+        class="visit"
+        aria-labelledby="completed-evaluation-title"
+        data-test="completed-evaluation"
+      >
+        <h2 id="completed-evaluation-title">
+          {{ t('surfaceEvaluation.workDetails.completedDetails') }}
+        </h2>
+
+        <div class="detail-list">
+          <p>
+            <strong>{{ t('surfaceEvaluation.installation.difficulty') }}:</strong>
+            {{ completedRecord.installationDifficulty }}
+          </p>
+
+          <p>
+            <strong>{{ t('surfaceEvaluation.installation.hours') }}:</strong>
+            {{ completedRecord.expectedWorkHours }}
+          </p>
+
+          <div v-if="completedRecord.siteNotes">
+            <strong>{{ t('surfaceEvaluation.installation.notes') }}:</strong>
+            <p>{{ completedRecord.siteNotes }}</p>
+          </div>
+        </div>
+
+        <div class="measurements">
+          <h3>{{ t('surfaceEvaluation.recorded') }}</h3>
+
+          <article
+            v-for="(measurement, index) in completedRecord.windowMeasurements"
+            :key="measurement.id"
+            class="measurement-card"
+          >
+            <h4>
+              {{ t('surfaceEvaluation.rowTitle', { row: index + 1 }) }}
+            </h4>
+
+            <p>{{ measurement.location }}</p>
+
+            <p>
+              {{ t('surfaceEvaluation.fields.width.label') }}:
+              {{ measurement.width }}
+            </p>
+
+            <p>
+              {{ t('surfaceEvaluation.fields.height.label') }}:
+              {{ measurement.height }}
+            </p>
+
+            <p>
+              {{ t('surfaceEvaluation.fields.quantity.label') }}:
+              {{ measurement.quantity }}
+            </p>
+
+            <p>
+              {{ t('surfaceEvaluation.fields.recommendedFilm.label') }}:
+              {{ t(`surfaceEvaluation.films.${measurement.recommendedFilm}`) }}
+            </p>
+
+            <p>
+              {{ t('surfaceEvaluation.material', {
+                amount: measurement.materialAmount,
+                unit: measurement.materialUnit,
+              }) }}
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section
+        v-if="quoteOutcome"
+        class="visit quote-section"
+        aria-labelledby="quote-title"
+        data-test="quote-outcome"
+      >
+        <h2 id="quote-title">
+          {{ t('surfaceEvaluation.workDetails.quoteTitle') }}
+        </h2>
+
+        <template v-if="quoteOutcome.status === 'DRAFT_READY' && quoteOutcome.draftQuote">
+          <div class="quote-success">
+            <h3>{{ t('surfaceEvaluation.workDetails.quoteReady') }}</h3>
+
+            <p>{{ t('surfaceEvaluation.workDetails.quoteReadyHelp') }}</p>
+
+            <dl class="quote-details">
+              <div>
+                <dt>{{ t('surfaceEvaluation.workDetails.quoteId') }}</dt>
+                <dd>{{ quoteOutcome.draftQuote.quoteId }}</dd>
+              </div>
+
+              <div>
+                <dt>{{ t('surfaceEvaluation.workDetails.quoteTotal') }}</dt>
+                <dd>{{ formatCurrency(quoteOutcome.draftQuote.totalAmount) }}</dd>
+              </div>
+
+              <div>
+                <dt>{{ t('surfaceEvaluation.workDetails.quoteStatus') }}</dt>
+                <dd>{{ t('surfaceEvaluation.workDetails.draft') }}</dd>
+              </div>
+            </dl>
+
+            <p class="quote-notice">
+              {{ t('surfaceEvaluation.workDetails.quoteNotSent') }}
+            </p>
+          </div>
+        </template>
+
+        <StatusNotice
+          v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'"
+          tone="error"
+          :title="t('surfaceEvaluation.workDetails.quoteFailed')"
+        />
+
+        <p v-else>
+          {{ t('surfaceEvaluation.workDetails.quoteUnknown') }}
+        </p>
+      </section>
+
       <section v-if="canRecord" class="visit" aria-labelledby="visit-title">
-        <h2 id="visit-title">{{ t('surfaceEvaluation.workDetails.visitTitle') }}</h2>
+        <h2 id="visit-title">
+          {{ t('surfaceEvaluation.workDetails.visitTitle') }}
+        </h2>
+
         <p>{{ t('surfaceEvaluation.workDetails.visitHelp') }}</p>
-        <button type="button" class="owner-button" @click="recordEvaluation">{{ t('surfaceEvaluation.workDetails.record') }}</button>
+
+        <button type="button" class="owner-button" @click="recordEvaluation">
+          {{ t('surfaceEvaluation.workDetails.record') }}
+        </button>
       </section>
     </template>
 
-    <RouterLink :to="{ name: 'subcontractor-work' }" class="owner-button owner-button--secondary back" data-test="detail-back">
+    <RouterLink
+      :to="{ name: 'subcontractor-work' }"
+      class="owner-button owner-button--secondary back"
+      data-test="detail-back"
+    >
       {{ t('surfaceEvaluation.backToWork') }}
     </RouterLink>
   </div>
@@ -115,6 +319,48 @@ function recordEvaluation() {
   width: min(320px, 100%);
 }
 
+.detail-list,
+.measurements {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.measurement-card {
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-background);
+}
+
+.measurement-card h4 {
+  margin-bottom: var(--space-8);
+}
+
+.quote-success {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.quote-details {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.quote-details div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-16);
+}
+
+.quote-details dd {
+  font-weight: 600;
+  text-align: right;
+}
+
+.quote-notice {
+  font-weight: 600;
+}
+
 .back {
   justify-self: start;
   width: min(340px, 100%);
@@ -130,6 +376,15 @@ function recordEvaluation() {
   .visit .owner-button,
   .back {
     width: 100%;
+  }
+
+  .quote-details div {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .quote-details dd {
+    text-align: left;
   }
 }
 </style>

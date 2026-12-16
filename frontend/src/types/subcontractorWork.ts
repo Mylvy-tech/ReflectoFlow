@@ -1,3 +1,4 @@
+
 export interface AssignedWork {
   type: 'SITE_EVALUATION'
   id: number
@@ -11,6 +12,53 @@ export interface AssignedWork {
   startsAt: string
   endsAt: string
   status: 'IN_PROGRESS' | 'COMPLETED'
+  completedRecord?: CompletedSiteEvaluationRecord | null
+}
+
+export type QuoteOutcomeStatus =
+  | 'DRAFT_READY'
+  | 'CALCULATION_FAILED'
+  | 'UNKNOWN'
+
+export interface DraftQuoteSummary {
+  quoteId: number
+  materialAmount: number
+  labourAmount: number
+  subtotal: number
+  gstRate: number
+  gstAmount: number
+  qstRate: number
+  qstAmount: number
+  totalAmount: number
+  labourHours: number
+  hourlyRate: number
+  status: string
+}
+
+export interface QuoteOutcome {
+  status: QuoteOutcomeStatus
+  draftQuote: DraftQuoteSummary | null
+}
+
+export interface WindowMeasurement {
+  id: number
+  location: string
+  width: number
+  height: number
+  quantity: number
+  surfaceType: string
+  recommendedFilm: string
+  materialAmount: number | null
+  materialUnit: string
+}
+
+export interface CompletedSiteEvaluationRecord {
+  completedAt: string
+  installationDifficulty: string
+  expectedWorkHours: number
+  siteNotes: string
+  windowMeasurements: WindowMeasurement[]
+  quoteOutcome: QuoteOutcome
 }
 
 export interface WorkNotification {

@@ -1,3 +1,4 @@
+
 package com.mylvy.reflectoflow.MappingLayer.SubcontractorWork;
 
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
@@ -9,27 +10,34 @@ import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.AssignedWorkRe
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.CompletedSiteEvaluationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.NotificationResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.WindowMeasurementResponseModel;
+
 import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 @Mapper(componentModel = "spring")
 public interface SubcontractorWorkResponseMapper {
+
     @Mapping(target = "type", constant = "SITE_EVALUATION")
     @Mapping(target = ".", source = "assigned.evaluation")
     @Mapping(target = ".", source = "assigned.quoteRequest.serviceAddress")
-    @Mapping(target = "quoteRequestId", source = "assigned.quoteRequest.quoteRequestIdentifier.quoteRequestId")
+    @Mapping(target = "quoteRequestId",
+            source = "assigned.quoteRequest.quoteRequestIdentifier.quoteRequestId")
     @Mapping(target = "clientName", source = "assigned.quoteRequest.name")
     @Mapping(target = "clientPhone", source = "assigned.quoteRequest.phone")
-    AssignedWorkResponseModel toAssignedWork(AssignedSiteEvaluation assigned,
-                                              CompletedSiteEvaluationResponseModel completedRecord);
+    AssignedWorkResponseModel toAssignedWork(
+            AssignedSiteEvaluation assigned,
+            CompletedSiteEvaluationResponseModel completedRecord);
 
-    CompletedSiteEvaluationResponseModel toCompletedRecord(SiteEvaluation siteEvaluation,
-                                                          List<WindowMeasurement> windowMeasurements,
-                                                          QuoteOutcomeResponseDTO quoteOutcome);
+    CompletedSiteEvaluationResponseModel toCompletedRecord(
+            SiteEvaluation siteEvaluation,
+            List<WindowMeasurement> windowMeasurements,
+            QuoteOutcomeResponseDTO quoteOutcome);
 
     @Mapping(target = "lengthUnit", constant = "cm")
     WindowMeasurementResponseModel toWindowMeasurement(WindowMeasurement measurement);
 
-    NotificationResponseModel toNotification(SubcontractorNotificationView notification);
+    NotificationResponseModel toNotification(
+            SubcontractorNotificationView notification);
 }

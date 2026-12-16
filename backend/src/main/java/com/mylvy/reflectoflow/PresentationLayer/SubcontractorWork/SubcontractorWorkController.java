@@ -1,3 +1,4 @@
+
 package com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork;
 
 import com.mylvy.reflectoflow.BusinessLayer.SubcontractorWorkService;
@@ -27,11 +28,14 @@ public class SubcontractorWorkController {
     }
 
     @GetMapping(value = "/work", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Flux<AssignedWorkResponseModel> getAssignedWork(@AuthenticationPrincipal Jwt jwt,
-                                                           @RequestParam(required = false) SiteEvaluationStatus status) {
+    public Flux<AssignedWorkResponseModel> getAssignedWork(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) SiteEvaluationStatus status) {
+
         if (status == SiteEvaluationStatus.COMPLETED) {
             return subcontractorWorkService.getCompletedWork(jwt.getSubject());
         }
+
         return subcontractorWorkService.getAssignedWork(jwt.getSubject());
     }
 
@@ -42,7 +46,9 @@ public class SubcontractorWorkController {
 
     @PostMapping("/notifications/{notificationId}/read")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public Mono<Void> dismissNotification(@AuthenticationPrincipal Jwt jwt, @PathVariable int notificationId) {
+    public Mono<Void> dismissNotification(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable int notificationId) {
         return subcontractorWorkService.dismissNotification(jwt.getSubject(), notificationId);
     }
 }

@@ -4,17 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
 import { ApiError } from '@/services/api'
-import { dismissNotification, listMyNotifications, listMyWork } from '@/services/subcontractorWorkService'
+import {
+  dismissNotification,
+  listMyCompletedWork,
+  listMyNotifications,
+  listMyWork,
+} from '@/services/subcontractorWorkService'
 import type { AssignedWork, WorkNotification } from '@/types/subcontractorWork'
 import SubcontractorWorkView from '../SubcontractorWorkView.vue'
 
 vi.mock('@/services/subcontractorWorkService', () => ({
   listMyWork: vi.fn<typeof listMyWork>(),
+  listMyCompletedWork: vi.fn<typeof listMyCompletedWork>(),
   listMyNotifications: vi.fn<typeof listMyNotifications>(),
   dismissNotification: vi.fn<typeof dismissNotification>(),
 }))
 
 const workMock = vi.mocked(listMyWork)
+const completedMock = vi.mocked(listMyCompletedWork)
 const notificationsMock = vi.mocked(listMyNotifications)
 const dismissMock = vi.mocked(dismissNotification)
 
@@ -32,6 +39,22 @@ const evaluation: AssignedWork = {
   status: 'IN_PROGRESS',
   quoteRequestId: 'request-1',
 }
+
+// Adjust the completedRecord fields below if your type is different
+const completedEvaluation = {
+  ...evaluation,
+  id: 9,
+  clientName: 'Jean Gagnon',
+  status: 'COMPLETED',
+  completedRecord: {
+    completedAt: '2099-01-16T14:00:00Z',
+    installationDifficulty: 'EASY',
+    expectedWorkHours: 3,
+    siteNotes: null,
+    windowMeasurements: [],
+    quoteOutcome: { status: 'CALCULATION_FAILED', draftQuote: null },
+  },
+} as unknown as AssignedWork
 
 const moved: WorkNotification = {
   id: 3,
@@ -71,6 +94,7 @@ describe('SubcontractorWorkView', () => {
   beforeEach(() => {
     i18n.global.locale.value = 'fr'
     workMock.mockResolvedValue([evaluation])
+    completedMock.mockResolvedValue([])
     notificationsMock.mockResolvedValue([])
   })
 
@@ -92,6 +116,7 @@ describe('SubcontractorWorkView', () => {
     expect(item.findComponent(RouterLinkStub).props('to'))
       .toEqual({ name: 'subcontractor-site-evaluation', params: { siteEvaluationId: 5 } })
     expect(workMock).toHaveBeenCalledWith('sub-token', 'fr')
+    expect(completedMock).toHaveBeenCalledWith('sub-token', 'fr')
   })
 
   it('waits for the account to be linked, then loads the assignments', async () => {
@@ -101,12 +126,14 @@ describe('SubcontractorWorkView', () => {
     await flushPromises()
 
     expect(workMock).not.toHaveBeenCalled()
+    expect(completedMock).not.toHaveBeenCalled()
     expect(wrapper.find('[data-test="work-loading"]').exists()).toBe(true)
 
     finishLink()
     await flushPromises()
 
     expect(workMock).toHaveBeenCalledOnce()
+    expect(completedMock).toHaveBeenCalledOnce()
     expect(wrapper.find('[data-test="work-item"]').exists()).toBe(true)
   })
 
@@ -133,6 +160,26 @@ describe('SubcontractorWorkView', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-test="work-empty"]').text()).toBe('Aucun travail assigné pour le moment.')
+  })
+
+  it('says when there is no completed work', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="completed-work-empty"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="completed-work-item"]').exists()).toBe(false)
+  })
+
+  it('lists completed work separately from upcoming work', async () => {
+    completedMock.mockResolvedValue([completedEvaluation])
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-test="work-item"]')).toHaveLength(1)
+    expect(wrapper.findAll('[data-test="completed-work-item"]')).toHaveLength(1)
+    expect(wrapper.get('[data-test="completed-work-item"]').text()).toContain('Jean Gagnon')
+    expect(wrapper.find('[data-test="completed-work-empty"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="completed-details"]').exists()).toBe(true)
   })
 
   it('shows what changed and hides a notification once dismissed', async () => {
