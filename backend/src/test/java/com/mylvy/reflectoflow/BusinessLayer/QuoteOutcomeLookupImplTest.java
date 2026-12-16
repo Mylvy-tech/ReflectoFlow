@@ -1,9 +1,9 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteOutcomeStatus;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -57,22 +57,18 @@ class QuoteOutcomeLookupImplTest {
                         quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
                 )
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.getStatus());
+                    assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.status());
 
-                    assertEquals(QUOTE_ID, outcome.getDraftQuote().getQuoteId());
-                    assertEquals(new BigDecimal("1000.00"),
-                            outcome.getDraftQuote().getMaterialAmount());
-                    assertEquals(new BigDecimal("100.00"),
-                            outcome.getDraftQuote().getLabourAmount());
-                    assertEquals(new BigDecimal("1100.00"),
-                            outcome.getDraftQuote().getSubtotal());
-                    assertEquals(new BigDecimal("55.00"),
-                            outcome.getDraftQuote().getGstAmount());
-                    assertEquals(new BigDecimal("109.73"),
-                            outcome.getDraftQuote().getQstAmount());
-                    assertEquals(new BigDecimal("1264.73"),
-                            outcome.getDraftQuote().getTotalAmount());
-                    assertEquals("DRAFT", outcome.getDraftQuote().getStatus());
+                    QuoteDetailsResponseDTO draftQuote = outcome.draftQuote();
+
+                    assertEquals(QUOTE_ID, draftQuote.getQuoteId());
+                    assertEquals(new BigDecimal("1000.00"), draftQuote.getMaterialAmount());
+                    assertEquals(new BigDecimal("100.00"), draftQuote.getLabourAmount());
+                    assertEquals(new BigDecimal("1100.00"), draftQuote.getSubtotal());
+                    assertEquals(new BigDecimal("55.00"), draftQuote.getGstAmount());
+                    assertEquals(new BigDecimal("109.73"), draftQuote.getQstAmount());
+                    assertEquals(new BigDecimal("1264.73"), draftQuote.getTotalAmount());
+                    assertEquals("DRAFT", draftQuote.getStatus());
                 })
                 .verifyComplete();
 
@@ -90,8 +86,8 @@ class QuoteOutcomeLookupImplTest {
                         quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
                 )
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.getStatus());
-                    assertNull(outcome.getDraftQuote());
+                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
+                    assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
     }
@@ -107,8 +103,8 @@ class QuoteOutcomeLookupImplTest {
                         quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
                 )
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.getStatus());
-                    assertNull(outcome.getDraftQuote());
+                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
+                    assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
     }
@@ -122,8 +118,8 @@ class QuoteOutcomeLookupImplTest {
                         quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
                 )
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.getStatus());
-                    assertNull(outcome.getDraftQuote());
+                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
+                    assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
     }
@@ -132,31 +128,30 @@ class QuoteOutcomeLookupImplTest {
     void shouldReturnUnknownWhenQuoteStatusIsNull() {
         quote.setStatus(null);
 
-        when(quoteRepository.findBySiteEvaluationId(10))
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
 
-        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(10))
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.getStatus());
-                    assertNull(outcome.getDraftQuote());
+                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
+                    assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
 
-        verify(quoteRepository).findBySiteEvaluationId(10);
+        verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
     }
 
     @Test
     void shouldPropagateRepositoryError() {
         RuntimeException exception = new RuntimeException("Database error");
 
-        when(quoteRepository.findBySiteEvaluationId(10))
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.error(exception));
 
-        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(10))
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .expectErrorMatches(error -> error == exception)
                 .verify();
 
-        verify(quoteRepository).findBySiteEvaluationId(10);
+        verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
     }
-
 }

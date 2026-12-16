@@ -5,6 +5,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.MappingLayer.SubcontractorWork.SubcontractorWorkResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
@@ -156,11 +157,10 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     }
 
     private boolean isConsistentQuoteOutcome(QuoteOutcomeResponseDTO outcome) {
-        QuoteSummaryResponseDTO draftQuote = outcome.draftQuote();
-
+        QuoteDetailsResponseDTO draftQuote = outcome.draftQuote();
         return switch (outcome.status()) {
             case DRAFT_READY -> draftQuote != null
-                    && "DRAFT".equals(draftQuote.status());
+                    && "DRAFT".equals(draftQuote.getStatus());
             case CALCULATION_FAILED, UNKNOWN -> draftQuote == null;
             case null -> false;
         };
