@@ -198,7 +198,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     expect(row()).toContain('Private window')
 
     account.value = null
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('quote-request'), { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'), { timeout: 5000 })
     account.value = { ...subcontractor }
     await router.push(detailsUrl)
     await click('Record site evaluation')

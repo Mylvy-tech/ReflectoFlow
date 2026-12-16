@@ -36,7 +36,7 @@ test('the Owner gets feedback and can retry when sign-out fails', async ({
   await page.getByRole('button', { name: fr.switchLanguage }).click()
   await expect(feedback).toHaveText('Could not sign out. Try again.')
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.waitForURL('/quote-request')
+  await page.waitForURL('/')
 })
 
 function formContact(email: string) {
@@ -163,7 +163,7 @@ guestTest('a signed-out visitor cannot open the Add Subcontractor form', async (
   page, addSubcontractorPage,
 }) => {
   await addSubcontractorPage.goto()
-  await expect(page).toHaveURL('/quote-request')
+  await expect(page).toHaveURL('/sign-in')
   await expect(addSubcontractorPage.heading()).toBeHidden()
 })
 
