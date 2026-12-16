@@ -613,7 +613,25 @@
       "loading": "Loading the site evaluation…",
       "failed": "The site evaluation could not be loaded.",
       "network": "Check your connection and try again."
-    }
+    },
+    "result": {
+  "completedBadge": "Evaluation completed",
+  "title": "Evaluation submitted",
+  "intro": "Your site evaluation has been saved.",
+  "loadError": "The saved evaluation details could not be loaded. Please return to your assigned work and try again.",
+  "quoteReady": "Draft quote created",
+  "draftTitle": "Quote ready for review",
+  "quoteNumber": "Quote number",
+  "total": "Estimated total",
+  "quoteStatus": "Status",
+  "reviewNotice": "The draft quote is saved and ready for the Owner to review. It has not been sent to the client.",
+  "saved": "Evaluation saved successfully",
+  "calculationFailedTitle": "Draft quote could not be created",
+  "calculationFailedMessage": "Your site evaluation was saved, but the automatic quote calculation could not be completed. The Owner can review the evaluation.",
+  "pendingTitle": "Quote status unavailable",
+  "pendingMessage": "Your evaluation is saved, but the quote result is not currently available. The Owner can review the saved evaluation."
+}
+
   },
   "siteEvaluation": {
     "editTitle": "Change the evaluation",
@@ -693,5 +711,18 @@
       "IN_PROGRESS": "To do",
       "COMPLETED": "Completed"
     }
-  }
+  },
+  "completedAt": "Completed on",
+"completedDetails": "Completed evaluation details",
+"quoteTitle": "Automatic quote calculation",
+"quoteReady": "Draft quote created successfully",
+"quoteReadyHelp": "The quote has been calculated and saved as a draft. It is ready for the Owner to review.",
+"quoteId": "Quote number",
+"quoteTotal": "Total amount",
+"quoteStatus": "Quote status",
+"draft": "Draft — ready for review",
+"quoteNotSent": "This quote has not been sent to the client. It will only be shared after the Owner reviews and sends it.",
+"quoteFailed": "The evaluation was saved, but quote calculation failed.",
+"quoteUnknown": "The evaluation was saved. The quote outcome is not currently available."
+  
 }

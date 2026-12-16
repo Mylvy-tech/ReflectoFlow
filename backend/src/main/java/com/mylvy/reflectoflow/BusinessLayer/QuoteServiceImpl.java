@@ -1,0 +1,232 @@
+
+package com.mylvy.reflectoflow.BusinessLayer;
+
+import com.mylvy.reflectoflow.BusinessLayer.quotePricing.QuotePricingService;
+import com.mylvy.reflectoflow.DataLayer.quote.Quote;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
+import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.reactive.TransactionalOperator;
+
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+@Service
+public class QuoteServiceImpl implements QuoteService {
+
+    private static final BigDecimal GST_RATE = new BigDecimal("0.0500");
+    private static final BigDecimal QST_RATE = new BigDecimal("0.09975");
+    private static final BigDecimal CM2_TO_M2 = new BigDecimal("10000");
+
+    private static final int MONEY_SCALE = 2;
+    private static final int AREA_SCALE = 4;
+
+    private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_UP;
+
+    private final SiteEvaluationRepository siteEvaluationRepository;
+    private final WindowMeasurementRepository windowMeasurementRepository;
+    private final QuoteRepository quoteRepository;
+    private final QuoteLineRepository quoteLineRepository;
+    private final QuotePricingService quotePricingService;
+    private final TransactionalOperator transactionalOperator;
+
+    public QuoteServiceImpl(
+            SiteEvaluationRepository siteEvaluationRepository,
+            WindowMeasurementRepository windowMeasurementRepository,
+            QuoteRepository quoteRepository,
+            QuoteLineRepository quoteLineRepository,
+            QuotePricingService quotePricingService,
+            TransactionalOperator transactionalOperator) {
+
+        this.siteEvaluationRepository = siteEvaluationRepository;
+        this.windowMeasurementRepository = windowMeasurementRepository;
+        this.quoteRepository = quoteRepository;
+        this.quoteLineRepository = quoteLineRepository;
+        this.quotePricingService = quotePricingService;
+        this.transactionalOperator = transactionalOperator;
+    }
+
+    @Override
+    public Mono<Quote> calculateQuote(int siteEvaluationId) {
+
+        return quoteRepository.findBySiteEvaluationId(siteEvaluationId)
+                .map(this::toQuote)
+                .switchIfEmpty(
+                        siteEvaluationRepository.findById(siteEvaluationId)
+                                .switchIfEmpty(Mono.error(
+                                        new IllegalArgumentException(
+                                                "Site evaluation not found: " + siteEvaluationId)))
+                                .flatMap(this::calculateAndSaveQuote)
+                )
+                .as(transactionalOperator::transactional);
+    }
+
+    private Mono<Quote> calculateAndSaveQuote(SiteEvaluation evaluation) {
+
+        if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
+            return Mono.error(new IllegalStateException(
+                    "A quote can only be calculated for a completed site evaluation."));
+        }
+
+        if (evaluation.expectedWorkHours() == null
+                || evaluation.expectedWorkHours().compareTo(BigDecimal.ZERO) <= 0) {
+            return Mono.error(new IllegalStateException(
+                    "The site evaluation must have valid estimated work hours."));
+        }
+
+        return windowMeasurementRepository
+                .findAllBySiteEvaluationIdOrderById(evaluation.id())
+                .collectList()
+                .filter(windows -> !windows.isEmpty())
+                .switchIfEmpty(Mono.error(new IllegalStateException(
+                        "The site evaluation has no window measurements.")))
+                .flatMap(windows -> calculateAmounts(evaluation, windows));
+    }
+
+    private Mono<Quote> calculateAmounts(
+            SiteEvaluation evaluation,
+            List<WindowMeasurement> windows) {
+
+        Mono<LabourRateResponseDTO> labourRateMono =
+                quotePricingService.getLabourRate()
+                        .switchIfEmpty(Mono.error(new IllegalStateException(
+                                "No labour rate is configured.")));
+
+        return Flux.fromIterable(windows)
+                .flatMap(this::calculateQuoteLine)
+                .collectList()
+                .zipWith(labourRateMono)
+                .flatMap(tuple -> {
+
+                    List<QuoteLine> quoteLines = tuple.getT1();
+                    LabourRateResponseDTO labourRate = tuple.getT2();
+
+                    BigDecimal materialAmount = quoteLines.stream()
+                            .map(QuoteLine::getLineTotal)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    BigDecimal labourHours = evaluation.expectedWorkHours();
+
+                    BigDecimal hourlyRate = labourRate.getHourlyRate();
+
+                    BigDecimal labourAmount = labourHours
+                            .multiply(hourlyRate)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    BigDecimal subtotal = materialAmount
+                            .add(labourAmount)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    BigDecimal gstAmount = subtotal
+                            .multiply(GST_RATE)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    BigDecimal qstAmount = subtotal
+                            .multiply(QST_RATE)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    BigDecimal totalAmount = subtotal
+                            .add(gstAmount)
+                            .add(qstAmount)
+                            .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+                    QuoteEntity quote = new QuoteEntity(
+                            null,
+                            evaluation.id(),
+                            "DRAFT",
+                            materialAmount,
+                            labourAmount,
+                            subtotal,
+                            GST_RATE,
+                            gstAmount,
+                            QST_RATE,
+                            qstAmount,
+                            totalAmount,
+                            labourHours,
+                            hourlyRate,
+                            Instant.now()
+                    );
+
+                    return quoteRepository.save(quote)
+                            .flatMap(savedQuote -> {
+
+                                quoteLines.forEach(line ->
+                                        line.setQuoteId(savedQuote.getId()));
+
+                                return quoteLineRepository.saveAll(quoteLines)
+                                        .then(Mono.just(toQuote(savedQuote)));
+                            });
+                });
+    }
+
+    private Mono<QuoteLine> calculateQuoteLine(WindowMeasurement window) {
+
+        if (window.getWidth() == null
+                || window.getHeight() == null
+                || window.getWidth().compareTo(BigDecimal.ZERO) <= 0
+                || window.getHeight().compareTo(BigDecimal.ZERO) <= 0
+                || window.getQuantity() <= 0
+                || window.getRecommendedFilm() == null) {
+
+            return Mono.error(new IllegalStateException(
+                    "Invalid window measurement: " + window.getId()));
+        }
+
+        String filmType = window.getRecommendedFilm().name();
+
+        return quotePricingService.getFilmPrice(filmType)
+                .switchIfEmpty(Mono.error(new IllegalStateException(
+                        "No configured price for film type: " + filmType)))
+                .map(filmPrice -> createQuoteLine(window, filmPrice));
+    }
+
+    private QuoteLine createQuoteLine(
+            WindowMeasurement window,
+            FilmPriceResponseDTO filmPrice) {
+
+        BigDecimal areaSqm = window.getWidth()
+                .multiply(window.getHeight())
+                .multiply(BigDecimal.valueOf(window.getQuantity()))
+                .divide(CM2_TO_M2, AREA_SCALE, ROUNDING_MODE);
+
+        BigDecimal pricePerSqm = filmPrice.getPricePerSqm();
+
+        BigDecimal lineTotal = areaSqm
+                .multiply(pricePerSqm)
+                .setScale(MONEY_SCALE, ROUNDING_MODE);
+
+        return new QuoteLine(
+                null,
+                null,
+                window.getId(),
+                filmPrice.getFilmType(),
+                areaSqm,
+                pricePerSqm,
+                lineTotal
+        );
+    }
+
+    private Quote toQuote(QuoteEntity entity) {
+        return new Quote(
+                entity.getId(),
+                entity.getTotalAmount(),
+                entity.getStatus()
+        );
+    }
+}

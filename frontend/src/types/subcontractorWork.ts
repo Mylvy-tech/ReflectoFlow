@@ -11,6 +11,44 @@ export interface AssignedWork {
   startsAt: string
   endsAt: string
   status: 'IN_PROGRESS' | 'COMPLETED'
+  completedAt?: string
+  completedRecord?: CompletedSiteEvaluationRecord | null
+}
+
+export type QuoteOutcomeStatus =
+  | 'DRAFT_READY'
+  | 'CALCULATION_FAILED'
+  | 'UNKNOWN'
+
+export interface DraftQuoteSummary {
+  quoteId: number
+  totalAmount: number
+  status: string
+}
+
+export interface QuoteOutcome {
+  status: QuoteOutcomeStatus
+  draftQuote?: DraftQuoteSummary | null
+}
+
+export interface WindowMeasurement {
+  location: string
+  width: number
+  height: number
+  lengthUnit: string
+  quantity: number
+  surfaceType: string
+  recommendedFilm: string
+  materialAmount: number | null
+  materialUnit: string
+}
+
+export interface CompletedSiteEvaluationRecord {
+  windowMeasurements: WindowMeasurement[]
+  installationDifficulty: string
+  expectedWorkHours: number
+  siteNotes: string
+  quoteOutcome: QuoteOutcome
 }
 
 export interface WorkNotification {

@@ -144,6 +144,12 @@ const router = createRouter({
           props: evaluationProps,
           meta: { evaluationWorksheet: true },
         },
+        {
+  path: 'work/:siteEvaluationId(\\d+)/result',
+  name: 'subcontractor-evaluation-result',
+  component: () => import('../views/subcontractor/EvaluationResultView.vue'),
+  props: evaluationProps,
+},
       ],
     },
   ],

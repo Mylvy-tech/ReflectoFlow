@@ -613,7 +613,25 @@
       "loading": "Chargement de l’évaluation…",
       "failed": "Impossible de charger l’évaluation.",
       "network": "Vérifiez votre connexion et réessayez."
-    }
+    }, 
+    "result": {
+  "completedBadge": "Évaluation terminée",
+  "title": "Évaluation soumise",
+  "intro": "Votre évaluation du site a été enregistrée.",
+  "loadError": "Les détails de l’évaluation enregistrée n’ont pas pu être chargés. Retournez à vos travaux assignés et réessayez.",
+  "quoteReady": "Soumission préliminaire créée",
+  "draftTitle": "Soumission prête à être vérifiée",
+  "quoteNumber": "Numéro de soumission",
+  "total": "Total estimé",
+  "quoteStatus": "Statut",
+  "reviewNotice": "La soumission préliminaire est enregistrée et prête à être vérifiée par le propriétaire. Elle n’a pas été envoyée au client.",
+  "saved": "Évaluation enregistrée avec succès",
+  "calculationFailedTitle": "La soumission préliminaire n’a pas pu être créée",
+  "calculationFailedMessage": "Votre évaluation du site a été enregistrée, mais le calcul automatique de la soumission n’a pas abouti. Le propriétaire peut consulter l’évaluation.",
+  "pendingTitle": "Statut de la soumission indisponible",
+  "pendingMessage": "Votre évaluation est enregistrée, mais le résultat de la soumission n’est pas disponible actuellement. Le propriétaire peut consulter l’évaluation enregistrée."
+}
+
   },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
@@ -693,5 +711,17 @@
       "IN_PROGRESS": "À faire",
       "COMPLETED": "Terminée"
     }
-  }
+  },
+  "completedAt": "Terminée le",
+"completedDetails": "Détails de l’évaluation terminée",
+"quoteTitle": "Calcul automatique de la soumission",
+"quoteReady": "Brouillon de soumission créé avec succès",
+"quoteReadyHelp": "La soumission a été calculée et enregistrée comme brouillon. Elle est prête à être examinée par le propriétaire.",
+"quoteId": "Numéro de soumission",
+"quoteTotal": "Montant total",
+"quoteStatus": "État de la soumission",
+"draft": "Brouillon — prêt à être examiné",
+"quoteNotSent": "Cette soumission n’a pas été envoyée au client. Elle lui sera communiquée uniquement après sa vérification et son envoi par le propriétaire.",
+"quoteFailed": "L’évaluation a été enregistrée, mais le calcul de la soumission a échoué.",
+"quoteUnknown": "L’évaluation a été enregistrée. Le résultat du calcul de la soumission n’est pas disponible pour le moment."
 }
