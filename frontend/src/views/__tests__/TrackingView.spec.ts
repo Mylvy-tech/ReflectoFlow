@@ -29,7 +29,7 @@ async function mountPage(language: 'fr' | 'en' = 'en') {
 describe('TrackingView', () => {
   it('shows the sent quote and expiry without subcontractor controls', async () => {
     getTrackedRequestMock.mockResolvedValue({ ...REQUEST, status: 'QUOTED' })
-    const fetchQuote = vi.fn().mockResolvedValue(Response.json({
+    const fetchQuote = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
       details: { quoteId: 42, status: 'SENT', labourHours: 1, hourlyRate: 40, labourAmount: 40,
         materialAmount: 60, subtotal: 100, gstAmount: 5, qstAmount: 9.98, totalAmount: 114.98 },
       lines: [{ filmType: 'Solar', areaSqm: 2, pricePerSqm: 30, lineTotal: 60 }],

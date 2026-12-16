@@ -17,7 +17,7 @@ function response(status: string) {
 
 async function open() {
   i18n.global.locale.value = 'en'
-  const fetchMock = vi.fn().mockResolvedValueOnce(response('DRAFT'))
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(response('DRAFT'))
   vi.stubGlobal('fetch', fetchMock)
   const wrapper = mount(QuoteReview, {
     props: { quoteId: 42, client: 'Marie' },
