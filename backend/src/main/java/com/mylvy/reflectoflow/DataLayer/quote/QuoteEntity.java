@@ -61,4 +61,10 @@ public class QuoteEntity {
 
     @Column("created_at")
     private Instant createdAt;
+
+    @Column("sent_at")
+    private Instant sentAt;
+
+    @Column("expires_at")
+    private Instant expiresAt;
 }

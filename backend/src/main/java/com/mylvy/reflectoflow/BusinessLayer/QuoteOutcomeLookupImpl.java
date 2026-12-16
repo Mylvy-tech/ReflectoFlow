@@ -28,6 +28,11 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
     }
 
     private QuoteOutcomeResponseDTO toOutcome(QuoteEntity quote) {
+        if ("SENT".equals(quote.getStatus())) {
+            return new QuoteOutcomeResponseDTO(QuoteOutcomeStatus.SENT, null,
+                    new QuoteOutcomeResponseDTO.SentQuote(
+                            quote.getId(), quote.getSentAt(), quote.getExpiresAt()));
+        }
         if (!"DRAFT".equals(quote.getStatus())) {
             return new QuoteOutcomeResponseDTO(
                     QuoteOutcomeStatus.UNKNOWN,
@@ -35,23 +40,11 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
             );
         }
 
-        QuoteDetailsResponseDTO details = new QuoteDetailsResponseDTO(
-                quote.getId(),
-                quote.getMaterialAmount(),
-                quote.getLabourAmount(),
-                quote.getSubtotal(),
-                quote.getGstAmount(),
-                quote.getQstAmount(),
-                quote.getTotalAmount(),
-                quote.getStatus(),
-                quote.getGstRate(),
-                quote.getQstRate(),
-                quote.getLabourHours(),
-                quote.getHourlyRate()
-        );
+        QuoteDetailsResponseDTO details = QuoteDetailsResponseDTO.from(quote);
 
         return new QuoteOutcomeResponseDTO(
                 QuoteOutcomeStatus.DRAFT_READY,
                 details
         );
-    }}
+    }
+}

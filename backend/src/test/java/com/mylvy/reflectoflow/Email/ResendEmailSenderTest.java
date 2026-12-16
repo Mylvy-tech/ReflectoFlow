@@ -23,6 +23,17 @@ class ResendEmailSenderTest {
 
     private final AtomicReference<ClientRequest> sentRequest = new AtomicReference<>();
 
+    @Test
+    void rejectionReasonsNeverIncludeProviderSuppliedAddresses() {
+        assertThat(ResendEmailSender.rejectionReason(
+                "You can only send testing emails to your own email address (private@example.com)"))
+                .isEqualTo("test recipient restriction");
+        assertThat(ResendEmailSender.rejectionReason("The example.com domain is not verified"))
+                .isEqualTo("unverified sending domain");
+        assertThat(ResendEmailSender.rejectionReason("Unexpected failure for private@example.com"))
+                .isEqualTo("see Resend dashboard logs");
+    }
+
     private ResendEmailSender senderAnswering(HttpStatus status) {
         WebClient webClient = WebClient.builder()
                 .baseUrl("https://resend.test")

@@ -166,7 +166,7 @@ describe('EvaluationResultView', () => {
     expect(wrapper.find('.result-status--success').exists()).toBe(true)
     expect(card.text()).toContain('#42')
     expect(card.text()).toMatch(/345,50/)
-    expect(card.text()).toContain('DRAFT')
+    expect(card.text()).toContain('Brouillon')
   })
 
   it('shows the calculation failure when the saved result has no quote', async () => {

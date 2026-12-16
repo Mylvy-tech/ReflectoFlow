@@ -1,4 +1,27 @@
 {
+  "quoteReview": {
+    "number": "Soumission nº {id}",
+    "open": "Vérifier la soumission",
+    "loading": "Chargement…",
+    "materials": "Matériaux",
+    "labour": "Main-d’œuvre",
+    "subtotal": "Sous-total",
+    "gst": "TPS",
+    "qst": "TVQ",
+    "total": "Total (CAD)",
+    "send": "Envoyer au client",
+    "confirm": "Envoyer la soumission nº {id} de {total} à {client} par courriel?",
+    "client": "votre client",
+    "yes": "Confirmer et envoyer",
+    "cancel": "Annuler",
+    "sending": "Envoi…",
+    "sent": "Soumission nº {id} envoyée",
+    "alreadySent": "La soumission nº {id} a déjà été envoyée.",
+    "expires": "Valide jusqu’au {date}",
+    "error": "Impossible de charger la soumission. Réessayez.",
+    "stillDraft": "La soumission reste à l’état de brouillon. Si l’envoi échoue à nouveau, demandez au propriétaire de vérifier l’adresse du client et les paramètres d’envoi.",
+    "failed": "Envoi non confirmé. Vérifiez la soumission avant de réessayer."
+  },
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Demander une soumission",
@@ -633,7 +656,7 @@
       "quoteNumber": "Numéro de soumission",
       "total": "Total estimé",
       "quoteStatus": "Statut",
-      "reviewNotice": "La soumission préliminaire est enregistrée et prête à être vérifiée par le propriétaire. Elle n’a pas été envoyée au client.",
+      "reviewNotice": "Vérifiez le brouillon avant de l’envoyer au client.",
       "saved": "Évaluation enregistrée avec succès",
       "calculationFailedTitle": "La soumission préliminaire n’a pas pu être créée",
       "calculationFailedMessage": "Votre évaluation du site a été enregistrée, mais le calcul automatique de la soumission n’a pas abouti. Le propriétaire peut consulter l’évaluation.",
@@ -710,14 +733,15 @@
       "wasPlannedOn": "Elle était prévue le {date}"
     },
     "errors": {
-      "permission": "Connectez-vous avec votre compte de sous-traitant pour voir votre travail.",
+      "permission": "Vérifiez que vous utilisez l’adresse courriel de l’invitation. Demandez au propriétaire de confirmer que votre compte de sous-traitant est actif, puis réessayez.",
       "network": "Le serveur est inaccessible. Vérifiez votre connexion et réessayez.",
       "load": "Votre travail n’a pas pu être chargé. Réessayez.",
       "dismiss": "La notification n’a pas pu être masquée. Réessayez."
     },
     "status": {
       "IN_PROGRESS": "À faire",
-      "COMPLETED": "Terminée"
+      "notSent": "Non envoyée",
+      "sent": "Terminée et envoyée"
     },
     "completed": "Travaux terminés",
     "completedEmpty": "Vous n'avez encore terminé aucun travail.",
@@ -738,12 +762,12 @@
     "materialUnit": "Unité",
     "quoteTitle": "Calcul automatique de la soumission",
     "quoteReady": "Brouillon de soumission créé avec succès",
-    "quoteReadyHelp": "La soumission a été calculée et enregistrée comme brouillon. Elle est prête à être examinée par le propriétaire.",
+    "quoteReadyHelp": "Vérifiez les montants calculés avant l’envoi.",
     "quoteId": "Numéro de soumission",
     "quoteTotal": "Montant total",
     "quoteStatus": "État de la soumission",
     "draft": "Brouillon — prêt à être examiné",
-    "quoteNotSent": "Cette soumission n’a pas été envoyée au client. Elle lui sera communiquée uniquement après sa vérification et son envoi par le propriétaire.",
+    "quoteNotSent": "Cette soumission n’a pas été envoyée au client.",
     "quoteFailed": "L’évaluation a été enregistrée, mais le calcul de la soumission a échoué.",
     "quoteUnknown": "L’évaluation a été enregistrée. Le résultat du calcul de la soumission n’est pas disponible pour le moment.",
     "labourAmount": "Coût de la main-d'œuvre",

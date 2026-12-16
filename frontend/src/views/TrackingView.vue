@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import QuoteReview from '@/components/QuoteReview.vue'
+import { getPublicJson } from '@/services/api'
+import type { QuoteReviewData } from '@/types/subcontractorWork'
 import { useI18n } from 'vue-i18n'
 import { ApiError } from '@/services/quoteRequestService'
 import { getTrackedRequest } from '@/services/trackingService'
@@ -16,15 +19,38 @@ type State = 'loading' | 'found' | 'expired' | 'invalid' | 'error'
 const state = ref<State>('loading')
 const request = ref<TrackedRequest | null>(null)
 
-onMounted(async () => {
+const quote = ref<QuoteReviewData>()
+const quoteError = ref(false)
+
+watch(() => props.token, async (token, _, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  state.value = 'loading'
+  quote.value = undefined
+  quoteError.value = false
   try {
-    request.value = await getTrackedRequest(props.token, locale.value)
+    const tracked = await getTrackedRequest(token, locale.value)
+    if (!current) return
+    request.value = tracked
     state.value = 'found'
   } catch (error) {
+    if (!current) return
     const kind = error instanceof ApiError ? error.kind : 'server'
     state.value = kind === 'expired' || kind === 'invalid' ? kind : 'error'
+    return
   }
-})
+  if (request.value.status !== 'QUOTED') return
+  try {
+    const result = await getPublicJson<QuoteReviewData>(
+      `/api/tracking/${encodeURIComponent(token)}/quote`, locale.value,
+    )
+    if (!current) return
+    if (result.details.status === 'SENT') quote.value = result
+    else quoteError.value = true
+  } catch {
+    if (current) quoteError.value = true
+  }
+}, { immediate: true })
 
 // For example "4 décembre 2026" or "December 4, 2026"
 const requestedOn = computed(() =>
@@ -64,6 +90,9 @@ const requestedOn = computed(() =>
           </dd>
         </div>
       </dl>
+      <QuoteReview v-if="quote" :quote-id="quote.details.quoteId" :sent-quote="quote" />
+      <p v-else-if="quoteError" role="alert">{{ t('quoteReview.error') }}</p>
+      <p v-else-if="request.status === 'QUOTED'" role="status">{{ t('quoteReview.loading') }}</p>
     </section>
 
     <!-- AC 3 and AC 4: expired or unknown link, with the company's contact to get a new link -->

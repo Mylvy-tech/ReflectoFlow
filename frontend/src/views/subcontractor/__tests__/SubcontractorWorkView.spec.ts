@@ -170,6 +170,23 @@ describe('SubcontractorWorkView', () => {
     expect(wrapper.find('[data-test="completed-work-item"]').exists()).toBe(false)
   })
 
+  it('uses the saved quote status for completed rows without evaluation details', async () => {
+    const row = { ...completedEvaluation, completedRecord: undefined }
+    completedMock.mockResolvedValue([
+      { ...row, id: 1, quoteStatus: 'SENT' },
+      { ...row, id: 2, quoteStatus: 'DRAFT_READY' },
+      { ...row, id: 3, quoteStatus: 'UNKNOWN' },
+      { ...row, id: 4 },
+    ])
+    const wrapper = mountView()
+    await flushPromises()
+    const labels = () => wrapper.findAll('[data-test="completed-work-item"] .record-status').map(el => el.text())
+    expect(labels()).toEqual(['Terminée et envoyée', 'Non envoyée', 'Non envoyée', 'Non envoyée'])
+    i18n.global.locale.value = 'en'
+    await flushPromises()
+    expect(labels()).toEqual(['Finished and sent', 'Not sent', 'Not sent', 'Not sent'])
+  })
+
   it('lists completed work separately from upcoming work', async () => {
     completedMock.mockResolvedValue([completedEvaluation])
     const wrapper = mountView()
@@ -178,6 +195,7 @@ describe('SubcontractorWorkView', () => {
     expect(wrapper.findAll('[data-test="work-item"]')).toHaveLength(1)
     expect(wrapper.findAll('[data-test="completed-work-item"]')).toHaveLength(1)
     expect(wrapper.get('[data-test="completed-work-item"]').text()).toContain('Jean Gagnon')
+    expect(wrapper.get('[data-test="completed-work-item"] .record-status').text()).toBe('Non envoyée')
     expect(wrapper.find('[data-test="completed-work-empty"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="completed-details"]').exists()).toBe(true)
   })

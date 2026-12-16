@@ -64,7 +64,8 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.GET, "/api/auth/visitor").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/quote-requests").permitAll()
                         .pathMatchers(HttpMethod.GET, "/api/addresses/autocomplete").permitAll()
-                        .pathMatchers(HttpMethod.GET, "/api/tracking/*").permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/tracking/*", "/api/tracking/*/quote").permitAll()
+                        .pathMatchers("/api/quotes/**").hasRole(Role.SUBCONTRACTOR.name())
 
                         .pathMatchers("/api/quote-pricing/**").hasRole(Role.OWNER.name())
 

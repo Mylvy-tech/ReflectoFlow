@@ -1,5 +1,8 @@
 
 <script setup lang="ts">
+import SentQuote from "@/components/SentQuote.vue"
+import QuoteReview from '@/components/QuoteReview.vue'
+import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
 import { inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
@@ -17,7 +20,8 @@ import { formatPhone } from '@/utils/formatPhone'
 import { formatAddress } from '@/utils/formatAddress'
 
 const session = inject(accountSessionKey, null)
-const { t, d, locale } = useI18n()
+const { t, d, te, locale } = useI18n()
+const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 
 const work = ref<AssignedWork[]>([])
 const completedWork = ref<AssignedWork[]>([])
@@ -40,12 +44,12 @@ function loadErrorKey(error: unknown) {
   return 'subcontractorWork.errors.load'
 }
 
-async function load() {
+async function load(retry = false) {
   loading.value = true
   loadError.value = null
 
   try {
-    await session?.ensureLinked?.()
+    await session?.ensureLinked?.(retry)
     const token = await requireAccountToken(session)
 
     const [assigned, completed, unread] = await Promise.all([
@@ -126,7 +130,7 @@ onMounted(load)
       :title="t(loadError)"
       data-test="work-load-error"
     >
-      <button type="button" @click="load">
+      <button type="button" @click="load(true)">
         {{ t('subcontractorWork.retry') }}
       </button>
     </StatusNotice>
@@ -277,7 +281,9 @@ onMounted(load)
           >
             <RecordRow
               :title="item.clientName"
-              :status="t('subcontractorWork.status.COMPLETED')"
+              :status="t(item.quoteStatus === 'SENT'
+                ? 'subcontractorWork.status.sent'
+                : deliveryStatus(item.completedRecord?.quoteOutcome))"
             >
               <p>
                 {{ formatAddress(t, item) }}
@@ -357,7 +363,7 @@ onMounted(load)
 
                     <div>
                       <dt>{{ t('subcontractorWork.recommendedFilm') }}</dt>
-                      <dd>{{ measurement.recommendedFilm }}</dd>
+                      <dd>{{ te('surfaceEvaluation.films.' + measurement.recommendedFilm) ? t('surfaceEvaluation.films.' + measurement.recommendedFilm) : measurement.recommendedFilm }}</dd>
                     </div>
 
                     <div v-if="measurement.materialAmount !== null">
@@ -371,15 +377,23 @@ onMounted(load)
                 </div>
               </div>
 
-              <!-- Draft quote -->
+              <!-- Quote -->
               <div class="quote-section" data-test="quote-outcome">
                 <h3>{{ t('subcontractorWork.quoteTitle') }}</h3>
 
-                <template
-                  v-if="
+                <SentQuote
+                  v-if="item.completedRecord.quoteOutcome.sentQuote"
+                  :quote="item.completedRecord.quoteOutcome.sentQuote"
+                />
+                <QuoteReview
+                  v-else-if="
                     item.completedRecord.quoteOutcome.status === 'DRAFT_READY' &&
                     item.completedRecord.quoteOutcome.draftQuote
                   "
+                  :key="item.completedRecord.quoteOutcome.draftQuote.quoteId"
+                  :quote-id="item.completedRecord.quoteOutcome.draftQuote.quoteId"
+                  @sent="markSent"
+                  :client="item.clientName"
                 >
                   <p class="quote-status">
                     {{ t('subcontractorWork.quoteReady') }}
@@ -440,7 +454,7 @@ onMounted(load)
 
                     <div>
                       <dt>
-                        GST ({{ formatPercent(item.completedRecord.quoteOutcome.draftQuote.gstRate) }})
+                        {{ t('quoteReview.gst') }} ({{ formatPercent(item.completedRecord.quoteOutcome.draftQuote.gstRate) }})
                       </dt>
                       <dd>
                         {{ formatCurrency(item.completedRecord.quoteOutcome.draftQuote.gstAmount) }}
@@ -449,7 +463,7 @@ onMounted(load)
 
                     <div>
                       <dt>
-                        QST ({{ formatPercent(item.completedRecord.quoteOutcome.draftQuote.qstRate) }})
+                        {{ t('quoteReview.qst') }} ({{ formatPercent(item.completedRecord.quoteOutcome.draftQuote.qstRate) }})
                       </dt>
                       <dd>
                         {{ formatCurrency(item.completedRecord.quoteOutcome.draftQuote.qstAmount) }}
@@ -467,7 +481,7 @@ onMounted(load)
                   <p class="quote-not-sent">
                     {{ t('subcontractorWork.quoteNotSent') }}
                   </p>
-                </template>
+                </QuoteReview>
 
                 <p
                   v-else-if="
