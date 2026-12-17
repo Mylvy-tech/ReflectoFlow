@@ -167,8 +167,6 @@ class QuoteOutcomeLookupImplTest {
 
         verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
     }
-<<<<<<< HEAD
-
     @Test
     void findQuoteOutcomeReturnsCalculationFailureDetails() {
         QuoteCalculationFailure failure = new QuoteCalculationFailure(
