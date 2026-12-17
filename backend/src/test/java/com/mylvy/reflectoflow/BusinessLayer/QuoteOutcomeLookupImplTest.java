@@ -1,11 +1,8 @@
 
 package com.mylvy.reflectoflow.BusinessLayer;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.*;
 import reactor.core.publisher.Flux;
 
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+
 import java.time.Instant;
 
 @ExtendWith(MockitoExtension.class)
@@ -192,5 +189,44 @@ class QuoteOutcomeLookupImplTest {
                     );
                 })
                 .verifyComplete();
+    }
+
+    @Test
+    void findQuoteOutcomeReturnsDraftReadyWithMappedLineItems() {
+        QuoteLine line = new QuoteLine(
+                1,
+                QUOTE_ID,
+                101,
+                "PRIVACY",
+                new BigDecimal("2.50"),
+                new BigDecimal("45.00"),
+                new BigDecimal("112.50")
+        );
+
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
+                .thenReturn(Mono.just(quote));
+
+        when(quoteLineRepository.findAllByQuoteId(QUOTE_ID))
+                .thenReturn(Flux.just(line));
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
+                .assertNext(outcome -> {
+                    assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.status());
+
+                    QuoteDetailsResponseDTO draftQuote = outcome.draftQuote();
+
+                    assertEquals(1, draftQuote.getLineItems().size());
+
+                    QuoteDetailsResponseDTO.LineItem item = draftQuote.getLineItems().get(0);
+
+                    assertEquals("PRIVACY", item.description());
+                    assertEquals(new BigDecimal("2.50"), item.quantity());
+                    assertEquals("m²", item.unit());
+                    assertEquals(new BigDecimal("45.00"), item.unitPrice());
+                    assertEquals(new BigDecimal("112.50"), item.lineTotal());
+                })
+                .verifyComplete();
+
+        verify(quoteLineRepository).findAllByQuoteId(QUOTE_ID);
     }
 }
