@@ -1,4 +1,3 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
@@ -35,8 +35,10 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.SiteEvaluationNotChangeableE
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationRequestModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SubmissionOutcome;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
 import com.mylvy.reflectoflow.TestData;
 import java.math.BigDecimal;
@@ -66,27 +68,20 @@ class SiteEvaluationServiceUnitTest {
     private static final int SUBCONTRACTOR_ID = 7;
     private static final int EVALUATION_ID = 5;
     private static final int OTHER_SUBCONTRACTOR_ID = 8;
+    private static final String CLERK_SUBJECT = "assigned-subcontractor";
 
     private final SiteEvaluationEmailService emails =
             mock(SiteEvaluationEmailService.class, call -> Mono.empty());
-    private final QuoteRequestRepository quoteRequests =
-            mock(QuoteRequestRepository.class);
-    private final SubcontractorRepository subcontractors =
-            mock(SubcontractorRepository.class);
-    private final SiteEvaluationRepository siteEvaluations =
-            mock(SiteEvaluationRepository.class);
-    private final WindowMeasurementRepository windows =
-            mock(WindowMeasurementRepository.class);
+    private final QuoteRequestRepository quoteRequests = mock(QuoteRequestRepository.class);
+    private final SubcontractorRepository subcontractors = mock(SubcontractorRepository.class);
+    private final SiteEvaluationRepository siteEvaluations = mock(SiteEvaluationRepository.class);
+    private final WindowMeasurementRepository windows = mock(WindowMeasurementRepository.class);
     private final SubcontractorNotificationRepository notifications =
             mock(SubcontractorNotificationRepository.class);
-    private final TransactionalOperator transactions =
-            mock(TransactionalOperator.class);
-    private final QuoteRequestService quoteRequestService =
-            mock(QuoteRequestService.class);
-    private final SubcontractorService subcontractorService =
-            mock(SubcontractorService.class);
-    private final QuoteService quoteService =
-            mock(QuoteService.class);
+    private final TransactionalOperator transactions = mock(TransactionalOperator.class);
+    private final QuoteRequestService quoteRequestService = mock(QuoteRequestService.class);
+    private final SubcontractorService subcontractorService = mock(SubcontractorService.class);
+    private final QuoteService quoteService = mock(QuoteService.class);
     private final QuoteCalculationFailureRepository quoteCalculationFailures =
             mock(QuoteCalculationFailureRepository.class);
 
@@ -101,6 +96,7 @@ class SiteEvaluationServiceUnitTest {
         when(transactions.transactional(any(Mono.class)))
                 .thenAnswer(call -> call.getArgument(0));
 
+        // If your constructor does NOT take quoteCalculationFailures, remove that last argument.
         service = new SiteEvaluationServiceImpl(
                 emails,
                 quoteRequests,
@@ -118,6 +114,10 @@ class SiteEvaluationServiceUnitTest {
                 quoteCalculationFailures
         );
     }
+
+    // -------------------------------------------------------------------------
+    // Lookups
+    // -------------------------------------------------------------------------
 
     @Test
     void assignedEvaluationReturnsSavedDetailsForTheCurrentAssignee() {
@@ -176,22 +176,6 @@ class SiteEvaluationServiceUnitTest {
                 .verifyComplete();
     }
 
-    private static SiteEvaluation completedEvaluation() {
-        return new SiteEvaluation(
-                EVALUATION_ID,
-                42,
-                SUBCONTRACTOR_ID,
-                NOW.minus(Duration.ofHours(2)),
-                NOW,
-                NOW.minus(Duration.ofDays(2)),
-                SiteEvaluationStatus.COMPLETED,
-                NOW,
-                "Moderate",
-                new BigDecimal("2.50"),
-                "Use the side door."
-        );
-    }
-
     @Test
     void getWindowMeasurementsReturnsSavedMeasurementsForTheEvaluation() {
         WindowMeasurement lobby = new WindowMeasurement(
@@ -214,10 +198,14 @@ class SiteEvaluationServiceUnitTest {
                 .verifyComplete();
     }
 
+    // -------------------------------------------------------------------------
+    // Submission + quote calculation
+    // Public method: submitSiteEvaluation(int id, String clerkSubject, request)
+    // -------------------------------------------------------------------------
+
     @Test
     void submissionDoesNotStartQuoteCalculationWhenSavingMeasurementsFails() {
         int evaluationId = 42;
-        String clerkSubject = "assigned-subcontractor";
 
         SiteEvaluation evaluation = new SiteEvaluation(
                 evaluationId, 1, SUBCONTRACTOR_ID,
@@ -226,7 +214,7 @@ class SiteEvaluationServiceUnitTest {
                 null, null, null, null
         );
 
-        when(subcontractorService.getActiveLinkedSubcontractor(clerkSubject))
+        when(subcontractorService.getActiveLinkedSubcontractor(CLERK_SUBJECT))
                 .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
         when(siteEvaluations.findForUpdateById(evaluationId))
                 .thenReturn(Mono.just(evaluation));
@@ -241,62 +229,92 @@ class SiteEvaluationServiceUnitTest {
         when(windows.saveAll(anyList()))
                 .thenReturn(Flux.error(saveFailure));
 
-        WindowMeasurementRequestDto row = new WindowMeasurementRequestDto(
-                "Living room", new BigDecimal("120"),
-                new BigDecimal("118"), "cm",
-                BigDecimal.ONE, null, "SOLAR", null, null
-        );
-
-        SiteEvaluationSubmissionRequest request =
-                new SiteEvaluationSubmissionRequest(
-                        List.of(row), null, new BigDecimal("2.5"), null
-                );
-
-        StepVerifier.create(service.submitSiteEvaluation(evaluationId, clerkSubject, request))
+        StepVerifier.create(service.submitSiteEvaluation(
+                        evaluationId, CLERK_SUBJECT, validSubmissionRequest()))
                 .expectErrorMatches(error -> error == saveFailure)
                 .verify();
 
         verifyNoInteractions(quoteService);
     }
 
-    private static Subcontractor subcontractor(int id, String name, boolean active) {
-        return new Subcontractor(
-                id,
-                name,
-                name.toLowerCase().replace(' ', '.') + "@example.com",
-                "5145550100",
-                active,
-                "user_" + id,
-                InvitationStatus.SENT,
-                "inv_" + id
+    @Test
+    void submissionPersistsMissingFilmPriceFailure() {
+        submitEvaluationWithQuoteFailure(
+                new IllegalStateException("No configured price for film type: PRIVACY"),
+                "MISSING_FILM_PRICE",
+                "No configured price for film type: PRIVACY"
         );
     }
 
-    private static QuoteRequest newRequest() {
-        QuoteRequest request = TestData.entity(QUOTE_REQUEST_ID);
-        request.setId(42);
-        return request;
+    @Test
+    void submissionPersistsMissingLabourRateFailure() {
+        submitEvaluationWithQuoteFailure(
+                new IllegalStateException("No labour rate is configured"),
+                "MISSING_LABOUR_RATE",
+                "No hourly labour rate is configured."
+        );
     }
 
-    private static SiteEvaluationRequestModel body(Integer subcontractorId, Instant startsAt) {
-        SiteEvaluationRequestModel body = new SiteEvaluationRequestModel();
-        body.setSubcontractorId(subcontractorId);
-        body.setStartsAt(startsAt);
-        return body;
+    @Test
+    void submissionPersistsGenericQuoteCalculationFailure() {
+        submitEvaluationWithQuoteFailure(
+                new RuntimeException("Unexpected calculation error"),
+                "QUOTE_CALCULATION_FAILED",
+                "The quote could not be calculated. Please review the evaluation and pricing configuration."
+        );
     }
 
-    private void givenAnAvailableSubcontractor() {
-        when(quoteRequests.findQuoteRequestByQuoteRequestId(QUOTE_REQUEST_ID))
-                .thenReturn(Mono.just(newRequest()));
-        when(subcontractors.findForUpdateById(SUBCONTRACTOR_ID))
-                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
-        when(siteEvaluations.existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(any(), any(), any()))
-                .thenReturn(Mono.just(false));
-        when(siteEvaluations.save(any(SiteEvaluation.class)))
-                .thenAnswer(call -> Mono.just(call.getArgument(0)));
-        when(quoteRequests.save(any(QuoteRequest.class)))
-                .thenAnswer(call -> Mono.just(call.getArgument(0)));
+    @Test
+    void submissionStillReturnsFailureWhenFailureCannotBePersisted() {
+        prepareValidSubmission();
+
+        when(quoteService.calculateQuote(EVALUATION_ID))
+                .thenReturn(Mono.error(new RuntimeException("Calculation error")));
+
+        when(quoteCalculationFailures.save(any(QuoteCalculationFailure.class)))
+                .thenReturn(Mono.error(new RuntimeException("Database error")));
+
+        StepVerifier.create(service.submitSiteEvaluation(
+                        EVALUATION_ID, CLERK_SUBJECT, validSubmissionRequest()))
+                .assertNext(response ->
+                        assertThat(response.outcome())
+                                .isEqualTo(SubmissionOutcome.SAVED_QUOTE_FAILED))
+                .verifyComplete();
     }
+
+    @Test
+    void submissionReturnsQuoteReadyAndClearsPreviousFailureWhenCalculationSucceeds() {
+        prepareValidSubmission();
+
+        QuoteSummaryResponseDTO quote = new QuoteSummaryResponseDTO(
+                1,
+                new BigDecimal("250.00"),
+                "DRAFT"
+        );
+
+        when(quoteService.calculateQuote(EVALUATION_ID))
+                .thenReturn(Mono.just(quote));
+
+        when(quoteCalculationFailures.deleteById(EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(service.submitSiteEvaluation(
+                        EVALUATION_ID, CLERK_SUBJECT, validSubmissionRequest()))
+                .assertNext(response -> {
+                    assertThat(response.outcome())
+                            .isEqualTo(SubmissionOutcome.SAVED_QUOTE_READY);
+                    assertThat(response.draftQuote().totalAmount())
+                            .isEqualByComparingTo("250.00");
+                })
+                .verifyComplete();
+
+        verify(quoteCalculationFailures).deleteById(EVALUATION_ID);
+        verify(quoteCalculationFailures, never()).save(any());
+    }
+
+    // -------------------------------------------------------------------------
+    // Assign
+    // -------------------------------------------------------------------------
 
     @Test
     void assign_savesTheEvaluation_andTheRequestIsNoLongerNew() {
@@ -458,49 +476,9 @@ class SiteEvaluationServiceUnitTest {
                 .verifyComplete();
     }
 
-    private static SiteEvaluation scheduledEvaluation() {
-        return evaluationAt(TOMORROW_NINE, SiteEvaluationStatus.IN_PROGRESS);
-    }
-
-    private static SiteEvaluation evaluationAt(Instant startsAt, SiteEvaluationStatus status) {
-        return new SiteEvaluation(
-                EVALUATION_ID,
-                42,
-                SUBCONTRACTOR_ID,
-                startsAt,
-                startsAt.plus(Duration.ofMinutes(DURATION_MINUTES)),
-                NOW.minus(Duration.ofDays(3)),
-                status,
-                null,
-                null,
-                null,
-                null
-        );
-    }
-
-    private static QuoteRequest scheduledRequest() {
-        QuoteRequest request = newRequest();
-        request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
-        return request;
-    }
-
-    private void givenAChangeableEvaluation() {
-        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
-                .thenReturn(Mono.just(scheduledEvaluation()));
-        when(quoteRequests.findById(42))
-                .thenReturn(Mono.just(scheduledRequest()));
-        when(subcontractors.findForUpdateById(SUBCONTRACTOR_ID))
-                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
-        when(subcontractors.findForUpdateById(OTHER_SUBCONTRACTOR_ID))
-                .thenReturn(Mono.just(subcontractor(OTHER_SUBCONTRACTOR_ID, "Jules Tremblay", true)));
-        when(siteEvaluations.existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfterAndIdNot(
-                any(), any(), any(), any()))
-                .thenReturn(Mono.just(false));
-        when(siteEvaluations.save(any(SiteEvaluation.class)))
-                .thenAnswer(call -> Mono.just(call.getArgument(0)));
-        when(notifications.save(any(SubcontractorNotification.class)))
-                .thenAnswer(call -> Mono.just(call.getArgument(0)));
-    }
+    // -------------------------------------------------------------------------
+    // Change evaluation
+    // -------------------------------------------------------------------------
 
     @Test
     void change_toAnotherTime_updatesTheEvaluation_andNotifiesTheSameSubcontractor() {
@@ -715,6 +693,10 @@ class SiteEvaluationServiceUnitTest {
                 .verify();
     }
 
+    // -------------------------------------------------------------------------
+    // Scheduled list
+    // -------------------------------------------------------------------------
+
     @Test
     void scheduledEvaluations_areTheOnesNotCompletedYet() {
         SiteEvaluation scheduled = scheduledEvaluation();
@@ -746,5 +728,193 @@ class SiteEvaluationServiceUnitTest {
         StepVerifier.create(service.getScheduledSiteEvaluation(EVALUATION_ID))
                 .expectError(ResourceNotFoundException.class)
                 .verify();
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
+    private void submitEvaluationWithQuoteFailure(
+            Throwable error,
+            String expectedCode,
+            String expectedMessage) {
+
+        prepareValidSubmission();
+
+        when(quoteService.calculateQuote(EVALUATION_ID))
+                .thenReturn(Mono.error(error));
+
+        when(quoteCalculationFailures.save(any(QuoteCalculationFailure.class)))
+                .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+
+        StepVerifier.create(service.submitSiteEvaluation(
+                        EVALUATION_ID, CLERK_SUBJECT, validSubmissionRequest()))
+                .assertNext(response ->
+                        assertThat(response.outcome())
+                                .isEqualTo(SubmissionOutcome.SAVED_QUOTE_FAILED))
+                .verifyComplete();
+
+        ArgumentCaptor<QuoteCalculationFailure> captor =
+                ArgumentCaptor.forClass(QuoteCalculationFailure.class);
+
+        verify(quoteCalculationFailures).save(captor.capture());
+
+        QuoteCalculationFailure failure = captor.getValue();
+
+        assertThat(failure.siteEvaluationId()).isEqualTo(EVALUATION_ID);
+        assertThat(failure.failureCode()).isEqualTo(expectedCode);
+        assertThat(failure.message()).isEqualTo(expectedMessage);
+        assertThat(failure.failedAt()).isEqualTo(NOW);
+    }
+
+    private void prepareValidSubmission() {
+        SiteEvaluation evaluation = new SiteEvaluation(
+                EVALUATION_ID,
+                42,
+                SUBCONTRACTOR_ID,
+                TOMORROW_NINE,
+                TOMORROW_NINE.plusSeconds(3600),
+                NOW,
+                SiteEvaluationStatus.IN_PROGRESS,
+                null,
+                null,
+                null,
+                null
+        );
+
+        when(subcontractorService.getActiveLinkedSubcontractor(CLERK_SUBJECT))
+                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
+                .thenReturn(Mono.just(evaluation));
+
+        when(siteEvaluations.save(any(SiteEvaluation.class)))
+                .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+
+        when(windows.deleteBySiteEvaluationId(EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        when(windows.saveAll(anyList()))
+                .thenAnswer(invocation -> Flux.fromIterable(invocation.getArgument(0)));
+    }
+
+    private SiteEvaluationSubmissionRequest validSubmissionRequest() {
+        WindowMeasurementRequestDto row = new WindowMeasurementRequestDto(
+                "Living room",
+                new BigDecimal("120"),
+                new BigDecimal("118"),
+                "cm",
+                BigDecimal.ONE,
+                null,
+                "SOLAR",
+                null,
+                null
+        );
+
+        return new SiteEvaluationSubmissionRequest(
+                List.of(row),
+                null,
+                new BigDecimal("2.5"),
+                null
+        );
+    }
+
+    private static SiteEvaluation completedEvaluation() {
+        return new SiteEvaluation(
+                EVALUATION_ID,
+                42,
+                SUBCONTRACTOR_ID,
+                NOW.minus(Duration.ofHours(2)),
+                NOW,
+                NOW.minus(Duration.ofDays(2)),
+                SiteEvaluationStatus.COMPLETED,
+                NOW,
+                "Moderate",
+                new BigDecimal("2.50"),
+                "Use the side door."
+        );
+    }
+
+    private static Subcontractor subcontractor(int id, String name, boolean active) {
+        return new Subcontractor(
+                id,
+                name,
+                name.toLowerCase().replace(' ', '.') + "@example.com",
+                "5145550100",
+                active,
+                "user_" + id,
+                InvitationStatus.SENT,
+                "inv_" + id
+        );
+    }
+
+    private static QuoteRequest newRequest() {
+        QuoteRequest request = TestData.entity(QUOTE_REQUEST_ID);
+        request.setId(42);
+        return request;
+    }
+
+    private static SiteEvaluationRequestModel body(Integer subcontractorId, Instant startsAt) {
+        SiteEvaluationRequestModel body = new SiteEvaluationRequestModel();
+        body.setSubcontractorId(subcontractorId);
+        body.setStartsAt(startsAt);
+        return body;
+    }
+
+    private void givenAnAvailableSubcontractor() {
+        when(quoteRequests.findQuoteRequestByQuoteRequestId(QUOTE_REQUEST_ID))
+                .thenReturn(Mono.just(newRequest()));
+        when(subcontractors.findForUpdateById(SUBCONTRACTOR_ID))
+                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+        when(siteEvaluations.existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfter(any(), any(), any()))
+                .thenReturn(Mono.just(false));
+        when(siteEvaluations.save(any(SiteEvaluation.class)))
+                .thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(quoteRequests.save(any(QuoteRequest.class)))
+                .thenAnswer(call -> Mono.just(call.getArgument(0)));
+    }
+
+    private static SiteEvaluation scheduledEvaluation() {
+        return evaluationAt(TOMORROW_NINE, SiteEvaluationStatus.IN_PROGRESS);
+    }
+
+    private static SiteEvaluation evaluationAt(Instant startsAt, SiteEvaluationStatus status) {
+        return new SiteEvaluation(
+                EVALUATION_ID,
+                42,
+                SUBCONTRACTOR_ID,
+                startsAt,
+                startsAt.plus(Duration.ofMinutes(DURATION_MINUTES)),
+                NOW.minus(Duration.ofDays(3)),
+                status,
+                null,
+                null,
+                null,
+                null
+        );
+    }
+
+    private static QuoteRequest scheduledRequest() {
+        QuoteRequest request = newRequest();
+        request.setStatus(QuoteRequestStatus.EVALUATION_SCHEDULED);
+        return request;
+    }
+
+    private void givenAChangeableEvaluation() {
+        when(siteEvaluations.findForUpdateById(EVALUATION_ID))
+                .thenReturn(Mono.just(scheduledEvaluation()));
+        when(quoteRequests.findById(42))
+                .thenReturn(Mono.just(scheduledRequest()));
+        when(subcontractors.findForUpdateById(SUBCONTRACTOR_ID))
+                .thenReturn(Mono.just(subcontractor(SUBCONTRACTOR_ID, "Camille Martin", true)));
+        when(subcontractors.findForUpdateById(OTHER_SUBCONTRACTOR_ID))
+                .thenReturn(Mono.just(subcontractor(OTHER_SUBCONTRACTOR_ID, "Jules Tremblay", true)));
+        when(siteEvaluations.existsBySubcontractorIdAndStartsAtBeforeAndEndsAtAfterAndIdNot(
+                any(), any(), any(), any()))
+                .thenReturn(Mono.just(false));
+        when(siteEvaluations.save(any(SiteEvaluation.class)))
+                .thenAnswer(call -> Mono.just(call.getArgument(0)));
+        when(notifications.save(any(SubcontractorNotification.class)))
+                .thenAnswer(call -> Mono.just(call.getArgument(0)));
     }
 }
