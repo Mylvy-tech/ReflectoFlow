@@ -1,3 +1,4 @@
+import type { DraftQuoteSummary } from './subcontractorWork'
 export const recommendedFilms = [
   'SOLAR', 'PRIVACY', 'DECORATIVE', 'SECURITY', 'HEAT', 'GLARE', 'UV', 'APPEARANCE',
 ] as const
@@ -25,9 +26,17 @@ export interface SubmissionPayload extends InstallationDetails {
 }
 
 export type SubmissionResult =
-  | { outcome: 'SAVED_QUOTE_FAILED'; completedAt: string; draftQuote: null }
   | {
-    outcome: 'SAVED_QUOTE_READY'
-    completedAt: string
-    draftQuote: { quoteId: number; totalAmount: number; status: string }
-  }
+      outcome: 'SAVED_QUOTE_FAILED'
+      completedAt: string
+      draftQuote: null
+      failureCode?: string | null
+      failureMessage?: string | null
+    }
+  | {
+      outcome: 'SAVED_QUOTE_READY'
+      completedAt: string
+      draftQuote: DraftQuoteSummary
+      failureCode?: null
+      failureMessage?: null
+    }

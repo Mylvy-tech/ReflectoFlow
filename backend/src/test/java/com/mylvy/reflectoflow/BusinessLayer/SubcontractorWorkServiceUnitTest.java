@@ -224,8 +224,12 @@ class SubcontractorWorkServiceUnitTest {
 
         when(quoteOutcomeLookup.findQuoteOutcome(5))
                 .thenReturn(Mono.just(
-                        new QuoteOutcomeResponseDTO(status, draftQuote)
-                ));
+                        new QuoteOutcomeResponseDTO(
+                                status,
+                                draftQuote,
+                                null,
+                                null
+                        )                ));
 
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
                 .assertNext(work -> {

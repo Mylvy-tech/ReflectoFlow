@@ -29,8 +29,12 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
             LoggerFactory.getLogger(SubcontractorWorkServiceImpl.class);
 
     private static final QuoteOutcomeResponseDTO UNKNOWN_QUOTE_OUTCOME =
-            new QuoteOutcomeResponseDTO(QuoteOutcomeStatus.UNKNOWN, null);
-
+            new QuoteOutcomeResponseDTO(
+                    QuoteOutcomeStatus.UNKNOWN,
+                    null,
+                    null,
+                    null
+            );
     private final SubcontractorService subcontractorService;
     private final SiteEvaluationService siteEvaluationService;
     private final SubcontractorNotificationRepository notifications;

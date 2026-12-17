@@ -15,27 +15,38 @@ export const useSiteEvaluationStore = defineStore('siteEvaluation', {
     savedResult: null as { siteEvaluationId: number; result: SubmissionResult } | null,
   }),
   getters: {
-    correction(state) {
-      const installation: Record<string, string> = {}
-      const surfaces = new Map<number, Record<string, string>>()
-      for (const [path, message] of Object.entries(state.fieldErrors)) {
-        if (path === 'windowMeasurements') continue
-        const match = /^windowMeasurements\[(\d+)\](?:\.(\w+))?$/.exec(path)
-        if (!match) {
-          installation[path] = message
-          continue
-        }
+  correction(state) {
+    const installation: Record<string, string> = {}
+    const surfaces = new Map<number, Record<string, string>>()
 
-        const row = Number(match[1])
-        const fields = surfaces.get(row) ?? {}
-        const field = match[2] === 'materialUnit' ? 'materialAmount'
-          : match[2] === 'lengthUnit' ? 'width' : match[2] ?? 'width'
-        fields[field] ??= message
-        surfaces.set(row, fields)
+    for (const [path, message] of Object.entries(state.fieldErrors)) {
+      if (path === 'windowMeasurements') continue
+
+      const match = /^windowMeasurements\[(\d+)\](?:\.(\w+))?$/.exec(path)
+
+      if (!match) {
+        installation[path] = message
+        continue
       }
-      return { installation, surfaces, missingSurfaces: Boolean(state.fieldErrors.windowMeasurements) }
-    },
+
+      const row = Number(match[1])
+      const fields = surfaces.get(row) ?? {}
+
+      const field = match[2] === 'materialUnit' ? 'materialAmount'
+        : match[2] === 'lengthUnit' ? 'width'
+          : match[2] ?? 'width'
+
+      fields[field] ??= message
+      surfaces.set(row, fields)
+    }
+
+    return {
+      installation,
+      surfaces,
+      missingSurfaces: Boolean(state.fieldErrors.windowMeasurements),
+    }
   },
+},
   actions: {
     start(siteEvaluationId: number) {
       if (this.siteEvaluationId === siteEvaluationId) return

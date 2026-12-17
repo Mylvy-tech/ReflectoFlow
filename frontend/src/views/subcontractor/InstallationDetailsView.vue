@@ -44,25 +44,43 @@ async function showFieldErrors(errors: Record<string, string> = {}) {
   form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
+
 function continueToReview() {
   const { difficulty, hours, notes } = store.installationInput
   const entered = hours.trim().replace(',', '.')
   const workHours = Number(entered)
   const errors: Record<string, string> = {}
-  if (!entered) errors.expectedWorkHours = 'required'
-  else if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(entered) || workHours < 0.01 || workHours > 999.99) {
+
+  if (!entered) {
+    errors.expectedWorkHours = 'required'
+  } else if (
+    !/^\d+(?:\.\d*)?$/.test(entered) ||
+    !Number.isFinite(workHours) ||
+    workHours < 0.01 ||
+    workHours > 999.99
+  ) {
     errors.expectedWorkHours = 'range'
   } else if (hasMoreThanTwoDecimalPlaces(entered)) {
     errors.expectedWorkHours = 'precision'
   }
-  if ([...notes.trim()].length > 1000) errors.siteNotes = 'length'
+
+  if ([...notes.trim()].length > 1000) {
+    errors.siteNotes = 'length'
+  }
+
   if (Object.keys(errors).length) {
     void showFieldErrors(errors)
     return
   }
+
   store.recordDetails(difficulty.trim(), workHours, notes.trim())
-  void router.push({ name: 'subcontractor-evaluation-review', params: params.value })
+
+  void router.push({
+    name: 'subcontractor-evaluation-review',
+    params: params.value,
+  })
 }
+
 
 function errorMessage(field: string) {
   const error = localFieldErrors.value[field]

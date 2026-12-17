@@ -1,3 +1,4 @@
+
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -43,13 +44,44 @@ const draftQuote = computed(() => {
   return work.value?.completedRecord?.quoteOutcome?.draftQuote ?? null
 })
 
-const formattedTotal = computed(() => {
-  if (draftQuote.value?.totalAmount == null) return ''
+const formatCurrency = (amount: number | null | undefined) => {
+  if (amount == null) return ''
 
   return new Intl.NumberFormat(locale.value, {
     style: 'currency',
     currency: 'CAD',
-  }).format(draftQuote.value.totalAmount)
+  }).format(amount)
+}
+
+const formattedTotal = computed(() =>
+  formatCurrency(draftQuote.value?.totalAmount),
+)
+
+const formatQuantity = (quantity: number, unit: string) =>
+  `${new Intl.NumberFormat(locale.value, {
+    maximumFractionDigits: 4,
+  }).format(quantity)} ${unit}`
+
+const failureCode = computed(() =>
+  submission.value?.outcome === 'SAVED_QUOTE_FAILED'
+    ? submission.value.failureCode ?? null
+    : work.value?.completedRecord?.quoteOutcome?.failureCode ?? null,
+)
+
+const failureMessage = computed(() => {
+  switch (failureCode.value) {
+    case 'MISSING_FILM_PRICE':
+      return t('surfaceEvaluation.result.missingFilmPrice')
+
+    case 'MISSING_LABOUR_RATE':
+      return t('surfaceEvaluation.result.missingLabourRate')
+
+    case 'QUOTE_CALCULATION_FAILED':
+      return t('surfaceEvaluation.result.genericCalculationFailure')
+
+    default:
+      return t('surfaceEvaluation.result.genericCalculationFailure')
+  }
 })
 
 onMounted(async () => {
@@ -64,9 +96,12 @@ onMounted(async () => {
     work.value = await api.open(siteEvaluationId)
   } catch (error) {
     loadError.value = true
+
     if (error instanceof ApiError) {
-      // The page still reports that the saved result could not be loaded.
-      console.error('Unable to load the completed site evaluation:', error.message)
+      console.error(
+        'Unable to load the completed site evaluation:',
+        error.message,
+      )
     }
   } finally {
     loading.value = false
@@ -77,7 +112,10 @@ onMounted(async () => {
 <template>
   <main class="owner-main evaluation-result-page">
     <header>
-      <p class="owner-badge">{{ t('surfaceEvaluation.result.completedBadge') }}</p>
+      <p class="owner-badge">
+        {{ t('surfaceEvaluation.result.completedBadge') }}
+      </p>
+
       <h1>{{ t('surfaceEvaluation.result.title') }}</h1>
       <p>{{ t('surfaceEvaluation.result.intro') }}</p>
     </header>
@@ -87,11 +125,12 @@ onMounted(async () => {
       :title="t('surfaceEvaluation.load.loading')"
     />
 
-<StatusNotice
-  v-else-if="loadError && !submission"
-  :title="t('surfaceEvaluation.result.loadError')"
-  tone="error"
-/>
+    <StatusNotice
+      v-else-if="loadError && !submission"
+      :title="t('surfaceEvaluation.result.loadError')"
+      tone="error"
+    />
+
     <template v-else>
       <section class="owner-card result-card">
         <template v-if="outcome === 'DRAFT_READY' && draftQuote">
@@ -106,13 +145,76 @@ onMounted(async () => {
               <dt>{{ t('surfaceEvaluation.result.quoteNumber') }}</dt>
               <dd>#{{ draftQuote.quoteId }}</dd>
             </div>
+
+          </dl>
+<p>{{ draftQuote.status }}</p>
+          <h3>{{ t('surfaceEvaluation.result.quoteItems') }}</h3>
+
+          <div
+            v-if="draftQuote.lineItems?.length"
+            class="quote-items"
+          >
+            <article
+              v-for="(item, index) in draftQuote.lineItems"
+              :key="`${item.description}-${index}`"
+              class="quote-item"
+            >
+              <strong>{{ item.description }}</strong>
+
+              <dl>
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.quantity') }}</dt>
+                  <dd>{{ formatQuantity(item.quantity, item.unit) }}</dd>
+                </div>
+
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.unitPrice') }}</dt>
+                  <dd>{{ formatCurrency(item.unitPrice) }}</dd>
+                </div>
+
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.lineTotal') }}</dt>
+                  <dd>{{ formatCurrency(item.lineTotal) }}</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+
+          <p v-else>
+            {{ t('surfaceEvaluation.result.noQuoteItems') }}
+          </p>
+
+          <h3>{{ t('surfaceEvaluation.result.priceBreakdown') }}</h3>
+
+          <dl>
             <div>
+              <dt>{{ t('surfaceEvaluation.result.material') }}</dt>
+              <dd>{{ formatCurrency(draftQuote.materialAmount) }}</dd>
+            </div>
+
+            <div>
+              <dt>{{ t('surfaceEvaluation.result.labour') }}</dt>
+              <dd>{{ formatCurrency(draftQuote.labourAmount) }}</dd>
+            </div>
+
+            <div>
+              <dt>{{ t('surfaceEvaluation.result.subtotal') }}</dt>
+              <dd>{{ formatCurrency(draftQuote.subtotal) }}</dd>
+            </div>
+
+            <div>
+              <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
+              <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
+            </div>
+
+            <div>
+              <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
+              <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
+            </div>
+
+            <div class="quote-grand-total">
               <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
               <dd>{{ formattedTotal }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.quoteStatus') }}</dt>
-              <dd>{{ draftQuote.status }}</dd>
             </div>
           </dl>
 
@@ -124,8 +226,16 @@ onMounted(async () => {
             {{ t('surfaceEvaluation.result.saved') }}
           </p>
 
-          <h2>{{ t('surfaceEvaluation.result.calculationFailedTitle') }}</h2>
-          <p>{{ t('surfaceEvaluation.result.calculationFailedMessage') }}</p>
+          <h2>
+            {{ t('surfaceEvaluation.result.calculationFailedTitle') }}
+          </h2>
+
+          <p>{{ failureMessage }}</p>
+
+          <p v-if="failureCode" class="failure-code">
+            {{ t('surfaceEvaluation.result.failureCode') }}:
+            {{ failureCode }}
+          </p>
         </template>
 
         <template v-else>
@@ -208,6 +318,31 @@ onMounted(async () => {
 
 .result-status--warning {
   color: var(--color-warning, #9a6700);
+}
+
+.failure-code {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.quote-items {
+  display: grid;
+  gap: var(--space-16);
+}
+
+.quote-item {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+}
+
+.quote-grand-total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-top: 2px solid var(--color-border);
+  padding-top: var(--space-12);
 }
 
 @media (max-width: 700px) {

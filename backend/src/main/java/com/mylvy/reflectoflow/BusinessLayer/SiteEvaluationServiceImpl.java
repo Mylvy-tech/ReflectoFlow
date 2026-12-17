@@ -47,6 +47,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
+
+
 
 @Service
 public class SiteEvaluationServiceImpl implements SiteEvaluationService {
@@ -72,6 +76,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final SubcontractorService subcontractorService;
     private final QuoteService quoteService;
 
+    private final QuoteCalculationFailureRepository quoteCalculationFailures;
+
     public SiteEvaluationServiceImpl(SiteEvaluationEmailService emails,
                                      QuoteRequestRepository quoteRequests,
                                      SubcontractorRepository subcontractors,
@@ -84,7 +90,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
                                      QuoteRequestService quoteRequestService,
                                      SubcontractorService subcontractorService,
-                                     @Lazy QuoteService quoteService) {
+                                     @Lazy QuoteService quoteService, QuoteCalculationFailureRepository quoteCalculationFailures) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
@@ -98,6 +104,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.quoteRequestService = quoteRequestService;
         this.subcontractorService = subcontractorService;
         this.quoteService = quoteService;
+        this.quoteCalculationFailures = quoteCalculationFailures;
     }
 
     @Override
@@ -231,16 +238,58 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                 .then();
     }
 
+
     private Mono<SiteEvaluationSubmissionResponseDTO> calculateQuote(int id, Instant completedAt) {
         SiteEvaluationSubmissionResponseDTO failed = new SiteEvaluationSubmissionResponseDTO(
                 SubmissionOutcome.SAVED_QUOTE_FAILED, completedAt, null);
-        // UC-14 can read the saved measurements through this service.
+
         return Mono.defer(() -> quoteService.calculateQuote(id))
-                .map(quote -> new SiteEvaluationSubmissionResponseDTO(SubmissionOutcome.SAVED_QUOTE_READY,
-                        completedAt, new QuoteSummaryResponseDTO(quote.quoteId(), quote.totalAmount(), quote.status())))
-                .defaultIfEmpty(failed)
-                .onErrorResume(error -> {
-                    log.warn("UC-14 failed for completed site evaluation {}", id, error);
+                .flatMap(quote -> quoteCalculationFailures.deleteById(id)
+                        .onErrorResume(error -> {
+                            log.warn("Could not clear previous quote calculation failure for evaluation {}", id, error);
+                            return Mono.empty();
+                        })
+                        .thenReturn(new SiteEvaluationSubmissionResponseDTO(
+                                SubmissionOutcome.SAVED_QUOTE_READY,
+                                completedAt,
+                                new QuoteSummaryResponseDTO(
+                                        quote.quoteId(), quote.totalAmount(), quote.status()))))
+                .switchIfEmpty(Mono.defer(() ->
+                        persistCalculationFailure(id, null, failed)))
+                .onErrorResume(error ->
+                        persistCalculationFailure(id, error, failed));
+    }
+
+    private Mono<SiteEvaluationSubmissionResponseDTO> persistCalculationFailure(
+            int id,
+            Throwable error,
+            SiteEvaluationSubmissionResponseDTO failed) {
+
+        String code = "QUOTE_CALCULATION_FAILED";
+        String message = "The quote could not be calculated. Please review the evaluation and pricing configuration.";
+
+        if (error instanceof IllegalStateException && error.getMessage() != null) {
+            String errorMessage = error.getMessage();
+
+            if (errorMessage.contains("No configured price for film type:")) {
+                code = "MISSING_FILM_PRICE";
+                message = errorMessage;
+            } else if (errorMessage.contains("No labour rate is configured")) {
+                code = "MISSING_LABOUR_RATE";
+                message = "No hourly labour rate is configured.";
+            }
+        }
+
+        QuoteCalculationFailure failure = new QuoteCalculationFailure(
+                id,
+                code,
+                message,
+                clock.instant());
+
+        return quoteCalculationFailures.save(failure)
+                .thenReturn(failed)
+                .onErrorResume(saveError -> {
+                    log.error("Could not persist quote calculation failure for evaluation {}", id, saveError);
                     return Mono.just(failed);
                 });
     }

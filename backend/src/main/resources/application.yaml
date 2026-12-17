@@ -123,6 +123,7 @@ spring:
         - classpath:db/migration/V8__record_site_evaluation_findings.sql
         - classpath:db/migration/V9__create_quotes.sql
         - classpath:db/migration/V10__increase_quote_line_area_precision.sql
+        - classpath:db/migration/V11__create_quote_calculation_failures.sql
 
 geoapify:
   api-key: ""

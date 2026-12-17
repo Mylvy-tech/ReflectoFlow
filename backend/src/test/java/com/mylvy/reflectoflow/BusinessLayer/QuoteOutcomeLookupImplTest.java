@@ -1,9 +1,13 @@
-package com.mylvy.reflectoflow.BusinessLayer;
 
+package com.mylvy.reflectoflow.BusinessLayer;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
+import reactor.core.publisher.Flux;
+
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+import java.time.Instant;
 
 @ExtendWith(MockitoExtension.class)
 class QuoteOutcomeLookupImplTest {
@@ -29,8 +35,14 @@ class QuoteOutcomeLookupImplTest {
     @Mock
     private QuoteRepository quoteRepository;
 
+    @Mock
+    private QuoteCalculationFailureRepository failureRepository;
+
     @InjectMocks
     private QuoteOutcomeLookupImpl quoteOutcomeLookup;
+
+    @Mock
+    private QuoteLineRepository quoteLineRepository;
 
     private QuoteEntity quote;
 
@@ -52,10 +64,9 @@ class QuoteOutcomeLookupImplTest {
     void findQuoteOutcomeReturnsDraftReadyWhenDraftQuoteExists() {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
-
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        when(quoteLineRepository.findAllByQuoteId(QUOTE_ID))
+                .thenReturn(Flux.empty());
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.status());
 
@@ -82,9 +93,7 @@ class QuoteOutcomeLookupImplTest {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
                     assertNull(outcome.draftQuote());
@@ -99,9 +108,7 @@ class QuoteOutcomeLookupImplTest {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
                     assertNull(outcome.draftQuote());
@@ -110,18 +117,22 @@ class QuoteOutcomeLookupImplTest {
     }
 
     @Test
-    void findQuoteOutcomeReturnsUnknownWhenNoQuoteExists() {
+    void findQuoteOutcomeReturnsUnknownWhenNoQuoteOrFailureExists() {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.empty());
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        when(failureRepository.findById(SITE_EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
                     assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
+
+        verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
+        verify(failureRepository).findById(SITE_EVALUATION_ID);
     }
 
     @Test
@@ -153,5 +164,33 @@ class QuoteOutcomeLookupImplTest {
                 .verify();
 
         verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
+    }
+
+    @Test
+    void findQuoteOutcomeReturnsCalculationFailureDetails() {
+        QuoteCalculationFailure failure = new QuoteCalculationFailure(
+                SITE_EVALUATION_ID,
+                "MISSING_FILM_PRICE",
+                "No configured price for film type: PRIVACY",
+                Instant.parse("2026-12-16T12:00:00Z")
+        );
+
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        when(failureRepository.findById(SITE_EVALUATION_ID))
+                .thenReturn(Mono.just(failure));
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
+                .assertNext(outcome -> {
+                    assertEquals(QuoteOutcomeStatus.CALCULATION_FAILED, outcome.status());
+                    assertNull(outcome.draftQuote());
+                    assertEquals("MISSING_FILM_PRICE", outcome.failureCode());
+                    assertEquals(
+                            "No configured price for film type: PRIVACY",
+                            outcome.failureMessage()
+                    );
+                })
+                .verifyComplete();
     }
 }

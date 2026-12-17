@@ -19,7 +19,13 @@ export type QuoteOutcomeStatus =
   | 'DRAFT_READY'
   | 'CALCULATION_FAILED'
   | 'UNKNOWN'
-
+export interface QuoteLineItem {
+  description: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  lineTotal: number
+}
 export interface DraftQuoteSummary {
   quoteId: number
   materialAmount: number
@@ -33,13 +39,15 @@ export interface DraftQuoteSummary {
   labourHours: number
   hourlyRate: number
   status: string
+  lineItems?: QuoteLineItem[]
 }
 
 export interface QuoteOutcome {
   status: QuoteOutcomeStatus
   draftQuote: DraftQuoteSummary | null
+  failureCode?: string | null
+  failureMessage?: string | null
 }
-
 export interface WindowMeasurement {
   id: number
   location: string
