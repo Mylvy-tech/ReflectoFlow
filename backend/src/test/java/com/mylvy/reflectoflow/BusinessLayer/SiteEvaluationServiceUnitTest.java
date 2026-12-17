@@ -15,6 +15,7 @@ import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureWriter;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
@@ -28,6 +29,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementReposito
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.NotificationKind;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteCalculationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
@@ -84,6 +86,8 @@ class SiteEvaluationServiceUnitTest {
     private final QuoteService quoteService = mock(QuoteService.class);
     private final QuoteCalculationFailureRepository quoteCalculationFailures =
             mock(QuoteCalculationFailureRepository.class);
+    private final QuoteCalculationFailureWriter quoteCalculationFailureWriter =
+            mock(QuoteCalculationFailureWriter.class);
 
     private final SiteEvaluationResponseMapper responseMapper =
             Mappers.getMapper(SiteEvaluationResponseMapper.class);
@@ -96,7 +100,6 @@ class SiteEvaluationServiceUnitTest {
         when(transactions.transactional(any(Mono.class)))
                 .thenAnswer(call -> call.getArgument(0));
 
-        // If your constructor does NOT take quoteCalculationFailures, remove that last argument.
         service = new SiteEvaluationServiceImpl(
                 emails,
                 quoteRequests,
@@ -111,6 +114,8 @@ class SiteEvaluationServiceUnitTest {
                 quoteRequestService,
                 subcontractorService,
                 quoteService,
+                quoteCalculationFailureWriter,
+
                 quoteCalculationFailures
         );
     }
@@ -238,10 +243,13 @@ class SiteEvaluationServiceUnitTest {
     }
 
     @Test
-    void submissionPersistsMissingFilmPriceFailure() {
+    void submissionPersistsMissingFilmPriceFailureWithTheFilmType() {
         submitEvaluationWithQuoteFailure(
-                new IllegalStateException("No configured price for film type: PRIVACY"),
+                new QuoteCalculationException(
+                        "MISSING_FILM_PRICE", "PRIVACY",
+                        "No configured price for film type: PRIVACY"),
                 "MISSING_FILM_PRICE",
+                "PRIVACY",
                 "No configured price for film type: PRIVACY"
         );
     }
@@ -249,9 +257,12 @@ class SiteEvaluationServiceUnitTest {
     @Test
     void submissionPersistsMissingLabourRateFailure() {
         submitEvaluationWithQuoteFailure(
-                new IllegalStateException("No labour rate is configured"),
+                new QuoteCalculationException(
+                        "MISSING_LABOUR_RATE", null,
+                        "No labour rate is configured."),
                 "MISSING_LABOUR_RATE",
-                "No hourly labour rate is configured."
+                null,
+                "No labour rate is configured."
         );
     }
 
@@ -260,6 +271,7 @@ class SiteEvaluationServiceUnitTest {
         submitEvaluationWithQuoteFailure(
                 new RuntimeException("Unexpected calculation error"),
                 "QUOTE_CALCULATION_FAILED",
+                null,
                 "The quote could not be calculated. Please review the evaluation and pricing configuration."
         );
     }
@@ -271,7 +283,7 @@ class SiteEvaluationServiceUnitTest {
         when(quoteService.calculateQuote(EVALUATION_ID))
                 .thenReturn(Mono.error(new RuntimeException("Calculation error")));
 
-        when(quoteCalculationFailures.save(any(QuoteCalculationFailure.class)))
+        when(quoteCalculationFailureWriter.save(any(QuoteCalculationFailure.class)))
                 .thenReturn(Mono.error(new RuntimeException("Database error")));
 
         StepVerifier.create(service.submitSiteEvaluation(
@@ -309,7 +321,7 @@ class SiteEvaluationServiceUnitTest {
                 .verifyComplete();
 
         verify(quoteCalculationFailures).deleteById(EVALUATION_ID);
-        verify(quoteCalculationFailures, never()).save(any());
+        verifyNoInteractions(quoteCalculationFailureWriter);
     }
 
     // -------------------------------------------------------------------------
@@ -737,6 +749,7 @@ class SiteEvaluationServiceUnitTest {
     private void submitEvaluationWithQuoteFailure(
             Throwable error,
             String expectedCode,
+            String expectedDetail,
             String expectedMessage) {
 
         prepareValidSubmission();
@@ -744,8 +757,8 @@ class SiteEvaluationServiceUnitTest {
         when(quoteService.calculateQuote(EVALUATION_ID))
                 .thenReturn(Mono.error(error));
 
-        when(quoteCalculationFailures.save(any(QuoteCalculationFailure.class)))
-                .thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(quoteCalculationFailureWriter.save(any(QuoteCalculationFailure.class)))
+                .thenReturn(Mono.empty());
 
         StepVerifier.create(service.submitSiteEvaluation(
                         EVALUATION_ID, CLERK_SUBJECT, validSubmissionRequest()))
@@ -757,12 +770,13 @@ class SiteEvaluationServiceUnitTest {
         ArgumentCaptor<QuoteCalculationFailure> captor =
                 ArgumentCaptor.forClass(QuoteCalculationFailure.class);
 
-        verify(quoteCalculationFailures).save(captor.capture());
+        verify(quoteCalculationFailureWriter).save(captor.capture());
 
         QuoteCalculationFailure failure = captor.getValue();
 
         assertThat(failure.siteEvaluationId()).isEqualTo(EVALUATION_ID);
         assertThat(failure.failureCode()).isEqualTo(expectedCode);
+        assertThat(failure.failureDetail()).isEqualTo(expectedDetail);
         assertThat(failure.message()).isEqualTo(expectedMessage);
         assertThat(failure.failedAt()).isEqualTo(NOW);
     }

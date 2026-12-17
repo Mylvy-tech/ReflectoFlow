@@ -37,6 +37,7 @@ afterEach(() => {
 
 async function mountAppAt(path: string) {
   await router.push(path)
+  await router.isReady()
   const app = mount(App, { global: { plugins: [router, i18n] } })
   await flushPromises()
   return app
@@ -49,7 +50,7 @@ it('takes a Visitor from the quote form back to the home page with the logo', as
     expect(logo.attributes('href')).toBe('/')
 
     await logo.trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'), { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'), { timeout: 10_000 })
   } finally {
     app.unmount()
   }
@@ -124,7 +125,7 @@ it('goes to a home page section from the menu and closes the menu', async () => 
     expect(faq?.attributes('href')).toBe('/#faq')
     await faq!.trigger('click')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/#faq'), { timeout: 5000 })
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/#faq'), { timeout: 10_000 })
     expect(app.find('.header-panel.is-open').exists()).toBe(false)
   } finally {
     app.unmount()

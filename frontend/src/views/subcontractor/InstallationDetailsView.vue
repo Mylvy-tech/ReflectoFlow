@@ -9,7 +9,7 @@ import StatusNotice from '@/components/StatusNotice.vue'
 import { useAssignedSiteEvaluation } from '@/composables/useAssignedSiteEvaluation'
 import { useSiteEvaluationExit } from '@/composables/useSiteEvaluationExit'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
-import { hasMoreThanTwoDecimalPlaces } from '@/utils/siteEvaluationDecimals'
+import { hasMoreThanTwoDecimalPlaces, isValidDecimalNumber } from '@/utils/siteEvaluationDecimals'
 
 const props = defineProps<{ siteEvaluationId: number }>()
 const { t } = useI18n()
@@ -44,7 +44,6 @@ async function showFieldErrors(errors: Record<string, string> = {}) {
   form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
-
 function continueToReview() {
   const { difficulty, hours, notes } = store.installationInput
   const entered = hours.trim().replace(',', '.')
@@ -53,15 +52,12 @@ function continueToReview() {
 
   if (!entered) {
     errors.expectedWorkHours = 'required'
-  } else if (
-    !/^\d+(?:\.\d*)?$/.test(entered) ||
-    !Number.isFinite(workHours) ||
-    workHours < 0.01 ||
-    workHours > 999.99
-  ) {
+  } else if (!isValidDecimalNumber(entered)) {
     errors.expectedWorkHours = 'range'
   } else if (hasMoreThanTwoDecimalPlaces(entered)) {
     errors.expectedWorkHours = 'precision'
+  } else if (!Number.isFinite(workHours) || workHours < 0.01 || workHours > 999.99) {
+    errors.expectedWorkHours = 'range'
   }
 
   if ([...notes.trim()].length > 1000) {
@@ -80,7 +76,6 @@ function continueToReview() {
     params: params.value,
   })
 }
-
 
 function errorMessage(field: string) {
   const error = localFieldErrors.value[field]

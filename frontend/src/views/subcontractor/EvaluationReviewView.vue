@@ -60,6 +60,7 @@ async function submitEvaluation() {
       const surfaceFields = store.correction.missingSurfaces || store.correction.surfaces.size > 0
       await router.push(surfaceFields ? surfacesRoute.value : detailsRoute.value)
     } else if (error instanceof ApiError && error.kind === 'not-found') {
+      submitting.value = false
       await checkAvailability(api, id)
     } else {
       showSaveError(error)

@@ -16,6 +16,10 @@ public record QuoteCalculationFailure(
         @Column("failure_code")
         String failureCode,
 
+        @Column("failure_detail")
+        String failureDetail,
+
+
         String message,
 
         @Column("failed_at")

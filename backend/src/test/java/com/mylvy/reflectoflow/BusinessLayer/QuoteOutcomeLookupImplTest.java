@@ -1,27 +1,29 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
-import com.mylvy.reflectoflow.DataLayer.quote.*;
-import reactor.core.publisher.Flux;
-
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Mono;
-import reactor.test.StepVerifier;
-
-import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 @ExtendWith(MockitoExtension.class)
 class QuoteOutcomeLookupImplTest {
@@ -86,8 +88,8 @@ class QuoteOutcomeLookupImplTest {
     @Test
     void findQuoteOutcomeReturnsSentQuoteAfterReload() {
         quote.setStatus("SENT");
-        quote.setSentAt(java.time.Instant.parse("2026-12-01T12:00:00Z"));
-        quote.setExpiresAt(java.time.Instant.parse("2026-12-31T12:00:00Z"));
+        quote.setSentAt(Instant.parse("2026-12-01T12:00:00Z"));
+        quote.setExpiresAt(Instant.parse("2026-12-31T12:00:00Z"));
 
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
@@ -167,11 +169,13 @@ class QuoteOutcomeLookupImplTest {
 
         verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
     }
+
     @Test
     void findQuoteOutcomeReturnsCalculationFailureDetails() {
         QuoteCalculationFailure failure = new QuoteCalculationFailure(
                 SITE_EVALUATION_ID,
                 "MISSING_FILM_PRICE",
+                "PRIVACY",
                 "No configured price for film type: PRIVACY",
                 Instant.parse("2026-12-16T12:00:00Z")
         );
@@ -187,6 +191,7 @@ class QuoteOutcomeLookupImplTest {
                     assertEquals(QuoteOutcomeStatus.CALCULATION_FAILED, outcome.status());
                     assertNull(outcome.draftQuote());
                     assertEquals("MISSING_FILM_PRICE", outcome.failureCode());
+                    assertEquals("PRIVACY", outcome.failureDetail());
                     assertEquals(
                             "No configured price for film type: PRIVACY",
                             outcome.failureMessage()

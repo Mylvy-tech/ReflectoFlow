@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureWriter;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
@@ -14,12 +15,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotification;
 import com.mylvy.reflectoflow.DataLayer.subcontractorNotification.SubcontractorNotificationRepository;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteRequestAlreadyHandledException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.RequestValidationException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SiteEvaluationNotChangeableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorNotAssignableException;
-import com.mylvy.reflectoflow.Exceptions.Exceptions.SubcontractorUnavailableException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.*;
 import com.mylvy.reflectoflow.MappingLayer.SiteEvaluation.SiteEvaluationResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.AssignableSubcontractorResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
@@ -75,6 +71,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final QuoteRequestService quoteRequestService;
     private final SubcontractorService subcontractorService;
     private final QuoteService quoteService;
+    private final QuoteCalculationFailureWriter quoteCalculationFailureWriter;
 
     private final QuoteCalculationFailureRepository quoteCalculationFailures;
 
@@ -90,7 +87,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                      @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
                                      QuoteRequestService quoteRequestService,
                                      SubcontractorService subcontractorService,
-                                     @Lazy QuoteService quoteService, QuoteCalculationFailureRepository quoteCalculationFailures) {
+                                     @Lazy QuoteService quoteService, QuoteCalculationFailureWriter quoteCalculationFailureWriter, QuoteCalculationFailureRepository quoteCalculationFailures) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
@@ -104,6 +101,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         this.quoteRequestService = quoteRequestService;
         this.subcontractorService = subcontractorService;
         this.quoteService = quoteService;
+        this.quoteCalculationFailureWriter = quoteCalculationFailureWriter;
         this.quoteCalculationFailures = quoteCalculationFailures;
     }
 
@@ -266,34 +264,27 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
             SiteEvaluationSubmissionResponseDTO failed) {
 
         String code = "QUOTE_CALCULATION_FAILED";
+        String detail = null;
         String message = "The quote could not be calculated. Please review the evaluation and pricing configuration.";
 
-        if (error instanceof IllegalStateException && error.getMessage() != null) {
-            String errorMessage = error.getMessage();
-
-            if (errorMessage.contains("No configured price for film type:")) {
-                code = "MISSING_FILM_PRICE";
-                message = errorMessage;
-            } else if (errorMessage.contains("No labour rate is configured")) {
-                code = "MISSING_LABOUR_RATE";
-                message = "No hourly labour rate is configured.";
-            }
+        if (error instanceof QuoteCalculationException known) {
+            code = known.getCode();
+            detail = known.getDetail();
+            message = known.getMessage();
+        } else if (error != null) {
+            log.warn("Unexpected quote calculation error for evaluation {}", id, error);
         }
 
         QuoteCalculationFailure failure = new QuoteCalculationFailure(
-                id,
-                code,
-                message,
-                clock.instant());
+                id, code, detail, message, clock.instant());
 
-        return quoteCalculationFailures.save(failure)
+        return quoteCalculationFailureWriter.save(failure)
                 .thenReturn(failed)
                 .onErrorResume(saveError -> {
                     log.error("Could not persist quote calculation failure for evaluation {}", id, saveError);
                     return Mono.just(failed);
                 });
     }
-
     private static WindowMeasurement buildMeasurement(int siteEvaluationId, WindowMeasurementRequestDto input) {
         return new WindowMeasurement(null, siteEvaluationId, cleanText(input.location()), input.width(), input.height(),
                 input.quantity().intValueExact(), cleanText(input.surfaceType()), QuoteFilmType.valueOf(input.recommendedFilm()),

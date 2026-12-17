@@ -1,0 +1,1 @@
+ALTER TABLE quote_calculation_failures ADD COLUMN failure_detail VARCHAR(50);

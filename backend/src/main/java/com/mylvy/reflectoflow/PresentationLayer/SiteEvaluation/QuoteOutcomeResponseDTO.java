@@ -1,4 +1,3 @@
-
 package com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -14,13 +13,16 @@ public record QuoteOutcomeResponseDTO(
         String failureCode,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
+        String failureDetail,
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
         String failureMessage,
 
         @JsonInclude(JsonInclude.Include.NON_NULL)
         SentQuote sentQuote
 ) {
     public QuoteOutcomeResponseDTO(QuoteOutcomeStatus status, QuoteDetailsResponseDTO draftQuote) {
-        this(status, draftQuote, null, null, null);
+        this(status, draftQuote, null, null, null, null);
     }
 
     public record SentQuote(int quoteId, Instant sentAt, Instant expiresAt) {}

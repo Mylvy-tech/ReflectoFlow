@@ -1,4 +1,3 @@
-
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
@@ -10,6 +9,7 @@ import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -44,6 +44,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                                 null,
                                 null,
                                 null,
+                                null,
                                 null
                         ));
                     }
@@ -58,6 +59,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                                 .map(this::toFailureOutcome)
                                 .defaultIfEmpty(new QuoteOutcomeResponseDTO(
                                         QuoteOutcomeStatus.UNKNOWN,
+                                        null,
                                         null,
                                         null,
                                         null,
@@ -78,7 +80,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
 
     private QuoteOutcomeResponseDTO toOutcome(
             QuoteEntity quote,
-            java.util.List<QuoteDetailsResponseDTO.LineItem> lines
+            List<QuoteDetailsResponseDTO.LineItem> lines
     ) {
         QuoteDetailsResponseDTO details = new QuoteDetailsResponseDTO(
                 quote.getId(),
@@ -101,6 +103,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                 details,
                 null,
                 null,
+                null,
                 null
         );
     }
@@ -108,6 +111,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
     private QuoteOutcomeResponseDTO toSentOutcome(QuoteEntity quote) {
         return new QuoteOutcomeResponseDTO(
                 QuoteOutcomeStatus.SENT,
+                null,
                 null,
                 null,
                 null,
@@ -124,6 +128,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                 QuoteOutcomeStatus.CALCULATION_FAILED,
                 null,
                 failure.failureCode(),
+                failure.failureDetail(),
                 failure.message(),
                 null
         );

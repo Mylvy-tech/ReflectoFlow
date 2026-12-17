@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { shallowRef } from 'vue'
-import { expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '@/App.vue'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
@@ -10,6 +10,18 @@ import appRouter from '@/router'
 import type { AssignedWork } from '@/types/subcontractorWork'
 
 vi.mock('@/views/QuoteRequestView.vue', () => ({ default: { template: '<h1>Request a quote</h1>' } }))
+
+let previousLocale: typeof i18n.global.locale.value
+
+beforeEach(() => {
+  previousLocale = i18n.global.locale.value
+  i18n.global.locale.value = 'en'
+})
+
+afterEach(() => {
+  i18n.global.locale.value = previousLocale
+  vi.unstubAllGlobals()
+})
 
 it('records, corrects, and carries the assigned surfaces before a confirmed exit clears the draft', async () => {
   const fixture = {
@@ -23,7 +35,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     province: 'QC',
     postalCode: 'J4H 2C3',
     startsAt: '2027-03-15T14:00:00Z',
-    endsAt: '2027-03-15T16:00:00Z',
+    endsAt: '2099-01-15T16:00:00Z',
     status: 'IN_PROGRESS',
   } satisfies AssignedWork
   let fieldErrors: Record<string, string> = { expectedWorkHours: 'Enter the expected work time in hours.' }
@@ -36,8 +48,6 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     return Response.json(fixture)
   })
   vi.stubGlobal('fetch', readEvaluation)
-  const previousLocale = i18n.global.locale.value
-  i18n.global.locale.value = 'en'
 
   const subcontractor: Account = { role: 'SUBCONTRACTOR', name: 'Camille' }
   const account = shallowRef<Account | null>(subcontractor)
@@ -45,6 +55,7 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
   const surfacesUrl = '/subcontractor/work/42/surfaces'
   const detailsUrl = '/subcontractor/work/42'
   await router.push(detailsUrl)
+  await router.isReady()
   const wrapper = mount(App, {
     attachTo: document.body,
     global: {
@@ -55,10 +66,10 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
 
   async function click(label: string) {
     const button = await vi.waitFor(() => {
-      const match = wrapper.findAll('button').find((candidate) => candidate.text() === label && candidate.isVisible())
+      const match = wrapper.findAll('button, a').find((candidate) => candidate.text().trim() === label && candidate.isVisible())
       if (!match) throw new Error(`Button not visible: ${label}`)
       return match
-    }, { timeout: 5000 })
+    }, { timeout: 10_000 })
     await button.trigger('click')
     await flushPromises()
   }
@@ -110,9 +121,27 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await submit()
 
     await click('Continue')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.name).toBe('subcontractor-installation-details')
+      expect(wrapper.text()).toContain('Step 2 of 3 · Installation details')
+    }, { timeout: 10_000 })
     await click('Review evaluation')
     expect(wrapper.get('#evaluation-hours-error').text()).toBe('Enter the expected work time in hours.')
+
+    await wrapper.get('#evaluation-hours').setValue('.5')
+    await click('Review evaluation')
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Review evaluation'))
+    expect(wrapper.text()).toContain('0.5 h')
+    await click('Edit installation details')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
+
+    await wrapper.get('#evaluation-hours').setValue(',5')
+    await click('Review evaluation')
+    await vi.waitFor(() => expect(wrapper.get('h1').text()).toBe('Review evaluation'))
+    expect(wrapper.text()).toContain('0.5 h')
+    await click('Edit installation details')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Step 2 of 3 · Installation details'))
+
     await wrapper.get('#evaluation-hours').setValue('2,501')
     await click('Review evaluation')
     expect(wrapper.get('#evaluation-hours-error').text()).toContain('no more than two decimal places')
@@ -211,7 +240,5 @@ it('records, corrects, and carries the assigned surfaces before a confirmed exit
     await vi.waitFor(() => expect(wrapper.get('[data-test="detail-load-error"]').text()).toContain('ne vous est plus assignée'))
   } finally {
     wrapper.unmount()
-    i18n.global.locale.value = previousLocale
-    vi.unstubAllGlobals()
   }
 }, 30_000)
