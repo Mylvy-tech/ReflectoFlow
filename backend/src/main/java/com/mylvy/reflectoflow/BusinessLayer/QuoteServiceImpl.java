@@ -5,28 +5,45 @@ import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
+import com.mylvy.reflectoflow.Email.EmailMessage;
+import com.mylvy.reflectoflow.Email.EmailSender;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
-
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteReview;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.text.NumberFormat;
 import java.util.List;
-
+import java.util.Locale;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
-
+import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
+@RequiredArgsConstructor
+@lombok.extern.slf4j.Slf4j
 public class QuoteServiceImpl implements QuoteService {
 
     private static final BigDecimal GST_RATE = new BigDecimal("0.0500");
@@ -46,23 +63,19 @@ public class QuoteServiceImpl implements QuoteService {
     private final TransactionalOperator transactionalOperator;
     private final Clock clock;
 
-    public QuoteServiceImpl(
-            SiteEvaluationRepository siteEvaluationRepository,
-            WindowMeasurementRepository windowMeasurementRepository,
-            QuoteRepository quoteRepository,
-            QuoteLineRepository quoteLineRepository,
-            QuotePricingService quotePricingService,
-            TransactionalOperator transactionalOperator,
-            Clock clock) {
+    private final QuoteRequestRepository requests;
+    private final TrackingLinkService tracking;
+    private final EmailSender email;
+    private final MessageSource messages;
 
-        this.siteEvaluationRepository = siteEvaluationRepository;
-        this.windowMeasurementRepository = windowMeasurementRepository;
-        this.quoteRepository = quoteRepository;
-        this.quoteLineRepository = quoteLineRepository;
-        this.quotePricingService = quotePricingService;
-        this.transactionalOperator = transactionalOperator;
-        this.clock = clock;
-    }
+    @Value("${app.base-url}")
+    private String baseUrl;
+
+    @Value("${app.quote.validity-days:30}")
+    private int validityDays;
+
+    @Value("${app.time-zone}")
+    private String timeZone;
 
     @Override
     public Mono<QuoteSummaryResponseDTO> calculateQuote(int siteEvaluationId) {
@@ -247,5 +260,76 @@ public class QuoteServiceImpl implements QuoteService {
                 entity.getTotalAmount(),
                 entity.getStatus()
         );
+    }
+
+    @Override
+    public Mono<QuoteReview> review(int id, String subject) {
+        return quoteRepository.findAssigned(id, subject).flatMap(this::details)
+                .switchIfEmpty(Mono.error(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
+    }
+
+    private record SavedQuote(QuoteReview review, QuoteRequest request, String token) {}
+
+    @Override
+    public Mono<QuoteReview> send(int id, String subject) {
+        Instant sentAt = clock.instant();
+        Instant expiresAt = sentAt.plus(Duration.ofDays(validityDays));
+        return quoteRepository.markSent(id, subject, sentAt, expiresAt)
+                .flatMap(count -> quoteRepository.findAssigned(id, subject)
+                        .switchIfEmpty(Mono.error(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)))
+                        .flatMap(quote -> details(quote).flatMap(review -> {
+                            if (count == 0) {
+                                var duplicate = new QuoteReview(review.details(), review.expiresAt(),
+                                        review.lines(), true, false);
+                                return Mono.just(new SavedQuote(duplicate, null, null));
+                            }
+                            return saveRequestAndLink(quote, review);
+                        })))
+                .as(transactionalOperator::transactional)
+                .flatMap(this::notifyClient);
+    }
+
+    private Mono<SavedQuote> saveRequestAndLink(QuoteEntity quote, QuoteReview review) {
+        return siteEvaluationRepository.findById(quote.getSiteEvaluationId())
+                .flatMap(evaluation -> requests.findById(evaluation.quoteRequestId()))
+                .switchIfEmpty(Mono.error(() -> new IllegalStateException("Missing quote request")))
+                .flatMap(request -> {
+                    request.setStatus(QuoteRequestStatus.QUOTED);
+                    return requests.save(request);
+                })
+                .flatMap(request -> tracking.createLink(request)
+                        .map(token -> new SavedQuote(review, request, token)));
+    }
+
+    private Mono<QuoteReview> notifyClient(SavedQuote saved) {
+        QuoteReview review = saved.review();
+        if (review.alreadySent()) return Mono.just(review);
+
+        // Only the first send attempts delivery, after the database transaction commits.
+        return Mono.defer(() -> email.send(message(saved.request(), review, saved.token())))
+                .thenReturn(review)
+                .onErrorResume(error -> {
+                    log.warn("Quote {} email failed ({})", review.details().getQuoteId(),
+                            error.getClass().getSimpleName());
+                    return Mono.just(new QuoteReview(review.details(), review.expiresAt(), review.lines(), false, true));
+                });
+    }
+
+    private EmailMessage message(QuoteRequest request, QuoteReview review, String token) {
+        Locale locale = "en".equals(request.getLanguage()) ? Locale.CANADA : Locale.CANADA_FRENCH;
+        String total = NumberFormat.getCurrencyInstance(locale).format(review.details().getTotalAmount());
+        String expiry = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)
+                .withLocale(locale).withZone(ZoneId.of(timeZone)).format(review.expiresAt());
+        Object[] args = {total, expiry, baseUrl + "/track/" + token};
+        return new EmailMessage(request.getEmail(), messages.getMessage("quoteEmail.subject", null, locale),
+                messages.getMessage("quoteEmail.body", args, locale));
+    }
+
+    private Mono<QuoteReview> details(QuoteEntity quote) {
+        return quoteLineRepository.findAllByQuoteId(quote.getId())
+                .map(line -> new QuoteReview.Line(line.getFilmType(), line.getAreaSqm(),
+                        line.getPricePerSqm(), line.getLineTotal()))
+                .collectList()
+                .map(items -> new QuoteReview(QuoteDetailsResponseDTO.from(quote), quote.getExpiresAt(), items));
     }
 }

@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import SentQuote from "@/components/SentQuote.vue"
+import QuoteReview from "@/components/QuoteReview.vue"
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
 import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -11,6 +14,7 @@ import type { AssignedWork, QuoteOutcomeStatus } from '@/types/subcontractorWork
 
 const route = useRoute()
 const { locale, t } = useI18n()
+const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 const session = inject(accountSessionKey, null)
 const store = useSiteEvaluationStore()
 
@@ -36,11 +40,13 @@ const outcome = computed<QuoteOutcomeStatus | null>(() => {
 })
 
 const draftQuote = computed(() => {
+  const current = work.value?.completedRecord?.quoteOutcome?.draftQuote
+  if (current) return current
   if (submission.value?.outcome === 'SAVED_QUOTE_READY') {
     return submission.value.draftQuote
   }
 
-  return work.value?.completedRecord?.quoteOutcome?.draftQuote ?? null
+  return null
 })
 
 const formattedTotal = computed(() => {
@@ -77,7 +83,9 @@ onMounted(async () => {
 <template>
   <main class="owner-main evaluation-result-page">
     <header>
-      <p class="owner-badge">{{ t('surfaceEvaluation.result.completedBadge') }}</p>
+      <p class="owner-badge">{{ t(!loading && (submission || work?.completedRecord)
+        ? deliveryStatus(work?.completedRecord?.quoteOutcome, draftQuote?.quoteId)
+        : 'surfaceEvaluation.result.completedBadge') }}</p>
       <h1>{{ t('surfaceEvaluation.result.title') }}</h1>
       <p>{{ t('surfaceEvaluation.result.intro') }}</p>
     </header>
@@ -94,29 +102,35 @@ onMounted(async () => {
 />
     <template v-else>
       <section class="owner-card result-card">
-        <template v-if="outcome === 'DRAFT_READY' && draftQuote">
-          <p class="result-status result-status--success">
-            {{ t('surfaceEvaluation.result.quoteReady') }}
-          </p>
+        <SentQuote
+          v-if="work?.completedRecord?.quoteOutcome.sentQuote"
+          :quote="work.completedRecord.quoteOutcome.sentQuote"
+        />
+        <template v-else-if="outcome === 'DRAFT_READY' && draftQuote">
+          <QuoteReview :key="draftQuote.quoteId" :quote-id="draftQuote.quoteId" :client="work?.clientName" @sent="markSent">
+            <p class="result-status result-status--success">
+              {{ t('surfaceEvaluation.result.quoteReady') }}
+            </p>
 
-          <h2>{{ t('surfaceEvaluation.result.draftTitle') }}</h2>
+            <h2>{{ t('surfaceEvaluation.result.draftTitle') }}</h2>
 
-          <dl>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.quoteNumber') }}</dt>
-              <dd>#{{ draftQuote.quoteId }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
-              <dd>{{ formattedTotal }}</dd>
-            </div>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.quoteStatus') }}</dt>
-              <dd>{{ draftQuote.status }}</dd>
-            </div>
-          </dl>
+            <dl>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.quoteNumber') }}</dt>
+                <dd>#{{ draftQuote.quoteId }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
+                <dd>{{ formattedTotal }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.quoteStatus') }}</dt>
+                <dd>{{ t('subcontractorWork.draft') }}</dd>
+              </div>
+            </dl>
 
-          <p>{{ t('surfaceEvaluation.result.reviewNotice') }}</p>
+            <p>{{ t('surfaceEvaluation.result.reviewNotice') }}</p>
+          </QuoteReview>
         </template>
 
         <template v-else-if="outcome === 'CALCULATION_FAILED'">

@@ -1,6 +1,7 @@
 
 package com.mylvy.reflectoflow.MappingLayer.SubcontractorWork;
 
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.AssignedSiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
@@ -28,7 +29,13 @@ public interface SubcontractorWorkResponseMapper {
     @Mapping(target = "clientPhone", source = "assigned.quoteRequest.phone")
     AssignedWorkResponseModel toAssignedWork(
             AssignedSiteEvaluation assigned,
-            CompletedSiteEvaluationResponseModel completedRecord);
+            CompletedSiteEvaluationResponseModel completedRecord,
+            QuoteOutcomeStatus quoteStatus);
+
+    default AssignedWorkResponseModel toAssignedWork(
+            AssignedSiteEvaluation assigned, CompletedSiteEvaluationResponseModel record) {
+        return toAssignedWork(assigned, record, null);
+    }
 
     CompletedSiteEvaluationResponseModel toCompletedRecord(
             SiteEvaluation siteEvaluation,

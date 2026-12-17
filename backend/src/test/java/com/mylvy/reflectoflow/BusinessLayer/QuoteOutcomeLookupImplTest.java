@@ -76,8 +76,10 @@ class QuoteOutcomeLookupImplTest {
     }
 
     @Test
-    void findQuoteOutcomeReturnsUnknownWhenQuoteIsSent() {
+    void findQuoteOutcomeReturnsSentQuoteAfterReload() {
         quote.setStatus("SENT");
+        quote.setSentAt(java.time.Instant.parse("2026-12-01T12:00:00Z"));
+        quote.setExpiresAt(java.time.Instant.parse("2026-12-31T12:00:00Z"));
 
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
@@ -86,7 +88,10 @@ class QuoteOutcomeLookupImplTest {
                         quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
                 )
                 .assertNext(outcome -> {
-                    assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
+                    assertEquals(QuoteOutcomeStatus.SENT, outcome.status());
+                    assertEquals(QUOTE_ID, outcome.sentQuote().quoteId());
+                    assertEquals(quote.getSentAt(), outcome.sentQuote().sentAt());
+                    assertEquals(quote.getExpiresAt(), outcome.sentQuote().expiresAt());
                     assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();

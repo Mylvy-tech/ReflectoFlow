@@ -12,11 +12,13 @@ export interface AssignedWork {
   startsAt: string
   endsAt: string
   status: 'IN_PROGRESS' | 'COMPLETED'
+  quoteStatus?: QuoteOutcomeStatus
   completedRecord?: CompletedSiteEvaluationRecord | null
 }
 
 export type QuoteOutcomeStatus =
   | 'DRAFT_READY'
+  | 'SENT'
   | 'CALCULATION_FAILED'
   | 'UNKNOWN'
 
@@ -35,9 +37,18 @@ export interface DraftQuoteSummary {
   status: string
 }
 
+export interface QuoteReviewData {
+  alreadySent?: boolean
+  emailFailed?: boolean
+  details: DraftQuoteSummary
+  expiresAt: string | null
+  lines: { filmType: string; areaSqm: number; pricePerSqm: number; lineTotal: number }[]
+}
+
 export interface QuoteOutcome {
   status: QuoteOutcomeStatus
-  draftQuote: DraftQuoteSummary | null
+  draftQuote?: DraftQuoteSummary | null
+  sentQuote?: { quoteId: number; sentAt: string; expiresAt: string }
 }
 
 export interface WindowMeasurement {
