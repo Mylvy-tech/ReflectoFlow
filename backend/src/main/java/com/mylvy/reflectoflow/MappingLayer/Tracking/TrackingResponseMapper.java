@@ -13,6 +13,12 @@ public interface TrackingResponseMapper {
             @Mapping(source = "requestedAt", target = "requestedAt"),
             @Mapping(source = "status", target = "status"),
             @Mapping(source = "requestedProjectType", target = "projectType"),
+            // US-28: filled by TrackingProgressService, from the evaluation and the quote
+            @Mapping(target = "step", ignore = true),
+            @Mapping(target = "lastChangedAt", ignore = true),
+            @Mapping(target = "evaluationStartsAt", ignore = true),
+            @Mapping(target = "evaluationEndsAt", ignore = true),
+            @Mapping(target = "quote", ignore = true),
     })
     TrackingResponseModel toResponseModel(QuoteRequest quoteRequest);
 }

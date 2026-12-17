@@ -7,7 +7,6 @@ import com.mylvy.reflectoflow.DataLayer.trackingLink.TrackingLinkRepository;
 import com.mylvy.reflectoflow.Email.EmailMessage;
 import com.mylvy.reflectoflow.Email.EmailSender;
 import com.mylvy.reflectoflow.Exceptions.ApplicationExceptions;
-import com.mylvy.reflectoflow.MappingLayer.Tracking.TrackingResponseMapper;
 import com.mylvy.reflectoflow.PresentationLayer.Tracking.TrackingResponseModel;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,7 +28,7 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
     private final TrackingTokenService tokenService;
     private final EmailSender emailSender;
     private final MessageSource messageSource;
-    private final TrackingResponseMapper responseMapper;
+    private final TrackingProgressService progressService;
     private final String baseUrl;
     private final int validityDays;
 
@@ -38,7 +37,7 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
                                    TrackingTokenService tokenService,
                                    EmailSender emailSender,
                                    MessageSource messageSource,
-                                   TrackingResponseMapper responseMapper,
+                                   TrackingProgressService progressService,
                                    @Value("${app.base-url}") String baseUrl,
                                    @Value("${app.tracking.link-validity-days}") int validityDays) {
         this.trackingLinkRepository = trackingLinkRepository;
@@ -46,7 +45,7 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
         this.tokenService = tokenService;
         this.emailSender = emailSender;
         this.messageSource = messageSource;
-        this.responseMapper = responseMapper;
+        this.progressService = progressService;
         this.baseUrl = baseUrl;
         this.validityDays = validityDays;
     }
@@ -90,8 +89,9 @@ public class TrackingLinkServiceImpl implements TrackingLinkService {
                         : Mono.just(link))
                 .flatMap(link -> quoteRequestRepository.findQuoteRequestByQuoteRequestId(link.getQuoteRequestId()))
                 .switchIfEmpty(ApplicationExceptions.trackingLinkNotFound())
-                // The mapper copies only the reference, date, status and project type (AC 2)
-                .map(responseMapper::toResponseModel);
+                // Never the contact details (US-27 AC 2): the reference, dates, step,
+                // appointment and sent quote only (US-28)
+                .flatMap(progressService::describe);
     }
 
     // The email, in the language the Visitor used on the form
