@@ -1,7 +1,10 @@
 
 <script setup lang="ts">
+import SentQuote from "@/components/SentQuote.vue"
+import QuoteReview from "@/components/QuoteReview.vue"
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
 import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -12,6 +15,7 @@ import type { AssignedWork, QuoteOutcomeStatus } from '@/types/subcontractorWork
 
 const route = useRoute()
 const { locale, t } = useI18n()
+const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 const session = inject(accountSessionKey, null)
 const store = useSiteEvaluationStore()
 
@@ -37,11 +41,13 @@ const outcome = computed<QuoteOutcomeStatus | null>(() => {
 })
 
 const draftQuote = computed(() => {
+  const current = work.value?.completedRecord?.quoteOutcome?.draftQuote
+  if (current) return current
   if (submission.value?.outcome === 'SAVED_QUOTE_READY') {
     return submission.value.draftQuote
   }
 
-  return work.value?.completedRecord?.quoteOutcome?.draftQuote ?? null
+  return null
 })
 
 const formatCurrency = (amount: number | null | undefined) => {
@@ -113,7 +119,9 @@ onMounted(async () => {
   <main class="owner-main evaluation-result-page">
     <header>
       <p class="owner-badge">
-        {{ t('surfaceEvaluation.result.completedBadge') }}
+        {{ t(!loading && (submission || work?.completedRecord)
+          ? deliveryStatus(work?.completedRecord?.quoteOutcome, draftQuote?.quoteId)
+          : 'surfaceEvaluation.result.completedBadge') }}
       </p>
 
       <h1>{{ t('surfaceEvaluation.result.title') }}</h1>
@@ -133,92 +141,113 @@ onMounted(async () => {
 
     <template v-else>
       <section class="owner-card result-card">
-        <template v-if="outcome === 'DRAFT_READY' && draftQuote">
-          <p class="result-status result-status--success">
-            {{ t('surfaceEvaluation.result.quoteReady') }}
-          </p>
+        <SentQuote
+          v-if="work?.completedRecord?.quoteOutcome.sentQuote"
+          :quote="work.completedRecord.quoteOutcome.sentQuote"
+        />
 
-          <h2>{{ t('surfaceEvaluation.result.draftTitle') }}</h2>
-
-          <dl>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.quoteNumber') }}</dt>
-              <dd>#{{ draftQuote.quoteId }}</dd>
-            </div>
-
-          </dl>
-<p>{{ draftQuote.status }}</p>
-          <h3>{{ t('surfaceEvaluation.result.quoteItems') }}</h3>
-
-          <div
-            v-if="draftQuote.lineItems?.length"
-            class="quote-items"
+        <template v-else-if="outcome === 'DRAFT_READY' && draftQuote">
+          <QuoteReview
+            :key="draftQuote.quoteId"
+            :quote-id="draftQuote.quoteId"
+            :client="work?.clientName"
+            @sent="markSent"
           >
-            <article
-              v-for="(item, index) in draftQuote.lineItems"
-              :key="`${item.description}-${index}`"
-              class="quote-item"
+            <p class="result-status result-status--success">
+              {{ t('surfaceEvaluation.result.quoteReady') }}
+            </p>
+
+            <h2>{{ t('surfaceEvaluation.result.draftTitle') }}</h2>
+
+            <dl>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.quoteNumber') }}</dt>
+                <dd>#{{ draftQuote.quoteId }}</dd>
+              </div>
+
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
+                <dd>{{ formattedTotal }}</dd>
+              </div>
+
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.quoteStatus') }}</dt>
+                <dd>{{ t('subcontractorWork.draft') }}</dd>
+              </div>
+            </dl>
+
+            <h3>{{ t('surfaceEvaluation.result.quoteItems') }}</h3>
+
+            <div
+              v-if="draftQuote.lineItems?.length"
+              class="quote-items"
             >
-              <strong>{{ item.description }}</strong>
+              <article
+                v-for="(item, index) in draftQuote.lineItems"
+                :key="`${item.description}-${index}`"
+                class="quote-item"
+              >
+                <strong>{{ item.description }}</strong>
 
-              <dl>
-                <div>
-                  <dt>{{ t('surfaceEvaluation.result.quantity') }}</dt>
-                  <dd>{{ formatQuantity(item.quantity, item.unit) }}</dd>
-                </div>
+                <dl>
+                  <div>
+                    <dt>{{ t('surfaceEvaluation.result.quantity') }}</dt>
+                    <dd>{{ formatQuantity(item.quantity, item.unit) }}</dd>
+                  </div>
 
-                <div>
-                  <dt>{{ t('surfaceEvaluation.result.unitPrice') }}</dt>
-                  <dd>{{ formatCurrency(item.unitPrice) }}</dd>
-                </div>
+                  <div>
+                    <dt>{{ t('surfaceEvaluation.result.unitPrice') }}</dt>
+                    <dd>{{ formatCurrency(item.unitPrice) }}</dd>
+                  </div>
 
-                <div>
-                  <dt>{{ t('surfaceEvaluation.result.lineTotal') }}</dt>
-                  <dd>{{ formatCurrency(item.lineTotal) }}</dd>
-                </div>
-              </dl>
-            </article>
-          </div>
-
-          <p v-else>
-            {{ t('surfaceEvaluation.result.noQuoteItems') }}
-          </p>
-
-          <h3>{{ t('surfaceEvaluation.result.priceBreakdown') }}</h3>
-
-          <dl>
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.material') }}</dt>
-              <dd>{{ formatCurrency(draftQuote.materialAmount) }}</dd>
+                  <div>
+                    <dt>{{ t('surfaceEvaluation.result.lineTotal') }}</dt>
+                    <dd>{{ formatCurrency(item.lineTotal) }}</dd>
+                  </div>
+                </dl>
+              </article>
             </div>
 
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.labour') }}</dt>
-              <dd>{{ formatCurrency(draftQuote.labourAmount) }}</dd>
-            </div>
+            <p v-else>
+              {{ t('surfaceEvaluation.result.noQuoteItems') }}
+            </p>
 
-            <div>
-              <dt>{{ t('surfaceEvaluation.result.subtotal') }}</dt>
-              <dd>{{ formatCurrency(draftQuote.subtotal) }}</dd>
-            </div>
+            <h3>{{ t('surfaceEvaluation.result.priceBreakdown') }}</h3>
 
-            <div>
-              <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
-              <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
-            </div>
+            <dl>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.material') }}</dt>
+                <dd>{{ formatCurrency(draftQuote.materialAmount) }}</dd>
+              </div>
 
-            <div>
-              <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
-              <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
-            </div>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.labour') }}</dt>
+                <dd>{{ formatCurrency(draftQuote.labourAmount) }}</dd>
+              </div>
 
-            <div class="quote-grand-total">
-              <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
-              <dd>{{ formattedTotal }}</dd>
-            </div>
-          </dl>
+              <div>
+                <dt>{{ t('surfaceEvaluation.result.subtotal') }}</dt>
+                <dd>{{ formatCurrency(draftQuote.subtotal) }}</dd>
+              </div>
 
-          <p>{{ t('surfaceEvaluation.result.reviewNotice') }}</p>
+              <div>
+                <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
+                <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
+              </div>
+
+              <div>
+                <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
+                <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
+              </div>
+
+              <div class="quote-grand-total">
+                <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
+                <dd>{{ formattedTotal }}</dd>
+              </div>
+            </dl>
+
+            <p>{{ t('surfaceEvaluation.result.reviewNotice') }}</p>
+          </QuoteReview>
         </template>
 
         <template v-else-if="outcome === 'CALCULATION_FAILED'">

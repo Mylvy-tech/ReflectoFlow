@@ -1,6 +1,7 @@
 
 package com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation;
 
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -68,5 +69,22 @@ public class QuoteDetailsResponseDTO {
             BigDecimal unitPrice,
             BigDecimal lineTotal
     ) {
+    }
+
+    public static QuoteDetailsResponseDTO from(QuoteEntity quote) {
+        return new QuoteDetailsResponseDTO(
+                quote.getId(),
+                quote.getMaterialAmount(),
+                quote.getLabourAmount(),
+                quote.getSubtotal(),
+                quote.getGstAmount(),
+                quote.getQstAmount(),
+                quote.getTotalAmount(),
+                quote.getStatus(),
+                quote.getGstRate(),
+                quote.getQstRate(),
+                quote.getLabourHours(),
+                quote.getHourlyRate()
+        );
     }
 }

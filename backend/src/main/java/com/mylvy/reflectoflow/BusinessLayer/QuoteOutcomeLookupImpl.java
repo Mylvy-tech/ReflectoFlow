@@ -34,9 +34,14 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
     public Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return quoteRepository.findBySiteEvaluationId(siteEvaluationId)
                 .flatMap(quote -> {
+                    if ("SENT".equals(quote.getStatus())) {
+                        return Mono.just(toSentOutcome(quote));
+                    }
+
                     if (!"DRAFT".equals(quote.getStatus())) {
                         return Mono.just(new QuoteOutcomeResponseDTO(
                                 QuoteOutcomeStatus.UNKNOWN,
+                                null,
                                 null,
                                 null,
                                 null
@@ -53,6 +58,7 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                                 .map(this::toFailureOutcome)
                                 .defaultIfEmpty(new QuoteOutcomeResponseDTO(
                                         QuoteOutcomeStatus.UNKNOWN,
+                                        null,
                                         null,
                                         null,
                                         null
@@ -94,7 +100,22 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                 QuoteOutcomeStatus.DRAFT_READY,
                 details,
                 null,
+                null,
                 null
+        );
+    }
+
+    private QuoteOutcomeResponseDTO toSentOutcome(QuoteEntity quote) {
+        return new QuoteOutcomeResponseDTO(
+                QuoteOutcomeStatus.SENT,
+                null,
+                null,
+                null,
+                new QuoteOutcomeResponseDTO.SentQuote(
+                        quote.getId(),
+                        quote.getSentAt(),
+                        quote.getExpiresAt()
+                )
         );
     }
 
@@ -103,7 +124,8 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
                 QuoteOutcomeStatus.CALCULATION_FAILED,
                 null,
                 failure.failureCode(),
-                failure.message()
+                failure.message(),
+                null
         );
     }
 }

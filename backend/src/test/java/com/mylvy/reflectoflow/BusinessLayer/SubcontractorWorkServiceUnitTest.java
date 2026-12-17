@@ -24,12 +24,14 @@ import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatu
 import com.mylvy.reflectoflow.PresentationLayer.SubcontractorWork.WorkType;
 import com.mylvy.reflectoflow.TestData;
 import com.mylvy.reflectoflow.configuration.BusinessDay;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.stream.Stream;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -161,12 +163,26 @@ class SubcontractorWorkServiceUnitTest {
                 ));
         when(siteEvaluationService.getWindowMeasurements(5))
                 .thenReturn(Flux.empty());
-        StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
+        when(quoteOutcomeLookup.findQuoteOutcome(5)).thenReturn(Mono.just(
+                new QuoteOutcomeResponseDTO(
+                        QuoteOutcomeStatus.SENT,
+                        null,
+                        null,
+                        null,
+                        new QuoteOutcomeResponseDTO.SentQuote(
+                                42,
+                                completedAt,
+                                completedAt.plusSeconds(86400)
+                        )
+                )));
+                StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
                 .assertNext(work -> {
                     assertThat(work.id()).isEqualTo(5);
                     assertThat(work.startsAt()).isEqualTo(appointment);
                     assertThat(work.status()).isEqualTo(SiteEvaluationStatus.COMPLETED);
                     assertThat(work.completedAt()).isEqualTo(completedAt);
+                    assertThat(work.quoteStatus()).isEqualTo(QuoteOutcomeStatus.SENT);
+                    assertThat(work.completedRecord()).isNull();
                 })
                 .verifyComplete();
     }
@@ -224,12 +240,8 @@ class SubcontractorWorkServiceUnitTest {
 
         when(quoteOutcomeLookup.findQuoteOutcome(5))
                 .thenReturn(Mono.just(
-                        new QuoteOutcomeResponseDTO(
-                                status,
-                                draftQuote,
-                                null,
-                                null
-                        )                ));
+                        new QuoteOutcomeResponseDTO(status, draftQuote)
+));
 
         StepVerifier.create(service.getAssignedSiteEvaluation(CLERK_USER_ID, 5))
                 .assertNext(work -> {

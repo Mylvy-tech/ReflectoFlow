@@ -183,6 +183,19 @@ describe('AssignedWorkDetailsView', () => {
     expect(wrapper.get('[data-test="completed-evaluation"]').findAll('.detail-list p')).toHaveLength(2)
   })
 
+  it('shows a sent quote after reopening work', async () => {
+    getMock.mockResolvedValue(completed({
+      status: 'SENT',
+      sentQuote: { quoteId: 42, sentAt: '2026-12-01T12:00:00Z', expiresAt: '2026-12-31T12:00:00Z' },
+    }))
+    const wrapper = mountView()
+    await flushPromises()
+    const quote = wrapper.get('[data-test=quote-outcome]')
+    expect(wrapper.get('[data-test="detail-card"]').text()).toContain('Terminée et envoyée')
+    expect(quote.get('[role=status]').text()).toContain('42')
+    expect(quote.text()).toContain('2026')
+  })
+
   it('shows the draft quote with its id, total and draft status', async () => {
     getMock.mockResolvedValue(
       completed({
@@ -195,6 +208,11 @@ describe('AssignedWorkDetailsView', () => {
 
     const quote = wrapper.get('[data-test="quote-outcome"]')
     expect(quote.find('.quote-success').exists()).toBe(true)
+    const card = wrapper.get('[data-test="detail-card"]')
+    expect(card.text()).toContain('Non envoyée')
+    wrapper.getComponent({ name: 'QuoteReview' }).vm.$emit('sent', 42)
+    await flushPromises()
+    expect(card.text()).toContain('Terminée et envoyée')
     expect(quote.text()).toContain('42')
     expect(quote.text()).toMatch(/345,50/)
   })

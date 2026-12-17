@@ -33,6 +33,7 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
                     QuoteOutcomeStatus.UNKNOWN,
                     null,
                     null,
+                    null,
                     null
             );
     private final SubcontractorService subcontractorService;
@@ -128,7 +129,8 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
         return subcontractorService.getActiveLinkedSubcontractor(clerkUserId)
                 .flatMapMany(subcontractor ->
                         siteEvaluationService.getCompletedEvaluations(subcontractor.id()))
-                .map(assigned -> responseMapper.toAssignedWork(assigned, null));
+                .concatMap(assigned -> findQuoteOutcome(assigned.evaluation().id())
+                        .map(outcome -> responseMapper.toAssignedWork(assigned, null, outcome.status())));
     }
     private Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return Mono.justOrEmpty(quoteOutcomeLookup)
@@ -147,9 +149,10 @@ public class SubcontractorWorkServiceImpl implements SubcontractorWorkService {
     private boolean isConsistentQuoteOutcome(QuoteOutcomeResponseDTO outcome) {
         QuoteDetailsResponseDTO draftQuote = outcome.draftQuote();
         return switch (outcome.status()) {
-            case DRAFT_READY -> draftQuote != null
+            case SENT -> draftQuote == null && outcome.sentQuote() != null;
+            case DRAFT_READY -> outcome.sentQuote() == null && draftQuote != null
                     && "DRAFT".equals(draftQuote.getStatus());
-            case CALCULATION_FAILED, UNKNOWN -> draftQuote == null;
+            case CALCULATION_FAILED, UNKNOWN -> draftQuote == null && outcome.sentQuote() == null;
             case null -> false;
         };
     }

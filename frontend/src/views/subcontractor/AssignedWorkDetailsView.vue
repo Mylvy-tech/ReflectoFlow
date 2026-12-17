@@ -1,6 +1,9 @@
 
 <script setup lang="ts">
+import SentQuote from "@/components/SentQuote.vue"
+import QuoteReview from "@/components/QuoteReview.vue"
 import { computed } from 'vue'
+import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -11,6 +14,7 @@ const props = defineProps<{ siteEvaluationId: number }>()
 const router = useRouter()
 const store = useSiteEvaluationStore()
 const { t, d, locale } = useI18n()
+const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 
 const {
   evaluation: work,
@@ -99,7 +103,7 @@ function recordEvaluation() {
           <p>
             {{ t(canRecord
               ? 'surfaceEvaluation.workDetails.pending'
-              : 'surfaceEvaluation.workDetails.completed') }}
+              : deliveryStatus(quoteOutcome)) }}
             ·
             {{ t('surfaceEvaluation.workDetails.at', { client: work.clientName }) }}
           </p>
@@ -140,7 +144,7 @@ function recordEvaluation() {
         data-test="completed-evaluation"
       >
         <h2 id="completed-evaluation-title">
-          {{ t('surfaceEvaluation.workDetails.completedDetails') }}
+          {{ t('subcontractorWork.completedDetails') }}
         </h2>
 
         <div class="detail-list">
@@ -211,46 +215,49 @@ function recordEvaluation() {
         data-test="quote-outcome"
       >
         <h2 id="quote-title">
-          {{ t('surfaceEvaluation.workDetails.quoteTitle') }}
+          {{ t('subcontractorWork.quoteTitle') }}
         </h2>
 
-        <template v-if="quoteOutcome.status === 'DRAFT_READY' && quoteOutcome.draftQuote">
-          <div class="quote-success">
-            <h3>{{ t('surfaceEvaluation.workDetails.quoteReady') }}</h3>
+        <SentQuote v-if="quoteOutcome.sentQuote" :quote="quoteOutcome.sentQuote" />
+        <template v-else-if="quoteOutcome.status === 'DRAFT_READY' && quoteOutcome.draftQuote">
+          <QuoteReview :key="quoteOutcome.draftQuote.quoteId" :quote-id="quoteOutcome.draftQuote.quoteId" :client="work?.clientName" @sent="markSent">
+            <div class="quote-success">
+              <h3>{{ t('subcontractorWork.quoteReady') }}</h3>
 
-            <p>{{ t('surfaceEvaluation.workDetails.quoteReadyHelp') }}</p>
+              <p>{{ t('subcontractorWork.quoteReadyHelp') }}</p>
 
-            <dl class="quote-details">
-              <div>
-                <dt>{{ t('surfaceEvaluation.workDetails.quoteId') }}</dt>
-                <dd>{{ quoteOutcome.draftQuote.quoteId }}</dd>
-              </div>
+              <dl class="quote-details">
+                <div>
+                  <dt>{{ t('subcontractorWork.quoteId') }}</dt>
+                  <dd>{{ quoteOutcome.draftQuote.quoteId }}</dd>
+                </div>
 
-              <div>
-                <dt>{{ t('surfaceEvaluation.workDetails.quoteTotal') }}</dt>
-                <dd>{{ formatCurrency(quoteOutcome.draftQuote.totalAmount) }}</dd>
-              </div>
+                <div>
+                  <dt>{{ t('subcontractorWork.quoteTotal') }}</dt>
+                  <dd>{{ formatCurrency(quoteOutcome.draftQuote.totalAmount) }}</dd>
+                </div>
 
-              <div>
-                <dt>{{ t('surfaceEvaluation.workDetails.quoteStatus') }}</dt>
-                <dd>{{ t('surfaceEvaluation.workDetails.draft') }}</dd>
-              </div>
-            </dl>
+                <div>
+                  <dt>{{ t('subcontractorWork.quoteStatus') }}</dt>
+                  <dd>{{ t('subcontractorWork.draft') }}</dd>
+                </div>
+              </dl>
 
-            <p class="quote-notice">
-              {{ t('surfaceEvaluation.workDetails.quoteNotSent') }}
-            </p>
-          </div>
+              <p class="quote-notice">
+                {{ t('subcontractorWork.quoteNotSent') }}
+              </p>
+            </div>
+          </QuoteReview>
         </template>
 
         <StatusNotice
           v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'"
           tone="error"
-          :title="t('surfaceEvaluation.workDetails.quoteFailed')"
+          :title="t('subcontractorWork.quoteFailed')"
         />
 
         <p v-else>
-          {{ t('surfaceEvaluation.workDetails.quoteUnknown') }}
+          {{ t('subcontractorWork.quoteUnknown') }}
         </p>
       </section>
 

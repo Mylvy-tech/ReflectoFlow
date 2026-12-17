@@ -1,4 +1,28 @@
 {
+  "quoteReview": {
+    "number": "Quote #{id}",
+    "open": "Review quote",
+    "loading": "Loading quote…",
+    "materials": "Materials",
+    "labour": "Labour",
+    "subtotal": "Subtotal",
+    "gst": "GST",
+    "qst": "QST",
+    "total": "Total (CAD)",
+    "send": "Send to client",
+    "confirm": "Email quote #{id} for {total} to {client}?",
+    "client": "the client",
+    "yes": "Confirm and send",
+    "cancel": "Cancel",
+    "sending": "Sending…",
+    "sent": "Quote #{id} sent",
+    "alreadySent": "Quote #{id} has already been sent.",
+    "expires": "Valid until {date}",
+    "error": "Could not load the quote. Try again.",
+    "stillDraft": "The quote is still a draft. Try sending it again.",
+    "emailFailed": "Quote sent, but the email could not be delivered.",
+    "failed": "Sending could not be confirmed. Review the latest quote before trying again."
+  },
   "app": {
     "title": "ReflectoFlow",
     "requestQuote": "Request a quote",
@@ -669,7 +693,7 @@
   "quoteNumber": "Quote number",
   "total": "Estimated total",
   "quoteStatus": "Status",
-  "reviewNotice": "The draft quote is saved and ready for the Owner to review. It has not been sent to the client.",
+  "reviewNotice": "Review the draft before sending it to the client.",
   "saved": "Evaluation saved successfully",
   "calculationFailedTitle": "Draft quote could not be created",
   "calculationFailedMessage": "Your site evaluation was saved, but the automatic quote calculation could not be completed. The Owner can review the evaluation.",
@@ -762,14 +786,15 @@
       "wasPlannedOn": "It was planned on {date}"
     },
     "errors": {
-      "permission": "Sign in with your Subcontractor account to see your work.",
+      "permission": "Check that you signed in with the invited email address. Ask the owner to confirm your subcontractor record is active, then retry.",
       "network": "We could not reach the server. Check your connection and try again.",
       "load": "Your work could not be loaded. Try again.",
       "dismiss": "The notification could not be dismissed. Try again."
     },
     "status": {
       "IN_PROGRESS": "To do",
-      "COMPLETED": "Completed"
+      "notSent": "Not sent",
+      "sent": "Finished and sent"
     },
     "completed": "Completed work",
     "completedEmpty": "You don't have any completed work yet.",
@@ -790,12 +815,12 @@
     "materialUnit": "Unit",
     "quoteTitle": "Automatic quote calculation",
     "quoteReady": "Draft quote created successfully",
-    "quoteReadyHelp": "The quote has been calculated and saved as a draft. It is ready for the Owner to review.",
+    "quoteReadyHelp": "Review the calculated amounts before sending.",
     "quoteId": "Quote number",
     "quoteTotal": "Total amount",
     "quoteStatus": "Quote status",
     "draft": "Draft — ready for review",
-    "quoteNotSent": "This quote has not been sent to the client. It will only be shared after the Owner reviews and sends it.",
+    "quoteNotSent": "This quote has not been sent to the client.",
     "quoteFailed": "The evaluation was saved, but quote calculation failed.",
     "quoteUnknown": "The evaluation was saved. The quote outcome is not currently available.",
     "labourAmount": "Labour amount",
