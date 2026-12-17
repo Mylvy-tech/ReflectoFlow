@@ -140,19 +140,6 @@ describe('useClerkAccountSession', () => {
     expect(session.account.value?.role).toBe('SUBCONTRACTOR')
   })
 
-  it('reuses a denied link until the subcontractor explicitly retries', async () => {
-    apiSays('user_1', 'SUBCONTRACTOR')
-    const denied = new ApiError('permission')
-    linkMock.mockRejectedValueOnce(denied).mockResolvedValueOnce({ accountLinked: true })
-    const { session } = await startSession()
-    await expect(session.ensureLinked?.()).rejects.toBe(denied)
-    await expect(session.ensureLinked?.()).rejects.toBe(denied)
-    expect(linkMock).toHaveBeenCalledOnce()
-    await session.ensureLinked?.(true)
-    await session.ensureLinked?.()
-    expect(linkMock).toHaveBeenCalledTimes(2)
-  })
-
   it('links again when the portal asks after a temporary failure', async () => {
     apiSays('user_1', 'SUBCONTRACTOR')
     linkMock.mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce({ accountLinked: true })

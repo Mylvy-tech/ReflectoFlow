@@ -19,7 +19,8 @@
     "alreadySent": "La soumission nº {id} a déjà été envoyée.",
     "expires": "Valide jusqu’au {date}",
     "error": "Impossible de charger la soumission. Réessayez.",
-    "stillDraft": "La soumission reste à l’état de brouillon. Si l’envoi échoue à nouveau, demandez au propriétaire de vérifier l’adresse du client et les paramètres d’envoi.",
+    "stillDraft": "La soumission reste à l’état de brouillon. Réessayez de l’envoyer.",
+    "emailFailed": "Soumission envoyée, mais le courriel n’a pas pu être livré.",
     "failed": "Envoi non confirmé. Vérifiez la soumission avant de réessayer."
   },
   "app": {

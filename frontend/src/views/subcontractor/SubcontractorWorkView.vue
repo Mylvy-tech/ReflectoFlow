@@ -44,12 +44,12 @@ function loadErrorKey(error: unknown) {
   return 'subcontractorWork.errors.load'
 }
 
-async function load(retry = false) {
+async function load() {
   loading.value = true
   loadError.value = null
 
   try {
-    await session?.ensureLinked?.(retry)
+    await session?.ensureLinked?.()
     const token = await requireAccountToken(session)
 
     const [assigned, completed, unread] = await Promise.all([
@@ -130,7 +130,7 @@ onMounted(load)
       :title="t(loadError)"
       data-test="work-load-error"
     >
-      <button type="button" @click="load(true)">
+      <button type="button" @click="load">
         {{ t('subcontractorWork.retry') }}
       </button>
     </StatusNotice>

@@ -1,14 +1,12 @@
-import { randomBytes } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { testLinkedSubcontractor } from '../../../../shared/data/accountDetails'
 import { testCredentials } from '../../../../shared/data/credentials'
 import { buildSubmittedQuoteRequest } from '../../../../shared/data/quote-request.data'
-import { countTrackingLinks, insertTrackingLink } from '../../../../shared/utils/database'
+import { countTrackingLinks } from '../../../../shared/utils/database'
 import { insertQuoteRequest } from '../../../../shared/utils/quote-request-database'
 import {
   deleteSiteEvaluationData, linkedSubcontractor, scheduleSiteEvaluation,
 } from '../../../../shared/utils/site-evaluation-database'
-import { TrackingPage } from '../../../visitor/page-objects/pages/tracking.page'
 import { expect, test as base } from '../../fixtures/subcontractor-pages'
 
 const api = process.env.REFLECTOFLOW_TEST_API_URL
@@ -81,28 +79,4 @@ test('refresh and a repeated send cannot issue another tracking link', async ({ 
   await expect(retry).toBeOK()
   expect(await retry.json()).toMatchObject({ alreadySent: true, details: { status: 'SENT' } })
   expect(await countTrackingLinks(draft.requestId)).toBe(1)
-})
-
-test('guest tracking shows the sent pricing and expiry without send controls', async ({ page, browser, draft }) => {
-  // Reproduce the original request link, whose plaintext is never stored by the API.
-  const token = randomBytes(32).toString('base64url')
-  await insertTrackingLink(draft.requestId, token, new Date(Date.now() + 86_400_000))
-  const review = page.locator('.review')
-  const prices = await review.locator('dd').allTextContents()
-  expect(prices).toHaveLength(7) // one film line, materials, labour, subtotal, GST, QST and total
-  await send(page, draft)
-  const expiry = await review.getByText(/^Valide jusqu’au /).innerText()
-  const guest = await browser.newPage()
-  try {
-    const tracking = new TrackingPage(guest)
-    await tracking.goto(token)
-    await expect(tracking.status).toHaveText('Soumission prête')
-    const quote = guest.locator('.review')
-    await expect(quote.getByRole('status')).toHaveText(`Soumission nº ${draft.quoteId} envoyée`)
-    await expect(quote.locator('dd')).toHaveText(prices)
-    await expect(quote.getByText(expiry)).toBeVisible()
-    await expect(quote.getByRole('button')).toHaveCount(0)
-  } finally {
-    await guest.close()
-  }
 })

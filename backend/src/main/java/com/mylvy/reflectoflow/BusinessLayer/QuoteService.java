@@ -10,6 +10,4 @@ public interface QuoteService {
     Mono<QuoteReview> review(int id, String subject);
 
     Mono<QuoteReview> send(int id, String subject);
-
-    Mono<QuoteReview> clientQuote(String token);
 }

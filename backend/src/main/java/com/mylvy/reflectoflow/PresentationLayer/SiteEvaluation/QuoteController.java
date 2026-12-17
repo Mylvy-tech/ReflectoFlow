@@ -21,9 +21,4 @@ public class QuoteController {
     public Mono<QuoteReview> send(@PathVariable int id, @AuthenticationPrincipal Jwt jwt) {
         return service.send(id, jwt.getSubject());
     }
-
-    @GetMapping("/api/tracking/{token}/quote")
-    public Mono<QuoteReview> clientQuote(@PathVariable String token) {
-        return service.clientQuote(token);
-    }
 }

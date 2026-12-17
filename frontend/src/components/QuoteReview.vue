@@ -5,12 +5,11 @@ import { accountSessionKey } from '@/auth/accountSession'
 import { getJson, postJson, requireAccountToken } from '@/services/api'
 import type { QuoteReviewData as Review } from '@/types/subcontractorWork'
 
-const props = defineProps<{ quoteId: number; client?: string; sentQuote?: Review }>()
+const props = defineProps<{ quoteId: number; client?: string }>()
 const emit = defineEmits<{ sent: [quoteId: number] }>()
 const session = inject(accountSessionKey, null)
 const { t, te, locale } = useI18n()
-const loaded = ref<Review>()
-const review = computed(() => props.sentQuote ?? loaded.value)
+const review = ref<Review>()
 const details = computed(() => review.value?.details)
 const busy = ref(false)
 const confirming = ref(false)
@@ -21,7 +20,6 @@ const currency = computed(() => new Intl.NumberFormat(language.value, {
 }))
 
 async function request(send = false) {
-  if (props.sentQuote) return
   if (busy.value || (send && (!confirming.value || details.value?.status !== 'DRAFT'))) return
   busy.value = true
   error.value = ''
@@ -37,7 +35,7 @@ async function request(send = false) {
         // A lost response can follow a successful send. Check without resending.
         const latest = await read()
         if (latest.details.quoteId === props.quoteId && latest.details.status === 'DRAFT') {
-          loaded.value = latest
+          review.value = latest
           error.value = 'quoteReview.stillDraft'
           return
         }
@@ -50,10 +48,10 @@ async function request(send = false) {
         (result.details.status !== 'SENT' && (send || result.details.status !== 'DRAFT'))) {
       throw new Error('Unexpected quote response')
     }
-    loaded.value = result
+    review.value = result
     if (result.details.status === 'SENT') emit('sent', result.details.quoteId)
   } catch {
-    loaded.value = undefined
+    review.value = undefined
     error.value = send ? 'quoteReview.failed' : 'quoteReview.error'
   } finally {
     confirming.value = false
@@ -75,6 +73,7 @@ async function request(send = false) {
       <h3 role="status">{{ details.status === 'SENT'
         ? t(review.alreadySent ? 'quoteReview.alreadySent' : 'quoteReview.sent', { id: quoteId })
         : t('quoteReview.number', { id: quoteId }) }}</h3>
+      <p v-if="review.emailFailed" role="alert">{{ t('quoteReview.emailFailed') }}</p>
       <p v-if="review.expiresAt">{{ t('quoteReview.expires', {
         date: new Date(review.expiresAt).toLocaleString(language)
       }) }}</p>
@@ -93,7 +92,7 @@ async function request(send = false) {
         <div><dt>{{ t('quoteReview.qst') }}</dt><dd>{{ currency.format(details.qstAmount) }}</dd></div>
         <div><dt>{{ t('quoteReview.total') }}</dt><dd>{{ currency.format(details.totalAmount) }}</dd></div>
       </dl>
-      <template v-if="!sentQuote && details.status === 'DRAFT'">
+      <template v-if="details.status === 'DRAFT'">
         <p v-if="error && !confirming" role="alert">{{ t(error) }}</p>
         <button v-if="!confirming" type="button" class="owner-button" @click="confirming = true">
           {{ t('quoteReview.send') }}

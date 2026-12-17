@@ -39,6 +39,7 @@ export interface DraftQuoteSummary {
 
 export interface QuoteReviewData {
   alreadySent?: boolean
+  emailFailed?: boolean
   details: DraftQuoteSummary
   expiresAt: string | null
   lines: { filmType: string; areaSqm: number; pricePerSqm: number; lineTotal: number }[]

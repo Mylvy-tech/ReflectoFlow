@@ -27,12 +27,4 @@ public interface QuoteRepository
             WHERE id = :id AND status IN ('DRAFT', 'REVIEWED')
             AND site_evaluation_id IN (""" + ASSIGNED + ")")
     Mono<Integer> markSent(int id, String subject, Instant sentAt, Instant expiry);
-
-    @Query("""
-            SELECT q.* FROM quotes q
-            JOIN site_evaluations e ON e.id = q.site_evaluation_id
-            JOIN quote_requests r ON r.id = e.quote_request_id
-            WHERE r.quote_request_id = :requestId AND q.status = 'SENT'
-            """)
-    Mono<QuoteEntity> findSent(String requestId);
 }

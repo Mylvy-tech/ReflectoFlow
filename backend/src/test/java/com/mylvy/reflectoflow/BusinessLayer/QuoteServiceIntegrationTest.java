@@ -26,7 +26,7 @@ class QuoteServiceIntegrationTest {
     @MockitoBean EmailSender email;
 
     @Test
-    void onlyAssignedSubcontractorCanPublishOnceAndFailedDeliveryRollsBack() {
+    void onlyAssignedSubcontractorCanPublishOnceEvenWhenEmailFails() {
         db.sql("""
                 INSERT INTO quote_requests (id,quote_request_id,name,email,phone,street,city,province,
                     postal_code,project_type,requested_window_count,requested_at,status)
@@ -63,18 +63,14 @@ class QuoteServiceIntegrationTest {
         assertThat(draft.details().getTotalAmount()).isEqualByComparingTo("114.98");
         assertThatThrownBy(() -> service.send(501, "other").block()).isInstanceOf(ResponseStatusException.class);
 
-        when(email.send(any())).thenReturn(Mono.error(new IllegalStateException("offline"))).thenReturn(Mono.empty());
-        assertThatThrownBy(() -> service.send(501, "assigned").block())
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        error -> assertThat(error.getStatusCode().value()).isEqualTo(502))
-                .hasRootCauseMessage("offline");
-        assertThat(service.review(501, "assigned").block()).isEqualTo(draft);
-
+        when(email.send(any())).thenReturn(Mono.error(new IllegalStateException("offline")));
         var sent = service.send(501, "assigned").block();
         assertThat(sent.details().getStatus()).isEqualTo("SENT");
         var sentAt = quotes.findById(501).block().getSentAt();
         assertThat(sentAt).isNotNull();
         assertThat(sent.expiresAt()).isEqualTo(sentAt.plus(Duration.ofDays(30)));
+        assertThat(sent.emailFailed()).isTrue();
+        assertThat(service.review(501, "assigned").block().details()).isEqualTo(sent.details());
         assertThat(sent.alreadySent()).isFalse();
         var duplicate = service.send(501, "assigned").block();
         assertThat(duplicate.alreadySent()).isTrue();
@@ -83,9 +79,12 @@ class QuoteServiceIntegrationTest {
         assertThat(duplicate.expiresAt()).isEqualTo(sent.expiresAt());
         assertThat(quotes.findById(501).block().getSentAt()).isEqualTo(sentAt);
         var mail = ArgumentCaptor.forClass(EmailMessage.class);
-        verify(email, times(2)).send(mail.capture());
+        verify(email).send(mail.capture());
         assertThat(mail.getValue().to()).isEqualTo("client@example.org");
-        String token = mail.getValue().text().split("/track/")[1].trim();
-        assertThat(service.clientQuote(token).block()).isEqualTo(sent);
+        assertThat(mail.getValue().text()).contains("114,98", "$", "/track/").doesNotContain(sent.expiresAt().toString());
+        assertThat(db.sql("SELECT status FROM quote_requests WHERE id = 501")
+                .map(row -> row.get("status", String.class)).one().block()).isEqualTo("QUOTED");
+        assertThat(db.sql("SELECT COUNT(*) FROM tracking_links WHERE quote_request_id = 'request501'")
+                .map(row -> row.get(0, Long.class)).one().block()).isEqualTo(1L);
     }
 }

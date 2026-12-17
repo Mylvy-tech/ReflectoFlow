@@ -4,8 +4,9 @@ import { accountSessionKey } from '@/auth/accountSession'
 import { i18n } from '@/i18n'
 import QuoteReview from '../QuoteReview.vue'
 
-function response(status: string) {
+function response(status: string, emailFailed = false) {
   return Response.json({
+    emailFailed,
     details: {
       quoteId: 42, status, labourHours: 2, hourlyRate: 30, labourAmount: 60, gstRate: 0.05, qstRate: 0.09975,
       materialAmount: 40, subtotal: 100, gstAmount: 5, qstAmount: 9.98, totalAmount: 114.98,
@@ -53,6 +54,19 @@ it('translates quote details and confirmation when switching to French', async (
   for (const label of ['Soumission nº 42', 'Protection solaire', 'TPS', 'TVQ', '114,98', 'Confirmer et envoyer']) {
     expect(wrapper.text()).toContain(label)
   }
+})
+
+it('warns about failed email without allowing a second send', async () => {
+  const { wrapper, fetchMock } = await open()
+  fetchMock.mockResolvedValueOnce(response('SENT', true))
+  await wrapper.get('button:last-child').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain('email could not be delivered')
+  expect(wrapper.emitted('sent')).toEqual([[42]])
+  expect(wrapper.find('button').exists()).toBe(false)
+  i18n.global.locale.value = 'fr'
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain('courriel')
 })
 
 it('allows cancellation and sends only once after confirmation', async () => {

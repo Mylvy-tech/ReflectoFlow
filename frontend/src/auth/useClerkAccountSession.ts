@@ -14,7 +14,6 @@ export function useClerkAccountSession() {
   const accountLoading = ref(false)
   const accountError = ref(false)
   let linked = true
-  let denied: ApiError | undefined
   const session: AccountSession = {
     account: computed(() => {
       const current = account.value
@@ -23,25 +22,18 @@ export function useClerkAccountSession() {
     }),
     getToken: () => getToken.value(),
     signOut: () => signOut.value(),
-    ensureLinked: async (retry = false) => {
-      if (denied && !retry) throw denied
+    ensureLinked: async () => {
       if (!linked) await linkSignedInSubcontractor()
     },
   }
 
   async function linkSignedInSubcontractor() {
-    const currentUser = userId.value
-    denied = undefined
-    linked = false
     const token = await session.getToken()
-    if (currentUser !== userId.value || !token) throw new ApiError('permission')
+    if (!token) return
     try {
       await linkSubcontractorAccount(token, locale.value)
-      if (currentUser !== userId.value) return
       linked = true
     } catch (error) {
-      if (currentUser !== userId.value) throw error
-      if (error instanceof ApiError && error.kind === 'permission') denied = error
       linked = error instanceof ApiError && error.kind === 'not-found'
       if (!linked) throw error
     }
@@ -51,7 +43,6 @@ export function useClerkAccountSession() {
     [isLoaded, isSignedIn, userId],
     async ([loaded, signedIn], _previous, onCleanup) => {
       clearAccount()
-      denied = undefined
       linked = true
       accountLoading.value = false
       accountError.value = false
@@ -62,10 +53,8 @@ export function useClerkAccountSession() {
       accountLoading.value = true
       try {
         await loadAccount(request.signal)
-        if (!request.signal.aborted && session.account.value?.role === 'SUBCONTRACTOR') {
-          await linkSignedInSubcontractor().catch((error) => {
-            if (!request.signal.aborted && error !== denied) console.error('Could not link the signed-in Subcontractor.')
-          })
+        if (session.account.value?.role === 'SUBCONTRACTOR') {
+          await linkSignedInSubcontractor().catch(() => console.error('Could not link the signed-in Subcontractor.'))
         }
       } catch {
         if (!request.signal.aborted) {

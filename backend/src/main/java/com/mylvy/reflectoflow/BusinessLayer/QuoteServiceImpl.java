@@ -25,6 +25,10 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.format.FormatStyle;
+import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +36,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import org.springframework.web.server.ResponseStatusException;
 import reactor.core.publisher.Flux;
@@ -70,6 +73,9 @@ public class QuoteServiceImpl implements QuoteService {
 
     @Value("${app.quote.validity-days:30}")
     private int validityDays;
+
+    @Value("${app.time-zone}")
+    private String timeZone;
 
     @Override
     public Mono<QuoteSummaryResponseDTO> calculateQuote(int siteEvaluationId) {
@@ -262,29 +268,28 @@ public class QuoteServiceImpl implements QuoteService {
                 .switchIfEmpty(Mono.error(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
     }
 
-    @Override
-    public Mono<QuoteReview> clientQuote(String token) {
-        return tracking.getTrackedRequest(token)
-                .flatMap(request -> quoteRepository.findSent(request.getQuoteRequestId()))
-                .flatMap(this::details)
-                .switchIfEmpty(Mono.error(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)));
-    }
+    private record SavedQuote(QuoteReview review, QuoteRequest request, String token) {}
 
-    @Transactional
     @Override
     public Mono<QuoteReview> send(int id, String subject) {
-        // Only the transaction that changed the row may issue a link and notify the client.
         Instant sentAt = clock.instant();
         Instant expiresAt = sentAt.plus(Duration.ofDays(validityDays));
         return quoteRepository.markSent(id, subject, sentAt, expiresAt)
                 .flatMap(count -> quoteRepository.findAssigned(id, subject)
                         .switchIfEmpty(Mono.error(() -> new ResponseStatusException(HttpStatus.NOT_FOUND)))
-                        .flatMap(quote -> details(quote).flatMap(review -> count == 0
-                                ? Mono.just(new QuoteReview(review.details(), review.expiresAt(), review.lines(), true))
-                                : notifyClient(quote).thenReturn(review))));
+                        .flatMap(quote -> details(quote).flatMap(review -> {
+                            if (count == 0) {
+                                var duplicate = new QuoteReview(review.details(), review.expiresAt(),
+                                        review.lines(), true, false);
+                                return Mono.just(new SavedQuote(duplicate, null, null));
+                            }
+                            return saveRequestAndLink(quote, review);
+                        })))
+                .as(transactionalOperator::transactional)
+                .flatMap(this::notifyClient);
     }
 
-    private Mono<Void> notifyClient(QuoteEntity quote) {
+    private Mono<SavedQuote> saveRequestAndLink(QuoteEntity quote, QuoteReview review) {
         return siteEvaluationRepository.findById(quote.getSiteEvaluationId())
                 .flatMap(evaluation -> requests.findById(evaluation.quoteRequestId()))
                 .switchIfEmpty(Mono.error(() -> new IllegalStateException("Missing quote request")))
@@ -293,17 +298,29 @@ public class QuoteServiceImpl implements QuoteService {
                     return requests.save(request);
                 })
                 .flatMap(request -> tracking.createLink(request)
-                        .flatMap(token -> email.send(message(request, quote, token))
-                                .doOnError(error -> log.warn("Quote {} email failed ({})",
-                                        quote.getId(), error.getClass().getSimpleName()))
-                                .onErrorMap(cause -> new ResponseStatusException(
-                                        HttpStatus.BAD_GATEWAY, "Quote email delivery failed", cause))));
+                        .map(token -> new SavedQuote(review, request, token)));
     }
 
-    private EmailMessage message(QuoteRequest request, QuoteEntity quote, String token) {
-        Locale locale = Locale.forLanguageTag(request.getLanguage());
-        Object[] args = {quote.getTotalAmount().toPlainString(), quote.getExpiresAt().toString(),
-                baseUrl + "/track/" + token};
+    private Mono<QuoteReview> notifyClient(SavedQuote saved) {
+        QuoteReview review = saved.review();
+        if (review.alreadySent()) return Mono.just(review);
+
+        // Only the first send attempts delivery, after the database transaction commits.
+        return Mono.defer(() -> email.send(message(saved.request(), review, saved.token())))
+                .thenReturn(review)
+                .onErrorResume(error -> {
+                    log.warn("Quote {} email failed ({})", review.details().getQuoteId(),
+                            error.getClass().getSimpleName());
+                    return Mono.just(new QuoteReview(review.details(), review.expiresAt(), review.lines(), false, true));
+                });
+    }
+
+    private EmailMessage message(QuoteRequest request, QuoteReview review, String token) {
+        Locale locale = "en".equals(request.getLanguage()) ? Locale.CANADA : Locale.CANADA_FRENCH;
+        String total = NumberFormat.getCurrencyInstance(locale).format(review.details().getTotalAmount());
+        String expiry = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.LONG, FormatStyle.SHORT)
+                .withLocale(locale).withZone(ZoneId.of(timeZone)).format(review.expiresAt());
+        Object[] args = {total, expiry, baseUrl + "/track/" + token};
         return new EmailMessage(request.getEmail(), messages.getMessage("quoteEmail.subject", null, locale),
                 messages.getMessage("quoteEmail.body", args, locale));
     }

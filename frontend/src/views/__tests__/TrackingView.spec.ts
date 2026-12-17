@@ -27,27 +27,6 @@ async function mountPage(language: 'fr' | 'en' = 'en') {
 }
 
 describe('TrackingView', () => {
-  it('shows the sent quote and expiry without subcontractor controls', async () => {
-    getTrackedRequestMock.mockResolvedValue({ ...REQUEST, status: 'QUOTED' })
-    const fetchQuote = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
-      details: { quoteId: 42, status: 'SENT', labourHours: 1, hourlyRate: 40, labourAmount: 40,
-        materialAmount: 60, subtotal: 100, gstAmount: 5, qstAmount: 9.98, totalAmount: 114.98 },
-      lines: [{ filmType: 'Solar', areaSqm: 2, pricePerSqm: 30, lineTotal: 60 }],
-      expiresAt: '2099-05-01T12:00:00Z',
-    }))
-    vi.stubGlobal('fetch', fetchQuote)
-    try {
-      const wrapper = await mountPage()
-      expect(fetchQuote).toHaveBeenCalledWith(expect.stringContaining('/api/tracking/my-token/quote'),
-        expect.objectContaining({ method: 'GET' }))
-      expect(wrapper.text()).toContain('Solar')
-      expect(wrapper.text()).toContain('114.98')
-      expect(wrapper.text()).toContain('2099')
-      expect(wrapper.find('button').exists()).toBe(false)
-    } finally {
-      vi.unstubAllGlobals()
-    }
-  })
   beforeEach(() => {
     getTrackedRequestMock.mockReset()
   })

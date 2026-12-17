@@ -19,7 +19,8 @@
     "alreadySent": "Quote #{id} has already been sent.",
     "expires": "Valid until {date}",
     "error": "Could not load the quote. Try again.",
-    "stillDraft": "The quote is still a draft. If sending keeps failing, ask the owner to check the client’s email address and sender settings.",
+    "stillDraft": "The quote is still a draft. Try sending it again.",
+    "emailFailed": "Quote sent, but the email could not be delivered.",
     "failed": "Sending could not be confirmed. Review the latest quote before trying again."
   },
   "app": {
