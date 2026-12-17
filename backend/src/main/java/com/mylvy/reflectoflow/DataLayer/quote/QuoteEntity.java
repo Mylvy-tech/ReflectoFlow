@@ -61,10 +61,9 @@ public class QuoteEntity {
 
     @Column("created_at")
     private Instant createdAt;
-
+    // US-28: empty while the quote is a draft; set when the quote is sent (US-17)
     @Column("sent_at")
     private Instant sentAt;
-
     @Column("expires_at")
     private Instant expiresAt;
 }

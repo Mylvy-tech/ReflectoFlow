@@ -25,25 +25,15 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
-import java.text.NumberFormat;
 import java.util.List;
-import java.util.Locale;
-import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.MessageSource;
-import org.springframework.http.HttpStatus;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
-import org.springframework.web.server.ResponseStatusException;
+
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 @Service
-@RequiredArgsConstructor
-@lombok.extern.slf4j.Slf4j
 public class QuoteServiceImpl implements QuoteService {
 
     private static final BigDecimal GST_RATE = new BigDecimal("0.0500");
@@ -63,19 +53,23 @@ public class QuoteServiceImpl implements QuoteService {
     private final TransactionalOperator transactionalOperator;
     private final Clock clock;
 
-    private final QuoteRequestRepository requests;
-    private final TrackingLinkService tracking;
-    private final EmailSender email;
-    private final MessageSource messages;
+    public QuoteServiceImpl(
+            SiteEvaluationRepository siteEvaluationRepository,
+            WindowMeasurementRepository windowMeasurementRepository,
+            QuoteRepository quoteRepository,
+            QuoteLineRepository quoteLineRepository,
+            QuotePricingService quotePricingService,
+            TransactionalOperator transactionalOperator,
+            Clock clock) {
 
-    @Value("${app.base-url}")
-    private String baseUrl;
-
-    @Value("${app.quote.validity-days:30}")
-    private int validityDays;
-
-    @Value("${app.time-zone}")
-    private String timeZone;
+        this.siteEvaluationRepository = siteEvaluationRepository;
+        this.windowMeasurementRepository = windowMeasurementRepository;
+        this.quoteRepository = quoteRepository;
+        this.quoteLineRepository = quoteLineRepository;
+        this.quotePricingService = quotePricingService;
+        this.transactionalOperator = transactionalOperator;
+        this.clock = clock;
+    }
 
     @Override
     public Mono<QuoteSummaryResponseDTO> calculateQuote(int siteEvaluationId) {
@@ -187,8 +181,8 @@ public class QuoteServiceImpl implements QuoteService {
                             labourHours,
                             hourlyRate,
                             Instant.now(clock),
-                            null,
-                            null
+                            null,   // sentAt: a draft is not sent yet (US-28)
+                            null    // expiresAt: set when the quote is sent (US-17)
                     );
 
                     return quoteRepository.save(quote)

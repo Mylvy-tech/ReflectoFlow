@@ -444,6 +444,32 @@
     "requestedOn": "Envoyée le",
     "projectType": "Type de projet",
     "status": "État",
+    "lastChanged": "Dernière mise à jour",
+    "progressTitle": "Où en est votre demande",
+    "stepDone": "(terminé)",
+    "steps": {
+      "RECEIVED": "Reçue",
+      "EVALUATION_SCHEDULED": "Évaluation planifiée",
+      "QUOTE_IN_PREPARATION": "Soumission en préparation",
+      "QUOTE_SENT": "Soumission envoyée",
+      "CANCELLED": "Annulée"
+    },
+    "appointmentTitle": "Votre évaluation sur place",
+    "quotePreparing": "Nous préparons votre soumission. Elle apparaîtra ici dès qu’elle sera envoyée.",
+    "quote": {
+      "title": "Votre soumission",
+      "sentOn": "Envoyée le {date}",
+      "validUntil": "Valide jusqu’au {date}",
+      "film": "Pellicule",
+      "area": "Surface",
+      "pricePerSqm": "Prix au m²",
+      "amount": "Montant",
+      "labour": "Installation (main-d’œuvre)",
+      "subtotal": "Sous-total",
+      "gst": "TPS (5 %)",
+      "qst": "TVQ (9,975 %)",
+      "total": "Total ($ CA)"
+    },
     "statuses": {
       "SUBMITTED": "Reçue",
       "UNDER_REVIEW": "En cours d'analyse",

@@ -444,6 +444,32 @@
     "requestedOn": "Sent on",
     "projectType": "Project type",
     "status": "Status",
+    "lastChanged": "Last update",
+    "progressTitle": "Where your request is",
+    "stepDone": "(done)",
+    "steps": {
+      "RECEIVED": "Received",
+      "EVALUATION_SCHEDULED": "Site evaluation scheduled",
+      "QUOTE_IN_PREPARATION": "Quote being prepared",
+      "QUOTE_SENT": "Quote sent",
+      "CANCELLED": "Cancelled"
+    },
+    "appointmentTitle": "Your site evaluation",
+    "quotePreparing": "We are preparing your quote. It will appear here as soon as it is sent.",
+    "quote": {
+      "title": "Your quote",
+      "sentOn": "Sent on {date}",
+      "validUntil": "Valid until {date}",
+      "film": "Film",
+      "area": "Area",
+      "pricePerSqm": "Price per m²",
+      "amount": "Amount",
+      "labour": "Installation (labour)",
+      "subtotal": "Subtotal",
+      "gst": "GST (5%)",
+      "qst": "QST (9.975%)",
+      "total": "Total (CAD)"
+    },
     "statuses": {
       "SUBMITTED": "Received",
       "UNDER_REVIEW": "Under review",
