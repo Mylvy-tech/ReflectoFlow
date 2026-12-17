@@ -173,7 +173,9 @@ public class QuoteServiceImpl implements QuoteService {
                             totalAmount,
                             labourHours,
                             hourlyRate,
-                            Instant.now(clock)
+                            Instant.now(clock),
+                            null,   // sentAt: a draft is not sent yet (US-28)
+                            null    // expiresAt: set when the quote is sent (US-17)
                     );
 
                     return quoteRepository.save(quote)

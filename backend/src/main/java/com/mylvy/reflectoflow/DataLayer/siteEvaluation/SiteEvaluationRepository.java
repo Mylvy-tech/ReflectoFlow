@@ -36,5 +36,8 @@ public interface SiteEvaluationRepository extends ReactiveCrudRepository<SiteEva
 
     Mono<SiteEvaluation> findByIdAndSubcontractorId(int id, int subcontractorId);
 
+    // US-28: the evaluation of one quote request (at most one: quote_request_id is UNIQUE)
+    Mono<SiteEvaluation> findByQuoteRequestId(Integer quoteRequestId);
+
 
 }

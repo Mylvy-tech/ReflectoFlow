@@ -9,22 +9,19 @@ import static org.mockito.Mockito.when;
 
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
-import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestStatus;
-import com.mylvy.reflectoflow.DataLayer.quoteRequest.RequestedProjectType;
 import com.mylvy.reflectoflow.DataLayer.trackingLink.TrackingLink;
 import com.mylvy.reflectoflow.DataLayer.trackingLink.TrackingLinkRepository;
 import com.mylvy.reflectoflow.Email.EmailMessage;
 import com.mylvy.reflectoflow.Email.EmailSender;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.NotFoundException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.TrackingLinkExpiredException;
-import com.mylvy.reflectoflow.MappingLayer.Tracking.TrackingResponseMapper;
+import com.mylvy.reflectoflow.PresentationLayer.Tracking.TrackingResponseModel;
 import com.mylvy.reflectoflow.TestData;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -46,6 +43,10 @@ class TrackingLinkServiceImplTest {
     @Mock
     private EmailSender emailSender;
 
+    // US-28: what the page shows is built by TrackingProgressService (tested on its own)
+    @Mock
+    private TrackingProgressService progressService;
+
     // Real token service: the tests check the real hash
     private final TrackingTokenService tokenService = new TrackingTokenService();
 
@@ -65,7 +66,7 @@ class TrackingLinkServiceImplTest {
                 tokenService,
                 emailSender,
                 messages,
-                Mappers.getMapper(TrackingResponseMapper.class),
+                progressService,
                 "http://localhost:5173",
                 VALIDITY_DAYS);
     }
@@ -179,22 +180,19 @@ class TrackingLinkServiceImplTest {
 
     // ---------- getTrackedRequest ----------
 
-    // AC 2. Fails if the token is not hashed before the search, or if the wrong request is read.
+    // AC 2. Fails if the token is not hashed before the search, or if the page is built from another request.
     @Test
-    void getTrackedRequest_findsTheLinkByTheHash_andReturnsItsRequest() {
+    void getTrackedRequest_findsTheLinkByTheHash_andDescribesItsRequest() {
         TrackingLink link = new TrackingLink(1, "public-1", tokenService.hash("my-token"),
                 Instant.now().plus(Duration.ofDays(1)), Instant.now());
+        QuoteRequest request = TestData.entity("public-1");
+        TrackingResponseModel described = new TrackingResponseModel();
         when(trackingLinkRepository.findByTokenHash(tokenService.hash("my-token"))).thenReturn(Mono.just(link));
-        when(quoteRequestRepository.findQuoteRequestByQuoteRequestId("public-1"))
-                .thenReturn(Mono.just(TestData.entity("public-1")));
+        when(quoteRequestRepository.findQuoteRequestByQuoteRequestId("public-1")).thenReturn(Mono.just(request));
+        when(progressService.describe(request)).thenReturn(Mono.just(described));
 
         StepVerifier.create(service.getTrackedRequest("my-token"))
-                .assertNext(response -> {
-                    assertThat(response.getQuoteRequestId()).isEqualTo("public-1");
-                    assertThat(response.getStatus()).isEqualTo(QuoteRequestStatus.SUBMITTED);
-                    assertThat(response.getProjectType()).isEqualTo(RequestedProjectType.RESIDENTIAL);
-                    assertThat(response.getRequestedAt()).isEqualTo(TestData.REQUESTED_AT);
-                })
+                .assertNext(response -> assertThat(response).isSameAs(described))
                 .verifyComplete();
     }
 
