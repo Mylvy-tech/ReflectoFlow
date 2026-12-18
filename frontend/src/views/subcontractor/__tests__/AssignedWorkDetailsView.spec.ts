@@ -32,7 +32,6 @@ const inProgress = {
   status: 'IN_PROGRESS',
 } as const
 
-// Builds a completed evaluation. Adjust the fields if your real type is different.
 function completed(quoteOutcome: unknown, siteNotes: string | null = null) {
   return {
     ...inProgress,
@@ -225,6 +224,45 @@ describe('AssignedWorkDetailsView', () => {
     const quote = wrapper.get('[data-test="quote-outcome"]')
     expect(quote.find('.quote-success').exists()).toBe(false)
     expect(quote.text().length).toBeGreaterThan(0)
+  })
+
+  it('shows the missing film price details from the completed evaluation', async () => {
+    getMock.mockResolvedValue(
+      completed({
+        status: 'CALCULATION_FAILED',
+        draftQuote: null,
+        failureCode: 'MISSING_FILM_PRICE',
+        failureDetail: 'SOLAR_CONTROL',
+      }),
+    )
+    const wrapper = mountView()
+    await flushPromises()
+
+    const quote = wrapper.get('[data-test="quote-outcome"]')
+    expect(quote.text()).toContain('SOLAR_CONTROL')
+    expect(quote.text()).toContain('MISSING_FILM_PRICE')
+
+    i18n.global.locale.value = 'en'
+    await flushPromises()
+
+    expect(quote.text()).toContain(
+      'No price is set for the SOLAR_CONTROL film. Please contact the Owner.',
+    )
+  })
+
+  it('shows the missing labour rate code on reopen', async () => {
+    getMock.mockResolvedValue(
+      completed({
+        status: 'CALCULATION_FAILED',
+        draftQuote: null,
+        failureCode: 'MISSING_LABOUR_RATE',
+      }),
+    )
+    const wrapper = mountView()
+    await flushPromises()
+
+    const quote = wrapper.get('[data-test="quote-outcome"]')
+    expect(quote.text()).toContain('MISSING_LABOUR_RATE')
   })
 
   it('shows a fallback message when the quote status is unknown', async () => {

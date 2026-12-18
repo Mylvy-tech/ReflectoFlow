@@ -30,13 +30,17 @@ const submission = computed(() =>
 )
 
 const outcome = computed<QuoteOutcomeStatus | null>(() => {
+  if (work.value?.completedRecord?.quoteOutcome?.status) {
+    return work.value.completedRecord.quoteOutcome.status
+  }
+
   if (submission.value) {
     return submission.value.outcome === 'SAVED_QUOTE_READY'
       ? 'DRAFT_READY'
       : 'CALCULATION_FAILED'
   }
 
-  return work.value?.completedRecord?.quoteOutcome?.status ?? null
+  return null
 })
 
 const draftQuote = computed(() => {
@@ -49,8 +53,30 @@ const draftQuote = computed(() => {
   return null
 })
 
+const hasCompleteBreakdown = computed(() => {
+  const quote = draftQuote.value
+  if (!quote) return false
+
+  return (
+    typeof quote.materialAmount === 'number' &&
+    Number.isFinite(quote.materialAmount) &&
+    typeof quote.labourAmount === 'number' &&
+    Number.isFinite(quote.labourAmount) &&
+    typeof quote.subtotal === 'number' &&
+    Number.isFinite(quote.subtotal) &&
+    typeof quote.gstRate === 'number' &&
+    Number.isFinite(quote.gstRate) &&
+    typeof quote.gstAmount === 'number' &&
+    Number.isFinite(quote.gstAmount) &&
+    typeof quote.qstRate === 'number' &&
+    Number.isFinite(quote.qstRate) &&
+    typeof quote.qstAmount === 'number' &&
+    Number.isFinite(quote.qstAmount)
+  )
+})
+
 const formatCurrency = (amount: number | null | undefined) => {
-  if (amount == null) return ''
+  if (amount == null || !Number.isFinite(amount)) return ''
 
   return new Intl.NumberFormat(locale.value, {
     style: 'currency',
@@ -67,20 +93,25 @@ const formatQuantity = (quantity: number, unit: string) =>
     maximumFractionDigits: 4,
   }).format(quantity)} ${unit}`
 
-const failureCode = computed(() =>
-  submission.value?.outcome === 'SAVED_QUOTE_FAILED'
-    ? submission.value.failureCode ?? null
-    : work.value?.completedRecord?.quoteOutcome?.failureCode ?? null,
-)
+const failureCode = computed(() => {
+  const fromOutcome = work.value?.completedRecord?.quoteOutcome?.failureCode
+  const fromSubmission =
+    submission.value?.outcome === 'SAVED_QUOTE_FAILED'
+      ? submission.value.failureCode
+      : null
+
+  return fromSubmission ?? fromOutcome ?? null
+})
 
 const failureDetail = computed(() => {
-  const rawDetail =
+  const fromOutcome = work.value?.completedRecord?.quoteOutcome?.failureDetail
+  const failedSubmission =
     submission.value?.outcome === 'SAVED_QUOTE_FAILED'
-      ? (submission.value as { failureDetail?: string | null }).failureDetail ??
-        work.value?.completedRecord?.quoteOutcome?.failureDetail
-      : work.value?.completedRecord?.quoteOutcome?.failureDetail
+      ? (submission.value as { failureDetail?: string | null })
+      : null
+  const fromSubmission = failedSubmission?.failureDetail
 
-  const trimmed = rawDetail?.trim()
+  const trimmed = (fromSubmission ?? fromOutcome)?.trim()
   return trimmed ? trimmed : null
 })
 
@@ -165,7 +196,7 @@ onMounted(async () => {
     <template v-else>
       <section class="owner-card result-card">
         <SentQuote
-          v-if="work?.completedRecord?.quoteOutcome.sentQuote"
+          v-if="work?.completedRecord?.quoteOutcome?.sentQuote"
           :quote="work.completedRecord.quoteOutcome.sentQuote"
         />
 
@@ -199,75 +230,77 @@ onMounted(async () => {
               </div>
             </dl>
 
-            <h3>{{ t('surfaceEvaluation.result.quoteItems') }}</h3>
+            <template v-if="hasCompleteBreakdown">
+              <h3>{{ t('surfaceEvaluation.result.quoteItems') }}</h3>
 
-            <div
-              v-if="draftQuote.lineItems?.length"
-              class="quote-items"
-            >
-              <article
-                v-for="(item, index) in draftQuote.lineItems"
-                :key="`${item.description}-${index}`"
-                class="quote-item"
+              <div
+                v-if="draftQuote.lineItems?.length"
+                class="quote-items"
               >
-                <strong>{{ item.description }}</strong>
+                <article
+                  v-for="(item, index) in draftQuote.lineItems"
+                  :key="`${item.description}-${index}`"
+                  class="quote-item"
+                >
+                  <strong>{{ item.description }}</strong>
 
-                <dl>
-                  <div>
-                    <dt>{{ t('surfaceEvaluation.result.quantity') }}</dt>
-                    <dd>{{ formatQuantity(item.quantity, item.unit) }}</dd>
-                  </div>
+                  <dl>
+                    <div>
+                      <dt>{{ t('surfaceEvaluation.result.quantity') }}</dt>
+                      <dd>{{ formatQuantity(item.quantity, item.unit) }}</dd>
+                    </div>
 
-                  <div>
-                    <dt>{{ t('surfaceEvaluation.result.unitPrice') }}</dt>
-                    <dd>{{ formatCurrency(item.unitPrice) }}</dd>
-                  </div>
+                    <div>
+                      <dt>{{ t('surfaceEvaluation.result.unitPrice') }}</dt>
+                      <dd>{{ formatCurrency(item.unitPrice) }}</dd>
+                    </div>
 
-                  <div>
-                    <dt>{{ t('surfaceEvaluation.result.lineTotal') }}</dt>
-                    <dd>{{ formatCurrency(item.lineTotal) }}</dd>
-                  </div>
-                </dl>
-              </article>
-            </div>
-
-            <p v-else>
-              {{ t('surfaceEvaluation.result.noQuoteItems') }}
-            </p>
-
-            <h3>{{ t('surfaceEvaluation.result.priceBreakdown') }}</h3>
-
-            <dl>
-              <div>
-                <dt>{{ t('surfaceEvaluation.result.material') }}</dt>
-                <dd>{{ formatCurrency(draftQuote.materialAmount) }}</dd>
+                    <div>
+                      <dt>{{ t('surfaceEvaluation.result.lineTotal') }}</dt>
+                      <dd>{{ formatCurrency(item.lineTotal) }}</dd>
+                    </div>
+                  </dl>
+                </article>
               </div>
 
-              <div>
-                <dt>{{ t('surfaceEvaluation.result.labour') }}</dt>
-                <dd>{{ formatCurrency(draftQuote.labourAmount) }}</dd>
-              </div>
+              <p v-else>
+                {{ t('surfaceEvaluation.result.noQuoteItems') }}
+              </p>
 
-              <div>
-                <dt>{{ t('surfaceEvaluation.result.subtotal') }}</dt>
-                <dd>{{ formatCurrency(draftQuote.subtotal) }}</dd>
-              </div>
+              <h3>{{ t('surfaceEvaluation.result.priceBreakdown') }}</h3>
 
-              <div>
-                <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
-                <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
-              </div>
+              <dl>
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.material') }}</dt>
+                  <dd>{{ formatCurrency(draftQuote.materialAmount) }}</dd>
+                </div>
 
-              <div>
-                <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
-                <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
-              </div>
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.labour') }}</dt>
+                  <dd>{{ formatCurrency(draftQuote.labourAmount) }}</dd>
+                </div>
 
-              <div class="quote-grand-total">
-                <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
-                <dd>{{ formattedTotal }}</dd>
-              </div>
-            </dl>
+                <div>
+                  <dt>{{ t('surfaceEvaluation.result.subtotal') }}</dt>
+                  <dd>{{ formatCurrency(draftQuote.subtotal) }}</dd>
+                </div>
+
+                <div>
+                  <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
+                  <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
+                </div>
+
+                <div>
+                  <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
+                  <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
+                </div>
+
+                <div class="quote-grand-total">
+                  <dt>{{ t('surfaceEvaluation.result.total') }}</dt>
+                  <dd>{{ formattedTotal }}</dd>
+                </div>
+              </dl>
+            </template>
 
             <p>{{ t('surfaceEvaluation.result.reviewNotice') }}</p>
           </QuoteReview>

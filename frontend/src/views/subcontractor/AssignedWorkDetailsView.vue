@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import SentQuote from "@/components/SentQuote.vue"
 import QuoteReview from "@/components/QuoteReview.vue"
@@ -13,7 +12,7 @@ import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 const props = defineProps<{ siteEvaluationId: number }>()
 const router = useRouter()
 const store = useSiteEvaluationStore()
-const { t, d, locale } = useI18n()
+const { t, te, d, locale } = useI18n()
 const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 
 const {
@@ -33,6 +32,42 @@ const canRecord = computed(
 
 const completedRecord = computed(() => work.value?.completedRecord)
 const quoteOutcome = computed(() => completedRecord.value?.quoteOutcome)
+
+const failureCode = computed(() => quoteOutcome.value?.failureCode ?? null)
+
+const failureDetail = computed(() => {
+  const trimmed = quoteOutcome.value?.failureDetail?.trim()
+  return trimmed ? trimmed : null
+})
+
+const localizedFilmLabel = computed(() => {
+  const film = failureDetail.value
+  if (!film) return null
+
+  const key = `surfaceEvaluation.films.${film}`
+  return te(key) ? t(key) : film
+})
+
+const failureMessage = computed(() => {
+  switch (failureCode.value) {
+    case 'MISSING_FILM_PRICE':
+      if (failureDetail.value) {
+        return t('surfaceEvaluation.result.missingFilmPriceForFilm', {
+          film: localizedFilmLabel.value ?? failureDetail.value,
+        })
+      }
+      return t('surfaceEvaluation.result.missingFilmPrice')
+
+    case 'MISSING_LABOUR_RATE':
+      return t('surfaceEvaluation.result.missingLabourRate')
+
+    case 'QUOTE_CALCULATION_FAILED':
+      return t('surfaceEvaluation.result.genericCalculationFailure')
+
+    default:
+      return t('subcontractorWork.quoteFailed')
+  }
+})
 
 const phone = computed(() =>
   work.value?.clientPhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'),
@@ -250,11 +285,19 @@ function recordEvaluation() {
           </QuoteReview>
         </template>
 
-        <StatusNotice
-          v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'"
-          tone="error"
-          :title="t('subcontractorWork.quoteFailed')"
-        />
+        <template v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'">
+          <StatusNotice
+            tone="error"
+            :title="t('subcontractorWork.quoteFailed')"
+          />
+
+          <p>{{ failureMessage }}</p>
+
+          <p v-if="failureCode" class="failure-code">
+            {{ t('surfaceEvaluation.result.failureCode') }}:
+            {{ failureCode }}
+          </p>
+        </template>
 
         <p v-else>
           {{ t('subcontractorWork.quoteUnknown') }}
@@ -366,6 +409,10 @@ function recordEvaluation() {
 
 .quote-notice {
   font-weight: 600;
+}
+
+.failure-code {
+  font-size: 0.875rem;
 }
 
 .back {
