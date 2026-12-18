@@ -4,6 +4,7 @@ import QuoteReview from "@/components/QuoteReview.vue"
 import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
+import { useQuoteCalculationFailure } from '@/composables/useQuoteCalculationFailure'
 import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -13,7 +14,7 @@ import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import type { AssignedWork, QuoteOutcomeStatus } from '@/types/subcontractorWork'
 
 const route = useRoute()
-const { locale, t, te } = useI18n()
+const { locale, t } = useI18n()
 const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 const session = inject(accountSessionKey, null)
 const store = useSiteEvaluationStore()
@@ -93,56 +94,20 @@ const formatQuantity = (quantity: number, unit: string) =>
     maximumFractionDigits: 4,
   }).format(quantity)} ${unit}`
 
-const failureCode = computed(() => {
-  const fromOutcome = work.value?.completedRecord?.quoteOutcome?.failureCode
-  const fromSubmission =
-    submission.value?.outcome === 'SAVED_QUOTE_FAILED'
-      ? submission.value.failureCode
-      : null
+const failedSubmission = computed(() =>
+  submission.value?.outcome === 'SAVED_QUOTE_FAILED'
+    ? (submission.value as { failureCode?: string | null; failureDetail?: string | null })
+    : null,
+)
 
-  return fromSubmission ?? fromOutcome ?? null
-})
+const failureInput = computed(() => ({
+  outcome: work.value?.completedRecord?.quoteOutcome,
+  fallbackFailureCode: failedSubmission.value?.failureCode ?? null,
+  fallbackFailureDetail: failedSubmission.value?.failureDetail ?? null,
+  defaultMessageKey: 'surfaceEvaluation.result.genericCalculationFailure',
+}))
 
-const failureDetail = computed(() => {
-  const fromOutcome = work.value?.completedRecord?.quoteOutcome?.failureDetail
-  const failedSubmission =
-    submission.value?.outcome === 'SAVED_QUOTE_FAILED'
-      ? (submission.value as { failureDetail?: string | null })
-      : null
-  const fromSubmission = failedSubmission?.failureDetail
-
-  const trimmed = (fromSubmission ?? fromOutcome)?.trim()
-  return trimmed ? trimmed : null
-})
-
-const localizedFilmLabel = computed(() => {
-  const film = failureDetail.value
-  if (!film) return null
-
-  const key = `surfaceEvaluation.films.${film}`
-  return te(key) ? t(key) : film
-})
-
-const failureMessage = computed(() => {
-  switch (failureCode.value) {
-    case 'MISSING_FILM_PRICE':
-      if (failureDetail.value) {
-        return t('surfaceEvaluation.result.missingFilmPriceForFilm', {
-          film: localizedFilmLabel.value ?? failureDetail.value,
-        })
-      }
-      return t('surfaceEvaluation.result.missingFilmPrice')
-
-    case 'MISSING_LABOUR_RATE':
-      return t('surfaceEvaluation.result.missingLabourRate')
-
-    case 'QUOTE_CALCULATION_FAILED':
-      return t('surfaceEvaluation.result.genericCalculationFailure')
-
-    default:
-      return t('surfaceEvaluation.result.genericCalculationFailure')
-  }
-})
+const { failureCode, failureMessage } = useQuoteCalculationFailure(failureInput)
 
 onMounted(async () => {
   if (!Number.isInteger(siteEvaluationId) || siteEvaluationId <= 0) {

@@ -3,6 +3,7 @@ import SentQuote from "@/components/SentQuote.vue"
 import QuoteReview from "@/components/QuoteReview.vue"
 import { computed } from 'vue'
 import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
+import { useQuoteCalculationFailure } from '@/composables/useQuoteCalculationFailure'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -12,7 +13,7 @@ import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 const props = defineProps<{ siteEvaluationId: number }>()
 const router = useRouter()
 const store = useSiteEvaluationStore()
-const { t, te, d, locale } = useI18n()
+const { t, d, locale } = useI18n()
 const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 
 const {
@@ -33,41 +34,11 @@ const canRecord = computed(
 const completedRecord = computed(() => work.value?.completedRecord)
 const quoteOutcome = computed(() => completedRecord.value?.quoteOutcome)
 
-const failureCode = computed(() => quoteOutcome.value?.failureCode ?? null)
-
-const failureDetail = computed(() => {
-  const trimmed = quoteOutcome.value?.failureDetail?.trim()
-  return trimmed ? trimmed : null
-})
-
-const localizedFilmLabel = computed(() => {
-  const film = failureDetail.value
-  if (!film) return null
-
-  const key = `surfaceEvaluation.films.${film}`
-  return te(key) ? t(key) : film
-})
-
-const failureMessage = computed(() => {
-  switch (failureCode.value) {
-    case 'MISSING_FILM_PRICE':
-      if (failureDetail.value) {
-        return t('surfaceEvaluation.result.missingFilmPriceForFilm', {
-          film: localizedFilmLabel.value ?? failureDetail.value,
-        })
-      }
-      return t('surfaceEvaluation.result.missingFilmPrice')
-
-    case 'MISSING_LABOUR_RATE':
-      return t('surfaceEvaluation.result.missingLabourRate')
-
-    case 'QUOTE_CALCULATION_FAILED':
-      return t('surfaceEvaluation.result.genericCalculationFailure')
-
-    default:
-      return t('subcontractorWork.quoteFailed')
-  }
-})
+const failureInput = computed(() => ({
+  outcome: quoteOutcome.value,
+  defaultMessageKey: 'subcontractorWork.quoteFailed',
+}))
+const { failureCode, failureMessage } = useQuoteCalculationFailure(failureInput)
 
 const phone = computed(() =>
   work.value?.clientPhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'),
