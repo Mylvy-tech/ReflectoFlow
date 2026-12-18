@@ -255,4 +255,122 @@ describe('EvaluationResultView', () => {
     expect(values[0]?.text()).toBe('#8')
     expect(values[1]?.text()).toBe('')
   })
+
+  it('shows the missing film price with failureDetail in French and English', async () => {
+    const { wrapper, store } = mountView()
+    store.savedResult = {
+      siteEvaluationId: 5,
+      result: {
+        outcome: 'SAVED_QUOTE_FAILED',
+        failureCode: 'MISSING_FILM_PRICE',
+        failureDetail: 'SOLAR_CONTROL',
+      },
+    } as never
+    await flushPromises()
+
+    expect(wrapper.get('.result-card').text()).toContain('SOLAR_CONTROL')
+    expect(wrapper.get('.result-card').text()).toContain('MISSING_FILM_PRICE')
+
+    i18n.global.locale.value = 'en'
+    await flushPromises()
+
+    expect(wrapper.get('.result-card').text()).toContain(
+      'No price is set for the SOLAR_CONTROL film. Please contact the Owner.',
+    )
+  })
+
+  it('falls back to failureDetail from completedRecord on reload', async () => {
+    openMock.mockResolvedValue(
+      workWith({
+        status: 'CALCULATION_FAILED',
+        draftQuote: null,
+        failureCode: 'MISSING_FILM_PRICE',
+        failureDetail: 'PRIVACY_FROST',
+      }),
+    )
+    const { wrapper } = mountView()
+    await flushPromises()
+
+    expect(wrapper.get('.result-card').text()).toContain('PRIVACY_FROST')
+  })
+
+  it('shows labour rate and generic calculation failure messages', async () => {
+    openMock.mockResolvedValue(
+      workWith({
+        status: 'CALCULATION_FAILED',
+        draftQuote: null,
+        failureCode: 'MISSING_LABOUR_RATE',
+      }),
+    )
+    const { wrapper } = mountView()
+    await flushPromises()
+    expect(wrapper.get('.result-card').text()).toContain('MISSING_LABOUR_RATE')
+
+    openMock.mockResolvedValue(
+      workWith({
+        status: 'CALCULATION_FAILED',
+        draftQuote: null,
+        failureCode: 'QUOTE_CALCULATION_FAILED',
+      }),
+    )
+    wrapper.unmount()
+    const second = mountView()
+    await flushPromises()
+    expect(second.wrapper.get('.result-card').text()).toContain('QUOTE_CALCULATION_FAILED')
+  })
+
+  it('renders line items and tax breakdown for a draft quote', async () => {
+    openMock.mockResolvedValue(
+      workWith({
+        status: 'DRAFT_READY',
+        draftQuote: {
+          quoteId: 12,
+          materialAmount: 200,
+          labourAmount: 100,
+          subtotal: 300,
+          gstRate: 0.05,
+          gstAmount: 15,
+          qstRate: 0.09975,
+          qstAmount: 29.93,
+          totalAmount: 344.93,
+          status: 'DRAFT',
+          lineItems: [
+            {
+              description: 'South window film',
+              quantity: 4.5,
+              unit: 'm²',
+              unitPrice: 44.44,
+              lineTotal: 200,
+            },
+          ],
+        },
+      }),
+    )
+    const { wrapper } = mountView()
+    await flushPromises()
+
+    const text = wrapper.get('.result-card').text()
+    expect(text).toContain('South window film')
+    expect(text).toContain('5.00%')
+    expect(text).toContain('9.975%')
+  })
+
+  it('renders SentQuote when the quote has already been sent', async () => {
+    openMock.mockResolvedValue(
+      workWith({
+        status: 'SENT',
+        draftQuote: null,
+        sentQuote: {
+          quoteId: 55,
+          sentAt: '2099-01-17T10:00:00Z',
+          expiresAt: '2099-02-17T10:00:00Z',
+        },
+      }),
+    )
+    const { wrapper } = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('.result-status--warning').exists()).toBe(false)
+    expect(wrapper.find('dl').exists()).toBe(false)
+  })
 })

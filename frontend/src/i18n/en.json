@@ -712,7 +712,8 @@
   "priceBreakdown": "Price breakdown",
   "material": "Materials",
   "labour": "Labour",
-  "subtotal": "Subtotal"
+  "subtotal": "Subtotal",
+  "missingFilmPriceForFilm": "No price is set for the {film} film. Please contact the Owner."
 
 }
   },

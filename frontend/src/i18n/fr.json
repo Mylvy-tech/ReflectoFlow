@@ -714,7 +714,8 @@
       "priceBreakdown": "Détail des coûts",
       "material": "Matériaux",
       "labour": "Main-d'œuvre",
-      "subtotal": "Sous-total"
+      "subtotal": "Sous-total",
+      "missingFilmPriceForFilm": "Aucun tarif n’est défini pour la pellicule {film}. Veuillez communiquer avec le propriétaire."
     }
   },
   "siteEvaluation": {
