@@ -56,6 +56,7 @@ export interface QuoteOutcome {
   status: QuoteOutcomeStatus
   draftQuote: DraftQuoteSummary | null
   failureCode?: string | null
+  failureDetail?: string | null
   failureMessage?: string | null
   sentQuote?: { quoteId: number; sentAt: string; expiresAt: string }
 }

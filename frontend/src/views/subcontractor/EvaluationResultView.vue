@@ -1,4 +1,3 @@
-
 <script setup lang="ts">
 import SentQuote from "@/components/SentQuote.vue"
 import QuoteReview from "@/components/QuoteReview.vue"
@@ -14,7 +13,7 @@ import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
 import type { AssignedWork, QuoteOutcomeStatus } from '@/types/subcontractorWork'
 
 const route = useRoute()
-const { locale, t } = useI18n()
+const { locale, t, te } = useI18n()
 const { deliveryStatus, markSent } = useQuoteDeliveryStatus()
 const session = inject(accountSessionKey, null)
 const store = useSiteEvaluationStore()
@@ -74,9 +73,33 @@ const failureCode = computed(() =>
     : work.value?.completedRecord?.quoteOutcome?.failureCode ?? null,
 )
 
+const failureDetail = computed(() => {
+  const rawDetail =
+    submission.value?.outcome === 'SAVED_QUOTE_FAILED'
+      ? (submission.value as { failureDetail?: string | null }).failureDetail ??
+        work.value?.completedRecord?.quoteOutcome?.failureDetail
+      : work.value?.completedRecord?.quoteOutcome?.failureDetail
+
+  const trimmed = rawDetail?.trim()
+  return trimmed ? trimmed : null
+})
+
+const localizedFilmLabel = computed(() => {
+  const film = failureDetail.value
+  if (!film) return null
+
+  const key = `surfaceEvaluation.films.${film}`
+  return te(key) ? t(key) : film
+})
+
 const failureMessage = computed(() => {
   switch (failureCode.value) {
     case 'MISSING_FILM_PRICE':
+      if (failureDetail.value) {
+        return t('surfaceEvaluation.result.missingFilmPriceForFilm', {
+          film: localizedFilmLabel.value ?? failureDetail.value,
+        })
+      }
       return t('surfaceEvaluation.result.missingFilmPrice')
 
     case 'MISSING_LABOUR_RATE':
