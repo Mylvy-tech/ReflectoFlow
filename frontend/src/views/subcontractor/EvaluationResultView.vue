@@ -96,14 +96,14 @@ const formatQuantity = (quantity: number, unit: string) =>
 
 const failedSubmission = computed(() =>
   submission.value?.outcome === 'SAVED_QUOTE_FAILED'
-    ? (submission.value as { failureCode?: string | null; failureDetail?: string | null })
+    ? submission.value
     : null,
 )
 
 const failureInput = computed(() => ({
   outcome: work.value?.completedRecord?.quoteOutcome,
-  fallbackFailureCode: failedSubmission.value?.failureCode ?? null,
-  fallbackFailureDetail: failedSubmission.value?.failureDetail ?? null,
+  submitFailureCode: failedSubmission.value?.failureCode ?? null,
+  submitFailureDetail: failedSubmission.value?.failureDetail ?? null,
   defaultMessageKey: 'surfaceEvaluation.result.genericCalculationFailure',
 }))
 
@@ -251,14 +251,20 @@ onMounted(async () => {
                 </div>
 
                 <div>
-                  <dt>GST ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)</dt>
-                  <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
-                </div>
+  <dt>
+    {{ t('surfaceEvaluation.result.gst') }}
+    ({{ (draftQuote.gstRate * 100).toFixed(2) }}%)
+  </dt>
+  <dd>{{ formatCurrency(draftQuote.gstAmount) }}</dd>
+</div>
 
-                <div>
-                  <dt>QST ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)</dt>
-                  <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
-                </div>
+<div>
+  <dt>
+    {{ t('surfaceEvaluation.result.qst') }}
+    ({{ (draftQuote.qstRate * 100).toFixed(3) }}%)
+  </dt>
+  <dd>{{ formatCurrency(draftQuote.qstAmount) }}</dd>
+</div>
 
                 <div class="quote-grand-total">
                   <dt>{{ t('surfaceEvaluation.result.total') }}</dt>

@@ -136,20 +136,39 @@ describe('EvaluationResultView', () => {
   })
 
   it('still shows the saved result when the reload fails', async () => {
-    openMock.mockRejectedValue(new ApiError('network'))
-    const { wrapper, store } = mountView()
-    store.savedResult = {
-      siteEvaluationId: 5,
-      result: {
-        outcome: 'SAVED_QUOTE_READY',
-        draftQuote: { quoteId: 42, totalAmount: 345.5, status: 'DRAFT' },
+  openMock.mockRejectedValue(new ApiError('network'))
+  const { wrapper, store } = mountView()
+  store.savedResult = {
+    siteEvaluationId: 5,
+    result: {
+      outcome: 'SAVED_QUOTE_READY',
+      completedAt: '2099-01-16T14:00:00Z',
+      draftQuote: {
+        quoteId: 42,
+        totalAmount: 345.5,
+        status: 'DRAFT',
+        materialAmount: 200,
+        labourAmount: 100,
+        subtotal: 300,
+        gstRate: 0.05,
+        gstAmount: 15,
+        qstRate: 0.09975,
+        qstAmount: 29.93,
+        labourHours: 2,
+        hourlyRate: 50,
       },
-    } as never
-    await flushPromises()
+      failureCode: null,
+      failureDetail: null,
+    },
+  }
+  await flushPromises()
 
-    expect(wrapper.find('.result-status--success').exists()).toBe(true)
-    expect(wrapper.get('.result-card').text()).toContain('#42')
-  })
+  // GET failed, but submit result is still shown
+  expect(wrapper.find('.result-card').exists()).toBe(true)
+  expect(wrapper.get('.result-card').text()).toContain('#42')
+  expect(wrapper.get('.result-card').text()).toMatch(/345[,.]50/)
+  expect(wrapper.find('[data-test="result-back-to-work"]').exists()).toBe(true)
+})
 
   it('shows the draft quote from the result that was just saved', async () => {
     const { wrapper, store } = mountView()
@@ -373,4 +392,22 @@ describe('EvaluationResultView', () => {
     expect(wrapper.find('.result-status--warning').exists()).toBe(false)
     expect(wrapper.find('dl').exists()).toBe(false)
   })
+  it('keeps the specific film message when GET fails after submit', async () => {
+  openMock.mockRejectedValue(new ApiError('network'))
+  const { wrapper, store } = mountView()
+  store.savedResult = {
+    siteEvaluationId: 5,
+    result: {
+      outcome: 'SAVED_QUOTE_FAILED',
+      completedAt: '2099-01-16T14:00:00Z',
+      draftQuote: null,
+      failureCode: 'MISSING_FILM_PRICE',
+      failureDetail: 'SOLAR',
+    },
+  }
+  await flushPromises()
+
+  expect(wrapper.get('.result-card').text()).toMatch(/SOLAR|Protection solaire|Solar/)
+  expect(wrapper.find('.result-status--warning').exists()).toBe(true)
+})
 })

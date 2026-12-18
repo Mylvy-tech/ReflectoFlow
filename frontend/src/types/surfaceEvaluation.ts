@@ -1,4 +1,5 @@
 import type { DraftQuoteSummary } from './subcontractorWork'
+
 export const recommendedFilms = [
   'SOLAR', 'PRIVACY', 'DECORATIVE', 'SECURITY', 'HEAT', 'GLARE', 'UV', 'APPEARANCE',
 ] as const
@@ -30,7 +31,8 @@ export type SubmissionResult =
       outcome: 'SAVED_QUOTE_FAILED'
       completedAt: string
       draftQuote: null
-      failureCode?: string | null
+      failureCode: string | null
+      failureDetail: string | null
       failureMessage?: string | null
     }
   | {
@@ -38,5 +40,6 @@ export type SubmissionResult =
       completedAt: string
       draftQuote: DraftQuoteSummary
       failureCode?: null
+      failureDetail?: null
       failureMessage?: null
     }

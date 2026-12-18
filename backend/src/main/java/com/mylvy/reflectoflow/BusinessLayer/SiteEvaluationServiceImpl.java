@@ -2,6 +2,8 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureWriter;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
@@ -43,10 +45,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
-
-
 
 @Service
 public class SiteEvaluationServiceImpl implements SiteEvaluationService {
@@ -72,22 +70,24 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     private final SubcontractorService subcontractorService;
     private final QuoteService quoteService;
     private final QuoteCalculationFailureWriter quoteCalculationFailureWriter;
-
     private final QuoteCalculationFailureRepository quoteCalculationFailures;
 
-    public SiteEvaluationServiceImpl(SiteEvaluationEmailService emails,
-                                     QuoteRequestRepository quoteRequests,
-                                     SubcontractorRepository subcontractors,
-                                     SiteEvaluationRepository siteEvaluations,
-                                     WindowMeasurementRepository windows,
-                                     SubcontractorNotificationRepository notifications,
-                                     SiteEvaluationResponseMapper responseMapper,
-                                     TransactionalOperator transactions,
-                                     Clock clock,
-                                     @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
-                                     QuoteRequestService quoteRequestService,
-                                     SubcontractorService subcontractorService,
-                                     @Lazy QuoteService quoteService, QuoteCalculationFailureWriter quoteCalculationFailureWriter, QuoteCalculationFailureRepository quoteCalculationFailures) {
+    public SiteEvaluationServiceImpl(
+            SiteEvaluationEmailService emails,
+            QuoteRequestRepository quoteRequests,
+            SubcontractorRepository subcontractors,
+            SiteEvaluationRepository siteEvaluations,
+            WindowMeasurementRepository windows,
+            SubcontractorNotificationRepository notifications,
+            SiteEvaluationResponseMapper responseMapper,
+            TransactionalOperator transactions,
+            Clock clock,
+            @Value("${app.site-evaluation.duration-minutes}") long durationMinutes,
+            QuoteRequestService quoteRequestService,
+            SubcontractorService subcontractorService,
+            @Lazy QuoteService quoteService,
+            QuoteCalculationFailureWriter quoteCalculationFailureWriter,
+            QuoteCalculationFailureRepository quoteCalculationFailures) {
         this.quoteRequests = quoteRequests;
         this.subcontractors = subcontractors;
         this.siteEvaluations = siteEvaluations;
@@ -207,7 +207,6 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                 SiteEvaluation completed = complete(evaluation, request, completedAt);
                 return saveCompleted(completed, measurements);
             });
-            // Finish an accepted submission even if the client disconnects.
             return transactions.transactional(save)
                     .then(Mono.defer(() -> calculateQuote(id, completedAt)))
                     .cache();
@@ -226,7 +225,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         return siteEvaluations.findForUpdateById(id)
                 .filter(evaluation -> evaluation.subcontractorId() == subcontractorId
                         && evaluation.status() == SiteEvaluationStatus.IN_PROGRESS)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Assigned in-progress site evaluation not found")));
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException(
+                        "Assigned in-progress site evaluation not found")));
     }
 
     private Mono<Void> saveCompleted(SiteEvaluation completed, List<WindowMeasurement> measurements) {
@@ -236,11 +236,9 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                 .then();
     }
 
+    // ----- UPDATED for AC 4: include failureCode + failureDetail in response -----
 
     private Mono<SiteEvaluationSubmissionResponseDTO> calculateQuote(int id, Instant completedAt) {
-        SiteEvaluationSubmissionResponseDTO failed = new SiteEvaluationSubmissionResponseDTO(
-                SubmissionOutcome.SAVED_QUOTE_FAILED, completedAt, null);
-
         return Mono.defer(() -> quoteService.calculateQuote(id))
                 .flatMap(quote -> quoteCalculationFailures.deleteById(id)
                         .onErrorResume(error -> {
@@ -251,17 +249,19 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
                                 SubmissionOutcome.SAVED_QUOTE_READY,
                                 completedAt,
                                 new QuoteSummaryResponseDTO(
-                                        quote.quoteId(), quote.totalAmount(), quote.status()))))
+                                        quote.quoteId(), quote.totalAmount(), quote.status()),
+                                null,
+                                null)))
                 .switchIfEmpty(Mono.defer(() ->
-                        persistCalculationFailure(id, null, failed)))
+                        persistCalculationFailure(id, null, completedAt)))
                 .onErrorResume(error ->
-                        persistCalculationFailure(id, error, failed));
+                        persistCalculationFailure(id, error, completedAt));
     }
 
     private Mono<SiteEvaluationSubmissionResponseDTO> persistCalculationFailure(
             int id,
             Throwable error,
-            SiteEvaluationSubmissionResponseDTO failed) {
+            Instant completedAt) {
 
         String code = "QUOTE_CALCULATION_FAILED";
         String detail = null;
@@ -269,7 +269,7 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
         if (error instanceof QuoteCalculationException known) {
             code = known.getCode();
-            detail = known.getDetail();
+            detail = known.getDetail();   // e.g. "SOLAR" for MISSING_FILM_PRICE; null for labour
             message = known.getMessage();
         } else if (error != null) {
             log.warn("Unexpected quote calculation error for evaluation {}", id, error);
@@ -278,16 +278,26 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
         QuoteCalculationFailure failure = new QuoteCalculationFailure(
                 id, code, detail, message, clock.instant());
 
+        SiteEvaluationSubmissionResponseDTO response = new SiteEvaluationSubmissionResponseDTO(
+                SubmissionOutcome.SAVED_QUOTE_FAILED,
+                completedAt,
+                null,
+                code,
+                detail
+        );
+
         return quoteCalculationFailureWriter.save(failure)
-                .thenReturn(failed)
+                .thenReturn(response)
                 .onErrorResume(saveError -> {
                     log.error("Could not persist quote calculation failure for evaluation {}", id, saveError);
-                    return Mono.just(failed);
+                    return Mono.just(response);
                 });
     }
+
     private static WindowMeasurement buildMeasurement(int siteEvaluationId, WindowMeasurementRequestDto input) {
         return new WindowMeasurement(null, siteEvaluationId, cleanText(input.location()), input.width(), input.height(),
-                input.quantity().intValueExact(), cleanText(input.surfaceType()), QuoteFilmType.valueOf(input.recommendedFilm()),
+                input.quantity().intValueExact(), cleanText(input.surfaceType()),
+                QuoteFilmType.valueOf(input.recommendedFilm()),
                 input.materialAmount(), input.materialAmount() == null ? null : input.materialUnit());
     }
 
@@ -308,7 +318,8 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
     public Mono<ScheduledSiteEvaluationResponseModel> getScheduledSiteEvaluation(int siteEvaluationId) {
         return siteEvaluations.findByIdAndStatus(siteEvaluationId, SiteEvaluationStatus.IN_PROGRESS)
                 .flatMap(this::toScheduledResponse)
-                .switchIfEmpty(Mono.error(new ResourceNotFoundException("Scheduled site evaluation not found: " + siteEvaluationId)));
+                .switchIfEmpty(Mono.error(new ResourceNotFoundException(
+                        "Scheduled site evaluation not found: " + siteEvaluationId)));
     }
 
     private Mono<ScheduledSiteEvaluationResponseModel> toScheduledResponse(SiteEvaluation evaluation) {
@@ -346,15 +357,15 @@ public class SiteEvaluationServiceImpl implements SiteEvaluationService {
 
     private Mono<SiteEvaluationResponseModel> emailNewAssignee(Assignment assignment) {
         Mono<Void> email = assignment.newAssignee()
-                ? emails.sendAssignment(assignment.subcontractor(), assignment.quoteRequest(), assignment.siteEvaluation().id(),
-                        assignment.siteEvaluation().startsAt())
+                ? emails.sendAssignment(assignment.subcontractor(), assignment.quoteRequest(),
+                assignment.siteEvaluation().id(), assignment.siteEvaluation().startsAt())
                 : Mono.empty();
         return email.thenReturn(responseMapper.toResponse(
                 assignment.quoteRequest(), assignment.subcontractor(), assignment.siteEvaluation()));
     }
 
     private Mono<Assignment> applyChange(SiteEvaluation current, QuoteRequest quoteRequest,
-                                                          Subcontractor subcontractor, Instant startsAt) {
+                                         Subcontractor subcontractor, Instant startsAt) {
         Instant endsAt = startsAt.equals(current.startsAt()) ? current.endsAt() : startsAt.plus(evaluationDuration);
         return ensureAvailableExcept(subcontractor, startsAt, endsAt, current.id())
                 .then(Mono.defer(() -> siteEvaluations.save(current.withAssignment(subcontractor.id(), startsAt, endsAt))))

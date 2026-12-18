@@ -712,7 +712,9 @@
       "material": "Materials",
       "labour": "Labour",
       "subtotal": "Subtotal",
-      "missingFilmPriceForFilm": "No price is set for the {film} film. Please contact the Owner."
+      "missingFilmPriceForFilm": "No price is set for the {film} film. Please contact the Owner.",
+      "gst": "GST",
+"qst": "QST"
     }
   },
   "siteEvaluation": {

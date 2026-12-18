@@ -93,3 +93,13 @@ export interface WorkNotification {
   newStartsAt: string | null
   createdAt: string
 }
+
+export type SubmissionOutcome = 'SAVED_QUOTE_READY' | 'SAVED_QUOTE_FAILED'
+
+export interface SiteEvaluationSubmissionResponse {
+  outcome: SubmissionOutcome
+  completedAt: string
+  draftQuote: DraftQuoteSummary | null
+  failureCode: string | null
+  failureDetail: string | null
+}

@@ -3,9 +3,11 @@ import { useI18n } from 'vue-i18n'
 import type { QuoteOutcome } from '@/types/subcontractorWork'
 
 export interface QuoteCalculationFailureInput {
+  /** From assigned evaluation GET (may be UNKNOWN / missing codes). */
   outcome?: Pick<QuoteOutcome, 'failureCode' | 'failureDetail'> | null
-  fallbackFailureCode?: string | null
-  fallbackFailureDetail?: string | null
+  /** From submit response — preferred when present. */
+  submitFailureCode?: string | null
+  submitFailureDetail?: string | null
   defaultMessageKey?: string
 }
 
@@ -14,12 +16,18 @@ export function useQuoteCalculationFailure(
 ) {
   const { t, te } = useI18n()
 
+  // Submit response wins; GET is fallback only.
   const failureCode = computed(
-    () => input.value.fallbackFailureCode ?? input.value.outcome?.failureCode ?? null,
+    () =>
+      input.value.submitFailureCode
+      ?? input.value.outcome?.failureCode
+      ?? null,
   )
 
   const failureDetail = computed(() => {
-    const raw = input.value.fallbackFailureDetail ?? input.value.outcome?.failureDetail
+    const raw =
+      input.value.submitFailureDetail
+      ?? input.value.outcome?.failureDetail
     const trimmed = raw?.trim()
     return trimmed ? trimmed : null
   })
@@ -50,8 +58,8 @@ export function useQuoteCalculationFailure(
 
       default:
         return t(
-          input.value.defaultMessageKey ??
-            'surfaceEvaluation.result.genericCalculationFailure',
+          input.value.defaultMessageKey
+            ?? 'surfaceEvaluation.result.genericCalculationFailure',
         )
     }
   })
