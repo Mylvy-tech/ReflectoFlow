@@ -21,7 +21,13 @@ export type QuoteOutcomeStatus =
   | 'SENT'
   | 'CALCULATION_FAILED'
   | 'UNKNOWN'
-
+export interface QuoteLineItem {
+  description: string
+  quantity: number
+  unit: string
+  unitPrice: number
+  lineTotal: number
+}
 export interface DraftQuoteSummary {
   quoteId: number
   materialAmount: number
@@ -35,6 +41,7 @@ export interface DraftQuoteSummary {
   labourHours: number
   hourlyRate: number
   status: string
+  lineItems?: QuoteLineItem[]
 }
 
 export interface QuoteReviewData {
@@ -47,10 +54,12 @@ export interface QuoteReviewData {
 
 export interface QuoteOutcome {
   status: QuoteOutcomeStatus
-  draftQuote?: DraftQuoteSummary | null
+  draftQuote: DraftQuoteSummary | null
+  failureCode?: string | null
+  failureDetail?: string | null
+  failureMessage?: string | null
   sentQuote?: { quoteId: number; sentAt: string; expiresAt: string }
 }
-
 export interface WindowMeasurement {
   id: number
   location: string
@@ -83,4 +92,14 @@ export interface WorkNotification {
   previousStartsAt: string
   newStartsAt: string | null
   createdAt: string
+}
+
+export type SubmissionOutcome = 'SAVED_QUOTE_READY' | 'SAVED_QUOTE_FAILED'
+
+export interface SiteEvaluationSubmissionResponse {
+  outcome: SubmissionOutcome
+  completedAt: string
+  draftQuote: DraftQuoteSummary | null
+  failureCode: string | null
+  failureDetail: string | null
 }

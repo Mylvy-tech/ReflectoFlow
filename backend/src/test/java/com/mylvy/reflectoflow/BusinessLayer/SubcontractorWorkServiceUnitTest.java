@@ -162,8 +162,19 @@ class SubcontractorWorkServiceUnitTest {
         when(siteEvaluationService.getWindowMeasurements(5))
                 .thenReturn(Flux.empty());
         when(quoteOutcomeLookup.findQuoteOutcome(5)).thenReturn(Mono.just(
-                new QuoteOutcomeResponseDTO(QuoteOutcomeStatus.SENT, null,
-                        new QuoteOutcomeResponseDTO.SentQuote(42, completedAt, completedAt.plusSeconds(86400)))));
+                new QuoteOutcomeResponseDTO(
+                        QuoteOutcomeStatus.SENT,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new QuoteOutcomeResponseDTO.SentQuote(
+                                42,
+                                completedAt,
+                                completedAt.plusSeconds(86400)
+                        )
+                )));
+
         StepVerifier.create(service.getCompletedWork(CLERK_USER_ID))
                 .assertNext(work -> {
                     assertThat(work.id()).isEqualTo(5);

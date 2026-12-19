@@ -1,9 +1,9 @@
-
 <script setup lang="ts">
 import SentQuote from "@/components/SentQuote.vue"
 import QuoteReview from "@/components/QuoteReview.vue"
 import { computed } from 'vue'
 import { useQuoteDeliveryStatus } from '@/composables/useQuoteDeliveryStatus'
+import { useQuoteCalculationFailure } from '@/composables/useQuoteCalculationFailure'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import StatusNotice from '@/components/StatusNotice.vue'
@@ -33,6 +33,12 @@ const canRecord = computed(
 
 const completedRecord = computed(() => work.value?.completedRecord)
 const quoteOutcome = computed(() => completedRecord.value?.quoteOutcome)
+
+const failureInput = computed(() => ({
+  outcome: quoteOutcome.value,
+  defaultMessageKey: 'subcontractorWork.quoteFailed',
+}))
+const { failureCode, failureMessage } = useQuoteCalculationFailure(failureInput)
 
 const phone = computed(() =>
   work.value?.clientPhone.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1 $2-$3'),
@@ -250,11 +256,19 @@ function recordEvaluation() {
           </QuoteReview>
         </template>
 
-        <StatusNotice
-          v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'"
-          tone="error"
-          :title="t('subcontractorWork.quoteFailed')"
-        />
+        <template v-else-if="quoteOutcome.status === 'CALCULATION_FAILED'">
+          <StatusNotice
+            tone="error"
+            :title="t('subcontractorWork.quoteFailed')"
+          />
+
+          <p>{{ failureMessage }}</p>
+
+          <p v-if="failureCode" class="failure-code">
+            {{ t('surfaceEvaluation.result.failureCode') }}:
+            {{ failureCode }}
+          </p>
+        </template>
 
         <p v-else>
           {{ t('subcontractorWork.quoteUnknown') }}
@@ -366,6 +380,10 @@ function recordEvaluation() {
 
 .quote-notice {
   font-weight: 600;
+}
+
+.failure-code {
+  font-size: 0.875rem;
 }
 
 .back {

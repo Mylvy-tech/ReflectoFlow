@@ -1,24 +1,29 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailure;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLine;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
-import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteOutcomeStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-
-import java.math.BigDecimal;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class QuoteOutcomeLookupImplTest {
@@ -29,8 +34,14 @@ class QuoteOutcomeLookupImplTest {
     @Mock
     private QuoteRepository quoteRepository;
 
+    @Mock
+    private QuoteCalculationFailureRepository failureRepository;
+
     @InjectMocks
     private QuoteOutcomeLookupImpl quoteOutcomeLookup;
+
+    @Mock
+    private QuoteLineRepository quoteLineRepository;
 
     private QuoteEntity quote;
 
@@ -52,10 +63,9 @@ class QuoteOutcomeLookupImplTest {
     void findQuoteOutcomeReturnsDraftReadyWhenDraftQuoteExists() {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
-
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        when(quoteLineRepository.findAllByQuoteId(QUOTE_ID))
+                .thenReturn(Flux.empty());
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.status());
 
@@ -78,15 +88,13 @@ class QuoteOutcomeLookupImplTest {
     @Test
     void findQuoteOutcomeReturnsSentQuoteAfterReload() {
         quote.setStatus("SENT");
-        quote.setSentAt(java.time.Instant.parse("2026-12-01T12:00:00Z"));
-        quote.setExpiresAt(java.time.Instant.parse("2026-12-31T12:00:00Z"));
+        quote.setSentAt(Instant.parse("2026-12-01T12:00:00Z"));
+        quote.setExpiresAt(Instant.parse("2026-12-31T12:00:00Z"));
 
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.SENT, outcome.status());
                     assertEquals(QUOTE_ID, outcome.sentQuote().quoteId());
@@ -104,9 +112,7 @@ class QuoteOutcomeLookupImplTest {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.just(quote));
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
                     assertNull(outcome.draftQuote());
@@ -115,18 +121,22 @@ class QuoteOutcomeLookupImplTest {
     }
 
     @Test
-    void findQuoteOutcomeReturnsUnknownWhenNoQuoteExists() {
+    void findQuoteOutcomeReturnsUnknownWhenNoQuoteOrFailureExists() {
         when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
                 .thenReturn(Mono.empty());
 
-        StepVerifier.create(
-                        quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID)
-                )
+        when(failureRepository.findById(SITE_EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
                 .assertNext(outcome -> {
                     assertEquals(QuoteOutcomeStatus.UNKNOWN, outcome.status());
                     assertNull(outcome.draftQuote());
                 })
                 .verifyComplete();
+
+        verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
+        verify(failureRepository).findById(SITE_EVALUATION_ID);
     }
 
     @Test
@@ -158,5 +168,74 @@ class QuoteOutcomeLookupImplTest {
                 .verify();
 
         verify(quoteRepository).findBySiteEvaluationId(SITE_EVALUATION_ID);
+    }
+
+    @Test
+    void findQuoteOutcomeReturnsCalculationFailureDetails() {
+        QuoteCalculationFailure failure = new QuoteCalculationFailure(
+                SITE_EVALUATION_ID,
+                "MISSING_FILM_PRICE",
+                "PRIVACY",
+                "No configured price for film type: PRIVACY",
+                Instant.parse("2026-12-16T12:00:00Z")
+        );
+
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
+                .thenReturn(Mono.empty());
+
+        when(failureRepository.findById(SITE_EVALUATION_ID))
+                .thenReturn(Mono.just(failure));
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
+                .assertNext(outcome -> {
+                    assertEquals(QuoteOutcomeStatus.CALCULATION_FAILED, outcome.status());
+                    assertNull(outcome.draftQuote());
+                    assertEquals("MISSING_FILM_PRICE", outcome.failureCode());
+                    assertEquals("PRIVACY", outcome.failureDetail());
+                    assertEquals(
+                            "No configured price for film type: PRIVACY",
+                            outcome.failureMessage()
+                    );
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void findQuoteOutcomeReturnsDraftReadyWithMappedLineItems() {
+        QuoteLine line = new QuoteLine(
+                1,
+                QUOTE_ID,
+                101,
+                "PRIVACY",
+                new BigDecimal("2.50"),
+                new BigDecimal("45.00"),
+                new BigDecimal("112.50")
+        );
+
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
+                .thenReturn(Mono.just(quote));
+
+        when(quoteLineRepository.findAllByQuoteId(QUOTE_ID))
+                .thenReturn(Flux.just(line));
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
+                .assertNext(outcome -> {
+                    assertEquals(QuoteOutcomeStatus.DRAFT_READY, outcome.status());
+
+                    QuoteDetailsResponseDTO draftQuote = outcome.draftQuote();
+
+                    assertEquals(1, draftQuote.getLineItems().size());
+
+                    QuoteDetailsResponseDTO.LineItem item = draftQuote.getLineItems().get(0);
+
+                    assertEquals("PRIVACY", item.description());
+                    assertEquals(new BigDecimal("2.50"), item.quantity());
+                    assertEquals("m²", item.unit());
+                    assertEquals(new BigDecimal("45.00"), item.unitPrice());
+                    assertEquals(new BigDecimal("112.50"), item.lineTotal());
+                })
+                .verifyComplete();
+
+        verify(quoteLineRepository).findAllByQuoteId(QUOTE_ID);
     }
 }

@@ -1,4 +1,3 @@
-
 package com.mylvy.reflectoflow.PresentationLayer;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,17 +13,20 @@ import com.mylvy.reflectoflow.BusinessLayer.SiteEvaluationService;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.InvitationStatus;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.Subcontractor;
 import com.mylvy.reflectoflow.DataLayer.Subcontractor.SubcontractorRepository;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteCalculationFailureRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluation;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteCalculationException;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.SiteEvaluationSubmissionRequest;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.WindowMeasurementRequestDto;
 import com.mylvy.reflectoflow.TestData;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -72,6 +74,9 @@ class SiteEvaluationSubmissionIntegrationTest {
     private WindowMeasurementRepository windows;
 
     @Autowired
+    private QuoteCalculationFailureRepository quoteCalculationFailures;
+
+    @Autowired
     private SiteEvaluationService siteEvaluationService;
 
     @MockitoBean
@@ -86,6 +91,7 @@ class SiteEvaluationSubmissionIntegrationTest {
                 .apply(springSecurity())
                 .build();
 
+        quoteCalculationFailures.deleteAll().block();
         siteEvaluations.deleteAll().block();
         quoteRequests.deleteAll().block();
         subcontractors.deleteAll().block();
@@ -242,19 +248,47 @@ class SiteEvaluationSubmissionIntegrationTest {
         verifyNoInteractions(quoteService);
 
         when(quoteService.calculateQuote(anyInt()))
-                .thenReturn(Mono.error(new IllegalStateException("Missing rate")));
+                .thenReturn(Mono.error(new QuoteCalculationException(
+                        "MISSING_FILM_PRICE",
+                        "SOLAR",
+                        "No configured price for film type: SOLAR"
+                )));
 
-        submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT)
+        var submitResult = submitAs(SUBJECT, "ROLE_SUBCONTRACTOR", VALID_DRAFT)
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.outcome").isEqualTo("SAVED_QUOTE_FAILED")
                 .jsonPath("$.completedAt").exists()
-                .jsonPath("$.draftQuote").isEmpty();
+                .jsonPath("$.draftQuote").isEmpty()
+                .returnResult();
 
-        assertThat(siteEvaluations.findById(evaluation.id()).block().status().name())
-                .isEqualTo("COMPLETED");
+        String completedAtFromSubmit = com.jayway.jsonpath.JsonPath.read(
+                new String(submitResult.getResponseBodyContent(), StandardCharsets.UTF_8),
+                "$.completedAt"
+        );
 
+        SiteEvaluation reloadedEvaluation = siteEvaluations.findById(evaluation.id()).block();
+        assertThat(reloadedEvaluation).isNotNull();
+        assertThat(reloadedEvaluation.status().name()).isEqualTo("COMPLETED");
+        assertThat(reloadedEvaluation.completedAt()).isNotNull();
         assertThat(windowCount()).isEqualTo(2);
+
+        webTestClient.mutateWith(
+                        mockJwt().jwt(jwt -> jwt.subject(SUBJECT))
+                                .authorities(new SimpleGrantedAuthority("ROLE_SUBCONTRACTOR"))
+                )
+                .get()
+                .uri("/api/site-evaluations/{siteEvaluationId}", evaluation.id())
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo("COMPLETED")
+                .jsonPath("$.completedAt").value(actual ->
+                        assertThat(Instant.parse(actual.toString()))
+                                .isEqualTo(Instant.parse(completedAtFromSubmit)))
+                .jsonPath("$.completedRecord.quoteOutcome.status").isEqualTo("CALCULATION_FAILED")
+                .jsonPath("$.completedRecord.quoteOutcome.failureCode").isEqualTo("MISSING_FILM_PRICE")
+                .jsonPath("$.completedRecord.quoteOutcome.failureDetail").isEqualTo("SOLAR");
     }
 
     @Test

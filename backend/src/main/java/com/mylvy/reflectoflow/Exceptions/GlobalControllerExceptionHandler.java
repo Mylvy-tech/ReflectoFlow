@@ -161,6 +161,7 @@ public class GlobalControllerExceptionHandler {
         return createHttpErrorInfo(SERVICE_UNAVAILABLE, request, ex);
     }
 
+
     private ValidationErrorInfo conflictOnField(ServerWebExchange exchange, String field, String code) {
         String message = translate(code, localeOf(exchange));
         return new ValidationErrorInfo(CONFLICT, exchange.getRequest().getPath().value(), message,

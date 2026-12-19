@@ -625,7 +625,8 @@
       "HEAT": "Heat",
       "GLARE": "Glare",
       "UV": "UV",
-      "APPEARANCE": "Appearance"
+      "APPEARANCE": "Appearance",
+      "REFLECTIVE": "Reflective"
     },
     "errors": {
       "width": {
@@ -664,31 +665,57 @@
       "visitTitle": "Site visit record",
       "visitHelp": "After the visit, record the measurements and installation conditions.",
       "record": "Record site evaluation",
-      "completed": "Evaluation completed"
+      "completed": "Evaluation completed",
+      "completedDetails": "Completed evaluation details",
+      "quoteTitle": "Automatic quote calculation",
+      "quoteFailed": "The evaluation was saved, but quote calculation failed.",
+      "quoteReady": "Draft quote created successfully",
+      "quoteReadyHelp": "The quote has been calculated and saved as a draft. It is ready for the assigned Subcontractor to review.",
+      "quoteId": "Quote number",
+      "quoteTotal": "Total amount",
+      "quoteStatus": "Quote status",
+      "draft": "Draft — ready for review",
+      "quoteNotSent": "This quote has not been sent to the client. It will only be shared after the assigned Subcontractor reviews and sends it.",
+      "quoteUnknown": "The evaluation was saved. The quote outcome is not currently available."
     },
     "load": {
       "loading": "Loading the site evaluation…",
       "failed": "The site evaluation could not be loaded.",
       "network": "Check your connection and try again."
     },
-    "result": {
-  "completedBadge": "Evaluation completed",
-  "title": "Evaluation submitted",
-  "intro": "Your site evaluation has been saved.",
-  "loadError": "The saved evaluation details could not be loaded. Please return to your assigned work and try again.",
-  "quoteReady": "Draft quote created",
-  "draftTitle": "Quote ready for review",
-  "quoteNumber": "Quote number",
-  "total": "Estimated total",
-  "quoteStatus": "Status",
-  "reviewNotice": "Review the draft before sending it to the client.",
-  "saved": "Evaluation saved successfully",
-  "calculationFailedTitle": "Draft quote could not be created",
-  "calculationFailedMessage": "Your site evaluation was saved, but the automatic quote calculation could not be completed. The Owner can review the evaluation.",
-  "pendingTitle": "Quote status unavailable",
-  "pendingMessage": "Your evaluation is saved, but the quote result is not currently available. The Owner can review the saved evaluation."
-}
-
+"result": {
+      "completedBadge": "Evaluation completed",
+      "title": "Evaluation submitted",
+      "intro": "Your site evaluation has been saved.",
+      "loadError": "The saved evaluation details could not be loaded. Please return to your assigned work and try again.",
+      "quoteReady": "Draft quote created",
+      "draftTitle": "Quote ready for review",
+      "quoteNumber": "Quote number",
+      "total": "Estimated total",
+      "quoteStatus": "Status",
+      "reviewNotice": "Review the draft as the assigned Subcontractor before sending it to the client.",
+      "saved": "Evaluation saved successfully",
+      "calculationFailedTitle": "Draft quote could not be created",
+      "calculationFailedMessage": "Your site evaluation was saved, but the automatic quote calculation could not be completed. The Owner can review the evaluation.",
+      "missingFilmPrice": "The price for the recommended film has not been configured. Please contact the Owner.",
+      "missingLabourRate": "The labour rate has not been configured. Please contact the Owner.",
+      "genericCalculationFailure": "An unexpected error occurred while calculating the quote. Please contact the Owner.",
+      "failureCode": "Error code",
+      "pendingTitle": "Quote status unavailable",
+      "pendingMessage": "Your evaluation is saved, but the quote result is not currently available. The Owner can review the saved evaluation.",
+      "quoteItems": "Quote items",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "lineTotal": "Line total",
+      "noQuoteItems": "No quote items are available.",
+      "priceBreakdown": "Price breakdown",
+      "material": "Materials",
+      "labour": "Labour",
+      "subtotal": "Subtotal",
+      "missingFilmPriceForFilm": "No price is set for the {film} film. Please contact the Owner.",
+      "gst": "GST",
+"qst": "QST"
+    }
   },
   "siteEvaluation": {
     "editTitle": "Change the evaluation",

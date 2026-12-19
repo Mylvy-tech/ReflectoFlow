@@ -15,6 +15,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.Email.EmailMessage;
 import com.mylvy.reflectoflow.Email.EmailSender;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteCalculationException;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
@@ -32,6 +33,7 @@ import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
@@ -43,7 +45,7 @@ import reactor.core.publisher.Mono;
 
 @Service
 @RequiredArgsConstructor
-@lombok.extern.slf4j.Slf4j
+@Slf4j
 public class QuoteServiceImpl implements QuoteService {
 
     private static final BigDecimal GST_RATE = new BigDecimal("0.0500");
@@ -99,6 +101,7 @@ public class QuoteServiceImpl implements QuoteService {
     private Mono<QuoteSummaryResponseDTO> calculateAndSaveQuote(
             SiteEvaluation evaluation) {
 
+        // Programming error, not a pricing problem: stays a plain exception
         if (evaluation.status() != SiteEvaluationStatus.COMPLETED) {
             return Mono.error(new IllegalStateException(
                     "A quote can only be calculated for a completed site evaluation."
@@ -108,7 +111,9 @@ public class QuoteServiceImpl implements QuoteService {
         if (evaluation.expectedWorkHours() == null
                 || evaluation.expectedWorkHours().compareTo(BigDecimal.ZERO) <= 0) {
 
-            return Mono.error(new IllegalStateException(
+            return Mono.error(new QuoteCalculationException(
+                    "INVALID_WORK_HOURS",
+                    null,
                     "The site evaluation must have valid estimated work hours."
             ));
         }
@@ -117,7 +122,9 @@ public class QuoteServiceImpl implements QuoteService {
                 .findAllBySiteEvaluationIdOrderById(evaluation.id())
                 .collectList()
                 .filter(windows -> !windows.isEmpty())
-                .switchIfEmpty(Mono.error(new IllegalStateException(
+                .switchIfEmpty(Mono.error(new QuoteCalculationException(
+                        "NO_WINDOW_MEASUREMENTS",
+                        null,
                         "The site evaluation has no window measurements."
                 )))
                 .flatMap(windows -> calculateAmounts(evaluation, windows));
@@ -128,11 +135,11 @@ public class QuoteServiceImpl implements QuoteService {
             List<WindowMeasurement> windows) {
 
         Mono<LabourRateResponseDTO> labourRateMono =
+// missing labour rate
                 quotePricingService.getLabourRate()
-                        .switchIfEmpty(Mono.error(new IllegalStateException(
-                                "No labour rate is configured."
+                        .switchIfEmpty(Mono.error(new QuoteCalculationException(
+                                "MISSING_LABOUR_RATE", null, "No labour rate is configured."
                         )));
-
         return Flux.fromIterable(windows)
                 .concatMap(this::calculateQuoteLine)
                 .collectList()
@@ -214,15 +221,20 @@ public class QuoteServiceImpl implements QuoteService {
                 || window.getQuantity() <= 0
                 || window.getRecommendedFilm() == null) {
 
-            return Mono.error(new IllegalStateException(
+            return Mono.error(new QuoteCalculationException(
+                    "INVALID_WINDOW_MEASUREMENT",
+                    String.valueOf(window.getId()),
                     "Invalid window measurement: " + window.getId()
             ));
         }
 
         String filmType = window.getRecommendedFilm().name();
 
+        // The film type goes in "detail" so the screen can name the missing price
         return quotePricingService.getFilmPrice(filmType)
-                .switchIfEmpty(Mono.error(new IllegalStateException(
+                .switchIfEmpty(Mono.error(new QuoteCalculationException(
+                        "MISSING_FILM_PRICE",
+                        filmType,
                         "No configured price for film type: " + filmType
                 )))
                 .map(filmPrice -> createQuoteLine(window, filmPrice));

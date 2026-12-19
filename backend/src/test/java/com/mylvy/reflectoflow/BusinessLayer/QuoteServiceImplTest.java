@@ -12,6 +12,7 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationStatus;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementRepository;
 import com.mylvy.reflectoflow.Email.EmailSender;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteCalculationException;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
 import java.math.BigDecimal;
@@ -332,7 +333,8 @@ class QuoteServiceImplTest {
                 .thenReturn(Mono.just(evaluation));
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
-                .expectError(IllegalStateException.class)
+                .expectErrorSatisfies(error ->
+                        assertCalculationFailure(error, "INVALID_WORK_HOURS", null))
                 .verify();
 
         verifyNoInteractions(windowMeasurementRepository);
@@ -358,7 +360,8 @@ class QuoteServiceImplTest {
                 .thenReturn(Flux.empty());
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
-                .expectError(IllegalStateException.class)
+                .expectErrorSatisfies(error ->
+                        assertCalculationFailure(error, "NO_WINDOW_MEASUREMENTS", null))
                 .verify();
 
         verify(quoteRepository, never()).save(any());
@@ -392,7 +395,8 @@ class QuoteServiceImplTest {
         mockLabourRate("55.00");
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
-                .expectError(IllegalStateException.class)
+                .expectErrorSatisfies(error ->
+                        assertCalculationFailure(error, "MISSING_FILM_PRICE", "PRIVACY"))
                 .verify();
 
         verify(quoteRepository, never()).save(any());
@@ -426,7 +430,8 @@ class QuoteServiceImplTest {
                 .thenReturn(Mono.empty());
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
-                .expectError(IllegalStateException.class)
+                .expectErrorSatisfies(error ->
+                        assertCalculationFailure(error, "MISSING_LABOUR_RATE", null))
                 .verify();
 
         verify(quoteRepository, never()).save(any());
@@ -457,10 +462,21 @@ class QuoteServiceImplTest {
         mockLabourRate("55.00");
 
         StepVerifier.create(quoteService.calculateQuote(EVALUATION_ID))
-                .expectError(IllegalStateException.class)
+                .expectErrorSatisfies(error ->
+                        assertCalculationFailure(error, "INVALID_WINDOW_MEASUREMENT", "10"))
                 .verify();
 
         verify(quoteRepository, never()).save(any());
+    }
+
+    private static void assertCalculationFailure(
+            Throwable error, String expectedCode, String expectedDetail) {
+
+        assertThat(error).isInstanceOf(QuoteCalculationException.class);
+
+        QuoteCalculationException failure = (QuoteCalculationException) error;
+        assertThat(failure.getCode()).isEqualTo(expectedCode);
+        assertThat(failure.getDetail()).isEqualTo(expectedDetail);
     }
 
     // ---------------------------------------------------------

@@ -124,6 +124,8 @@ spring:
         - classpath:db/migration/V9__create_quotes.sql
         - classpath:db/migration/V10__increase_quote_line_area_precision.sql
         - classpath:db/migration/V11__add_quote_sent_and_expiry_dates.sql
+        - classpath:db/migration/V12__create_quote_calculation_failures.sql
+        - classpath:db/migration/V13__add_failure_detail.sql
 
 geoapify:
   api-key: ""

@@ -14,6 +14,10 @@ export class SiteEvaluationApiService {
 
   async submit(siteEvaluationId: number, payload: SubmissionPayload): Promise<SubmissionResult> {
     const token = await requireAccountToken(this.session)
-    return patchJson(`/api/site-evaluations/${siteEvaluationId}`, payload, this.language, token)
-  }
+return patchJson<SubmissionResult>(
+  `/api/site-evaluations/${siteEvaluationId}`,
+  payload,
+  this.language,
+  token,
+)  }
 }
