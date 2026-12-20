@@ -20,7 +20,7 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     const ends = new Date('2027-01-12T15:00:00Z')
     const jobs = []
     for (const [clientName, status] of [
-      ['Camille Roy', 'CREATED'],
+      ['Camille Desjardins', 'CREATED'],
       ['Jordan Bouchard', 'SCHEDULED'],
     ]) {
       const email = status.toLowerCase() + '-' + suffix + '@example.org'
@@ -67,7 +67,7 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     const scheduled = page.getByRole('link', { name: 'Planifiés', exact: true })
     await expect(awaiting).toHaveAttribute('aria-current', 'page')
     await expect(scheduled).toHaveAttribute('href', '/owner/projects?status=SCHEDULED')
-    const projectTitle = 'Projet ' + created.id + ' · Camille Roy'
+    const projectTitle = 'Projet ' + created.id + ' · Camille Desjardins'
     await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible()
     await expect(page.getByText('Jordan Bouchard')).toHaveCount(0)
 
@@ -83,22 +83,24 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
 
     await expect(page).toHaveURL('/owner/projects/' + created.projectId)
     await expect(page.getByRole('heading', { level: 1, name: projectTitle })).toBeVisible()
-    await expect(page.getByText('Client : Camille Roy', { exact: true })).toBeVisible()
+    await expect(page.getByText('Client : Camille Desjardins', { exact: true })).toBeVisible()
     await expect(page.getByText('Soumission approuvée : n° ' + created.quote_id, { exact: true })).toBeVisible()
     await expect(page.getByText('25, rue Saint-Paul, Montréal', { exact: true })).toBeVisible()
     await expect(page.getByText('Date d’installation : à confirmer', { exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: 'Passer à l’anglais' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Project ' + created.id + ' · Camille Roy' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
     await expect(page.getByText('Approved quote: #' + created.quote_id, { exact: true })).toBeVisible()
     await expect(page.getByText('Installation date: To be confirmed', { exact: true })).toBeVisible()
 
     const back = page.getByRole('link', { name: 'Back to projects' })
-    await back.focus()
+    await page.getByRole('main').focus()
+    await page.keyboard.press('Tab')
+    await expect(back).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL('/owner/projects')
     await expect(page.getByRole('link', { name: 'Awaiting scheduling' })).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Roy' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
   } finally {
     await query('DELETE FROM projects WHERE project_id = ANY($1::uuid[])', [projectIds])
     await deleteSiteEvaluationData(requestEmails, [subcontractorEmail])

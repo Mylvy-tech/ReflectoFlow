@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { AccountSession } from '@/auth/accountSession'
 import { site } from '@/content/landing'
 
+const logo = '/images/logo-mark.png'
 const props = withDefaults(defineProps<{ session: AccountSession, portal?: 'owner' | 'subcontractor', showLogo?: boolean }>(), {
   portal: 'owner',
 })
@@ -38,7 +39,7 @@ async function signOut() {
 <template>
   <header class="owner-header" :class="{ 'owner-header--with-logo': showLogo }">
     <RouterLink :to="homeRoute" class="owner-brand">
-      <img v-if="showLogo" src="/images/logo-mark.png" alt="" width="36" height="36">
+      <img v-if="showLogo" :src="logo" alt="" width="36" height="36">
       {{ site.name }}
     </RouterLink>
 

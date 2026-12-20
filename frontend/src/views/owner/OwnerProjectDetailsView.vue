@@ -56,7 +56,7 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
     <p v-else-if="errorMessage" class="owner-request-error" role="alert">{{ t(errorMessage) }}</p>
     <p v-else role="status">{{ t('owner.projects.details.loading') }}</p>
 
-    <RouterLink :to="{ name: 'owner-projects' }" class="owner-button owner-button--secondary project-action">
+    <RouterLink :to="{ name: 'owner-projects' }" class="owner-button owner-button--secondary project-action" tabindex="0">
       {{ t('owner.projects.details.back') }}
     </RouterLink>
   </div>

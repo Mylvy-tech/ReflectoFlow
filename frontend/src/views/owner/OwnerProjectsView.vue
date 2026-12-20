@@ -52,6 +52,7 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
         <a
           :href="href"
           class="owner-button"
+          tabindex="0"
           :class="{ 'owner-button--secondary': scheduled !== (status === 'SCHEDULED') }"
           :aria-current="scheduled === (status === 'SCHEDULED') ? 'page' : undefined"
           @click="navigate"
@@ -78,6 +79,7 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
         <RouterLink
           :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"
           class="owner-button project-action"
+          tabindex="0"
           :aria-describedby="'project-' + project.projectId"
         >{{ t('owner.projects.open') }}</RouterLink>
       </li>
@@ -95,6 +97,7 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
 .project-views .owner-button {
   width: auto;
   min-width: 122px;
+  padding-inline: var(--space-16);
 }
 
 .project-views .owner-button:first-child {
