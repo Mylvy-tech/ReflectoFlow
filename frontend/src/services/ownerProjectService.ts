@@ -1,8 +1,7 @@
 import { getJson } from '@/services/api'
 
 export interface ProjectSummary {
-  projectId: string
-  projectReference: string
+  projectId: number
   quoteReference: string
   clientName: string
   serviceAddress: {

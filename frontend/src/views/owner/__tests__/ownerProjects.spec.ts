@@ -17,8 +17,7 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
   const fetch = vi.fn((url: string) => Promise.resolve(Response.json(
     url.endsWith('/api/projects?status=CREATED')
       ? [{
-          projectId: '9f714dc7-21f2-4838-b924-618aba412421',
-          projectReference: '18',
+          projectId: 18,
           quoteReference: '1042',
           clientName: 'Sophie Amelin',
           serviceAddress: { street: '123 Main', city: 'Montreal' },
@@ -51,6 +50,7 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
     await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 18 · Sophie Amelin'))
     expect(page.text()).toContain('123 Main, Montreal')
     expect(page.text()).toContain('Quote #1042')
+    expect(page.get('a[href="/owner/projects/18"]').text()).toBe('Open project')
     expect(page.get('a[aria-current="page"]').text()).toBe('Awaiting scheduling')
 
     await page.get('a[href="/owner/projects?status=SCHEDULED"]').trigger('click')
@@ -67,6 +67,10 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
     expect(page.get('main [role="status"]').text()).toBe(
       'Les soumissions approuvées à planifier apparaîtront ici.',
     )
+
+    i18n.global.locale.value = 'en'
+    await flushPromises()
+    expect(page.get('main [role="status"]').text()).toBe('Approved quotes will appear here while they await scheduling.')
   } finally {
     page.unmount()
   }

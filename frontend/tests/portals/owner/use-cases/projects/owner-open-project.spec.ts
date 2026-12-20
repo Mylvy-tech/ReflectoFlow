@@ -6,13 +6,14 @@ import {
   insertActiveSubcontractor,
   insertSiteEvaluation,
 } from '../../../../shared/utils/site-evaluation-database'
+import { completeSiteEvaluation, insertQuote } from '../../../../shared/utils/tracking-database'
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 
 test('the Owner opens an awaiting installation and returns to the queue in French and English', async ({ page }) => {
   const suffix = randomUUID()
   const subcontractorEmail = 'project-subcontractor-' + suffix + '@example.org'
   const requestEmails: string[] = []
-  const projectIds: string[] = []
+  const projectIds: number[] = []
 
   try {
     const subcontractorId = await insertActiveSubcontractor('Taylor James', subcontractorEmail)
@@ -39,23 +40,17 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
         requestedAt: new Date('2027-01-10T15:00:00Z'),
       })
       const evaluationId = await insertSiteEvaluation(requestId, subcontractorId, starts, ends)
-      const projectId = randomUUID()
-      projectIds.push(projectId)
+      await completeSiteEvaluation(evaluationId)
+      const quoteId = await insertQuote(evaluationId, 'SENT')
       const [job] = await query<{ id: number, quote_id: number }>(
-        `WITH sent_quote AS (
-           INSERT INTO quotes (site_evaluation_id, status, material_amount, labour_amount, subtotal,
-             gst_amount, qst_amount, total_amount, labour_hours, hourly_rate, sent_at, expires_at)
-             VALUES ($1, 'SENT', 60, 40, 100, 5, 9.98, 114.98, 1, 40, now(), now() + interval '30 days')
-             RETURNING id
-         )
-         INSERT INTO projects (project_id, quote_id, quote_request_id, status)
-         SELECT $2, sent_quote.id, quote_requests.id, $4
-           FROM sent_quote CROSS JOIN quote_requests WHERE quote_request_id = $3
+        `INSERT INTO projects (quote_id, quote_request_id, status)
+         SELECT $1, id, $3 FROM quote_requests WHERE quote_request_id = $2
          RETURNING id, quote_id`,
-        [evaluationId, projectId, requestId, status],
+        [quoteId, requestId, status],
       )
       if (!job) throw new Error('The project fixture was not saved.')
-      jobs.push({ ...job, projectId })
+      projectIds.push(job.id)
+      jobs.push(job)
     }
     const [created] = jobs
     if (!created) throw new Error('The awaiting project fixture was not saved.')
@@ -75,13 +70,19 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     await expect(awaiting).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(scheduled).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL('/owner/projects?status=SCHEDULED')
+    await expect(scheduled).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { name: projectTitle })).toHaveCount(0)
+    await awaiting.click()
+    await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible()
 
     const open = page.getByRole('link', { name: 'Ouvrir le projet', exact: true })
-      .and(page.locator('a[href="/owner/projects/' + created.projectId + '"]'))
+      .and(page.locator('a[href="/owner/projects/' + created.id + '"]'))
     await open.focus()
     await page.keyboard.press('Enter')
 
-    await expect(page).toHaveURL('/owner/projects/' + created.projectId)
+    await expect(page).toHaveURL('/owner/projects/' + created.id)
     await expect(page.getByRole('heading', { level: 1, name: projectTitle })).toBeVisible()
     await expect(page.getByText('Client : Camille Desjardins', { exact: true })).toBeVisible()
     await expect(page.getByText('Soumission approuvée : n° ' + created.quote_id, { exact: true })).toBeVisible()
@@ -102,7 +103,7 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     await expect(page.getByRole('link', { name: 'Awaiting scheduling' })).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
   } finally {
-    await query('DELETE FROM projects WHERE project_id = ANY($1::uuid[])', [projectIds])
+    await query('DELETE FROM projects WHERE id = ANY($1::int[])', [projectIds])
     await deleteSiteEvaluationData(requestEmails, [subcontractorEmail])
   }
 })

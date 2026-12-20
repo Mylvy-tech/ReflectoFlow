@@ -4,7 +4,6 @@ import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
 import com.mylvy.reflectoflow.Security.Role;
 import com.mylvy.reflectoflow.ProjectTestFixtures;
 import java.time.Duration;
-import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,8 +48,8 @@ class OwnerProjectDetailsIntegrationTest {
     void anOwnerCanReadOnlyCreatedProjectDetails() {
         ProjectTestFixtures.seedQuote(database, 574, "request-574", "Camille Roy").block();
         StepVerifier.create(projects.createInstallationJob("574", "request-574")).verifyComplete();
-        UUID projectId = database.sql("SELECT project_id FROM projects WHERE quote_id = 574")
-                .mapValue(UUID.class).one().block();
+        Integer projectId = database.sql("SELECT id FROM projects WHERE quote_id = 574")
+                .mapValue(Integer.class).one().block();
         String detailUri = URI + projectId;
 
         client.get().uri(detailUri).exchange().expectStatus().isUnauthorized();
@@ -60,7 +59,7 @@ class OwnerProjectDetailsIntegrationTest {
 
         signedInAs(Role.OWNER).get().uri(detailUri).exchange().expectStatus().isOk()
                 .expectBody()
-                .jsonPath("$.projectId").isEqualTo(projectId.toString())
+                .jsonPath("$.projectId").isEqualTo(projectId)
                 .jsonPath("$.status").isEqualTo("CREATED")
                 .jsonPath("$.clientName").isEqualTo("Camille Roy")
                 .jsonPath("$.quoteReference").isEqualTo("574")
@@ -68,7 +67,7 @@ class OwnerProjectDetailsIntegrationTest {
                 .jsonPath("$.serviceAddress.city").isEqualTo("Montreal")
                 .jsonPath("$.scheduledDate").doesNotExist();
 
-        signedInAs(Role.OWNER).get().uri(URI + UUID.randomUUID()).exchange().expectStatus().isNotFound();
+        signedInAs(Role.OWNER).get().uri(URI + Integer.MAX_VALUE).exchange().expectStatus().isNotFound();
         signedInAs(Role.OWNER).get().uri(URI + "unknown").exchange().expectStatus().isNotFound();
 
         database.sql("UPDATE projects SET status = 'SCHEDULED' WHERE quote_id = 574").then().block();

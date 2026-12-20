@@ -37,7 +37,7 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
       <p>{{ t('owner.projects.context') }}</p>
       <h1>
         {{ project
-          ? t('owner.projects.reference', { reference: project.projectReference, client: project.clientName })
+          ? t('owner.projects.reference', { reference: project.projectId, client: project.clientName })
           : t('owner.projects.details.title') }}
       </h1>
     </header>

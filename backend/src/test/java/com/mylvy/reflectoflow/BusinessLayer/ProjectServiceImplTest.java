@@ -7,7 +7,6 @@ import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
 import com.mylvy.reflectoflow.TestData;
 import java.util.List;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -43,7 +42,6 @@ class ProjectServiceImplTest {
         var saved = ArgumentCaptor.forClass(Project.class);
         verify(projects).save(saved.capture());
         var project = saved.getValue();
-        assertThat(project.projectId()).isNotNull();
         assertThat(project.quoteId()).isEqualTo(42);
         assertThat(project.quoteRequestId()).isEqualTo(23);
         assertThat(project.status()).isEqualTo(ProjectStatus.CREATED);
@@ -56,39 +54,38 @@ class ProjectServiceImplTest {
         var secondRequest = TestData.entity("request-24");
         secondRequest.setId(24);
         secondRequest.setName("Camille Roy");
-        var newer = new Project(8, UUID.randomUUID(), 43, 24, ProjectStatus.CREATED);
-        var older = new Project(7, UUID.randomUUID(), 42, 23, ProjectStatus.CREATED);
+        var newer = new Project(8, 43, 24, ProjectStatus.CREATED);
+        var older = new Project(7, 42, 23, ProjectStatus.CREATED);
         when(projects.findAllByStatusOrderByIdDesc(ProjectStatus.CREATED)).thenReturn(Flux.just(newer, older));
         when(quoteRequests.findQuoteRequests(List.of(24, 23))).thenReturn(Flux.just(firstRequest, secondRequest));
 
         StepVerifier.create(service.getProjectsAwaitingScheduling())
-                .expectNext(new ProjectSummaryResponseModel(newer.projectId(), "8", "43",
+                .expectNext(new ProjectSummaryResponseModel(8, "43",
                         "Camille Roy", secondRequest.getServiceAddress(), ProjectStatus.CREATED))
-                .expectNext(new ProjectSummaryResponseModel(older.projectId(), "7", "42",
+                .expectNext(new ProjectSummaryResponseModel(7, "42",
                         "Marie Tremblay", firstRequest.getServiceAddress(), ProjectStatus.CREATED))
                 .verifyComplete();
     }
 
     @Test
     void returnsDetailsForTheRequestedCreatedProject() {
-        var project = new Project(7, UUID.randomUUID(), 42, 23, ProjectStatus.CREATED);
+        var project = new Project(7, 42, 23, ProjectStatus.CREATED);
         var request = TestData.entity("request-23");
         request.setId(23);
-        when(projects.findByProjectIdAndStatus(project.projectId(), ProjectStatus.CREATED)).thenReturn(Mono.just(project));
+        when(projects.findByIdAndStatus(7, ProjectStatus.CREATED)).thenReturn(Mono.just(project));
         when(quoteRequests.findQuoteRequest(23)).thenReturn(Mono.just(request));
 
-        StepVerifier.create(service.getProjectAwaitingScheduling(project.projectId().toString()))
-                .expectNext(new ProjectSummaryResponseModel(project.projectId(), "7", "42",
+        StepVerifier.create(service.getProjectAwaitingScheduling("7"))
+                .expectNext(new ProjectSummaryResponseModel(7, "42",
                         "Marie Tremblay", request.getServiceAddress(), ProjectStatus.CREATED))
                 .verifyComplete();
     }
 
     @Test
     void reportsAnUnknownProjectAsNotFound() {
-        var id = UUID.randomUUID();
-        when(projects.findByProjectIdAndStatus(id, ProjectStatus.CREATED)).thenReturn(Mono.empty());
+        when(projects.findByIdAndStatus(77, ProjectStatus.CREATED)).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.getProjectAwaitingScheduling(id.toString()))
+        StepVerifier.create(service.getProjectAwaitingScheduling("77"))
                 .verifyError(ResourceNotFoundException.class);
     }
 }

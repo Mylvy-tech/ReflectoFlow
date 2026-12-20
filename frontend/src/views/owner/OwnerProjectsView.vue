@@ -10,14 +10,17 @@ import { getProjectsAwaitingScheduling, type ProjectSummary } from '@/services/o
 const session = inject(accountSessionKey, null)
 const { t, locale } = useI18n()
 const route = useRoute()
-const scheduled = computed(() => route.query.status === 'SCHEDULED')
+const currentView = computed(() => route.query.status === 'SCHEDULED' ? 'SCHEDULED' : 'CREATED')
 const projects = ref<ProjectSummary[]>([])
 const loading = ref(false)
 const failed = ref(false)
-const statuses = ['CREATED', 'SCHEDULED'] as const
+const views = [
+  { status: 'CREATED', label: 'owner.projects.awaiting', query: {} },
+  { status: 'SCHEDULED', label: 'owner.projects.scheduled', query: { status: 'SCHEDULED' } },
+] as const
 
-watch(scheduled, async (showScheduled, _previous, onCleanup) => {
-  if (showScheduled) return
+watch(currentView, async (view, _previous, onCleanup) => {
+  if (view === 'SCHEDULED') return
   let active = true
   onCleanup(() => { active = false })
   loading.value = true
@@ -43,9 +46,9 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
 
     <nav class="project-views" :aria-label="t('owner.projects.views')">
       <RouterLink
-        v-for="status in statuses"
-        :key="status"
-        :to="{ name: 'owner-projects', query: status === 'SCHEDULED' ? { status } : {} }"
+        v-for="view in views"
+        :key="view.status"
+        :to="{ name: 'owner-projects', query: view.query }"
         custom
         v-slot="{ href, navigate }"
       >
@@ -53,14 +56,14 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
           :href="href"
           class="owner-button"
           tabindex="0"
-          :class="{ 'owner-button--secondary': scheduled !== (status === 'SCHEDULED') }"
-          :aria-current="scheduled === (status === 'SCHEDULED') ? 'page' : undefined"
+          :class="{ 'owner-button--secondary': view.status !== currentView }"
+          :aria-current="view.status === currentView ? 'page' : undefined"
           @click="navigate"
-        >{{ t(status === 'SCHEDULED' ? 'owner.projects.scheduled' : 'owner.projects.awaiting') }}</a>
+        >{{ t(view.label) }}</a>
       </RouterLink>
     </nav>
 
-    <p v-if="scheduled" class="owner-card" role="status">{{ t('owner.projects.scheduledUnavailable') }}</p>
+    <p v-if="currentView === 'SCHEDULED'" class="owner-card" role="status">{{ t('owner.projects.scheduledUnavailable') }}</p>
     <p v-else-if="loading" role="status">{{ t('owner.projects.loading') }}</p>
     <p v-else-if="failed" class="owner-request-error" role="alert">{{ t('owner.projects.failed') }}</p>
     <p v-else-if="!projects.length" class="owner-card" role="status">{{ t('owner.projects.empty') }}</p>
@@ -70,7 +73,7 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
           class="project-card"
           heading="h2"
           :heading-id="'project-' + project.projectId"
-          :title="t('owner.projects.reference', { reference: project.projectReference, client: project.clientName })"
+          :title="t('owner.projects.reference', { reference: project.projectId, client: project.clientName })"
           :status="t('owner.projects.awaiting')"
         >
           <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>

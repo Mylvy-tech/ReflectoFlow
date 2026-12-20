@@ -20,7 +20,7 @@ it('lets the Owner return to Projects when the requested installation is unavail
     getToken: async () => 'owner-token',
     signOut: async () => {},
   }
-  await router.push('/owner/projects/9f714dc7-21f2-4838-b924-618aba412421')
+  await router.push('/owner/projects/42')
   const page = mount(RouterView, {
     attachTo: document.body,
     global: {

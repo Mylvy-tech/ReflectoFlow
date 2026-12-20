@@ -10,7 +10,7 @@ export async function completeSiteEvaluation(siteEvaluationId: number): Promise<
 
 // A quote of one line (2 m² of SOLAR at 100 $) + 150 $ of labour, with the Quebec taxes: 402.41 $ in all.
 // A SENT quote was created 4 days ago, sent today and is valid 30 days (V11 needs both dates).
-export async function insertQuote(siteEvaluationId: number, status: 'DRAFT' | 'SENT'): Promise<void> {
+export async function insertQuote(siteEvaluationId: number, status: 'DRAFT' | 'SENT'): Promise<number> {
   const DAY = 24 * 60 * 60 * 1000
   const now = Date.now()
   const sent = status === 'SENT'
@@ -37,4 +37,5 @@ export async function insertQuote(siteEvaluationId: number, status: 'DRAFT' | 'S
      VALUES ($1, $2, 'SOLAR', 2.0000, 100.00, 200.00)`,
     [quote.id, window.id],
   )
+  return quote.id
 }
