@@ -3,12 +3,12 @@
   align-content: start;
 }
 
-.projects-heading {
+.projects-page .projects-heading {
   display: grid;
   gap: var(--space-24);
 }
 
-.projects-heading p {
+.projects-page .projects-heading p {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
   line-height: 24px;
@@ -19,16 +19,16 @@
   line-height: 46px;
 }
 
-.project-card .record-title {
+.projects-page .project-card .record-title {
   font-size: var(--font-size-h3);
   line-height: 26px;
 }
 
-.project-card .record-details {
+.projects-page .project-card .record-details {
   line-height: 25px;
 }
 
-.project-card .record-status {
+.projects-page .project-card .record-status {
   font-weight: 500;
   line-height: 18px;
   letter-spacing: normal;
@@ -38,6 +38,10 @@
   min-height: 44px;
   padding: var(--space-8) var(--space-12);
   font-weight: 500;
+}
+
+.projects-page .owner-button:not(.owner-button--secondary) {
+  box-shadow: 4px 0 0 rgb(20 33 61 / 5%);
 }
 
 .projects-page .project-action {

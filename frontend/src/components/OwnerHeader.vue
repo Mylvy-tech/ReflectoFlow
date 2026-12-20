@@ -211,6 +211,10 @@ async function signOut() {
     padding-inline: var(--space-8);
   }
 
+  .owner-header--with-logo .owner-navigation :is(a, button) {
+    font-weight: 600;
+  }
+
   .owner-language {
     grid-area: 1 / 2;
     width: clamp(56px, 26vw, 100px);
