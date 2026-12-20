@@ -64,6 +64,11 @@ const router = createRouter({
           component: () => import('../views/owner/OwnerDashboardView.vue'),
         },
         {
+          path: 'projects',
+          name: 'owner-projects',
+          component: () => import('../views/owner/OwnerProjectsView.vue'),
+        },
+        {
           path: 'quote-requests',
           name: 'owner-new-quote-requests',
           component: () => import('../views/owner/NewQuoteRequestsView.vue'),

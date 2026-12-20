@@ -1,0 +1,23 @@
+package com.mylvy.reflectoflow.PresentationLayer.Project;
+
+import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import reactor.core.publisher.Flux;
+
+@RestController
+@RequestMapping("/api/projects")
+public class ProjectController {
+    private final ProjectService projects;
+
+    public ProjectController(ProjectService projects) {
+        this.projects = projects;
+    }
+
+    @GetMapping(params = "status=CREATED", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling() {
+        return projects.getProjectsAwaitingScheduling();
+    }
+}

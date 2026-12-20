@@ -77,6 +77,9 @@ onMounted(async () => {
 
     <section class="other-tools">
       <h2>{{ t('owner.otherTools') }}</h2>
+      <RouterLink :to="{ name: 'owner-projects' }" class="owner-button">
+        {{ t('owner.projects.title') }}
+      </RouterLink>
       <div>
         <button type="button" disabled>{{ t('owner.pricing') }} →</button>
         <button type="button" disabled>{{ t('owner.reports') }} →</button>

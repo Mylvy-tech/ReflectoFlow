@@ -33,6 +33,21 @@
     "checkingAccess": "Vérification des droits d’accès..."
   },
   "owner": {
+    "projects": {
+      "title": "Projets",
+      "context": "Espace propriétaire · Installations",
+      "views": "Vues des projets",
+      "awaiting": "À planifier",
+      "scheduled": "Planifiés",
+      "reference": "Projet {reference} · {client}",
+      "address": "{street}, {city}",
+      "quote": "Soumission nᵒ {reference}",
+      "open": "Ouvrir le projet",
+      "loading": "Chargement des projets…",
+      "failed": "Impossible de charger les projets. Réessayez.",
+      "empty": "Les soumissions approuvées à planifier apparaîtront ici.",
+      "scheduledUnavailable": "La vue des projets planifiés est indisponible."
+    },
     "scheduledEvaluations": {
       "title": "Évaluations planifiées",
       "open": "Voir les évaluations planifiées",
