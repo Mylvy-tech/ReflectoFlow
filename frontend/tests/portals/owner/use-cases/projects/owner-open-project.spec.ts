@@ -56,7 +56,9 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     if (!created) throw new Error('The awaiting project fixture was not saved.')
 
     await page.goto('/owner')
-    await page.getByRole('region', { name: 'Projets' }).getByRole('link', { name: 'Voir les projets' }).click()
+    const viewProjects = page.getByRole('region', { name: 'Projets' }).getByRole('link', { name: 'Voir les projets' })
+    await viewProjects.focus()
+    await page.keyboard.press('Enter')
     await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible()
     const awaiting = page.getByRole('link', { name: 'À planifier', exact: true })
     const scheduled = page.getByRole('link', { name: 'Planifiés', exact: true })
@@ -101,6 +103,10 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL('/owner/projects')
     await expect(page.getByRole('link', { name: 'Awaiting scheduling' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+    await page.getByRole('region', { name: 'Projects' }).getByRole('link', { name: 'View projects' }).click()
     await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
   } finally {
     await query('DELETE FROM projects WHERE id = ANY($1::int[])', [projectIds])
