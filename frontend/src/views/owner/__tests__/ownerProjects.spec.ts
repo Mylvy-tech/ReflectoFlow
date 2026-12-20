@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 it('opens Projects from the Owner dashboard and switches between scheduled and awaiting scheduling', async () => {
-  const fetch = vi.fn((url: string) => Promise.resolve(Response.json(
+  const fetch = vi.fn<(url: string) => Promise<Response>>((url) => Promise.resolve(Response.json(
     url.endsWith('/api/projects?status=CREATED')
       ? [{
           projectId: 18,

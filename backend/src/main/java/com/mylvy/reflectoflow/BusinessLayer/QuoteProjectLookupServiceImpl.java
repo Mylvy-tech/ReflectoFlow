@@ -1,22 +1,26 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
-import com.mylvy.reflectoflow.DataLayer.quote.QuoteProjectReader;
+import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 @Service
 public class QuoteProjectLookupServiceImpl implements QuoteProjectLookup {
-    private final QuoteProjectReader reader;
+    private final QuoteRepository quotes;
+    private final SiteEvaluationRepository evaluations;
 
-    public QuoteProjectLookupServiceImpl(QuoteProjectReader reader) {
-        this.reader = reader;
+    public QuoteProjectLookupServiceImpl(QuoteRepository quotes, SiteEvaluationRepository evaluations) {
+        this.quotes = quotes;
+        this.evaluations = evaluations;
     }
 
     @Override
     public Mono<QuoteProjectLink> findByQuoteId(String quoteId) {
         // RFS-19 will switch this lookup to the public Quote UUID. Projects keep their Quote foreign key.
         return Mono.fromCallable(() -> Integer.valueOf(quoteId))
-                .flatMap(reader::findQuoteProjectLink)
-                .map(link -> new QuoteProjectLink(link.quoteId(), link.quoteRequestId()));
+                .flatMap(quotes::findById)
+                .flatMap(quote -> evaluations.findById(quote.getSiteEvaluationId())
+                        .map(evaluation -> new QuoteProjectLink(quote.getId(), evaluation.quoteRequestId())));
     }
 }
