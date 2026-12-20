@@ -46,7 +46,17 @@
       "loading": "Chargement des projets…",
       "failed": "Impossible de charger les projets. Réessayez.",
       "empty": "Les soumissions approuvées à planifier apparaîtront ici.",
-      "scheduledUnavailable": "La vue des projets planifiés est indisponible."
+      "scheduledUnavailable": "La vue des projets planifiés est indisponible.",
+      "details": {
+        "title": "Détails du projet",
+        "client": "Client : {client}",
+        "approvedQuote": "Soumission approuvée : n° {reference}",
+        "installationDate": "Date d’installation : à confirmer",
+        "back": "Retour aux projets",
+        "loading": "Chargement du projet…",
+        "notFound": "Ce projet est introuvable.",
+        "failed": "Impossible de charger les détails du projet. Réessayez."
+      }
     },
     "scheduledEvaluations": {
       "title": "Évaluations planifiées",

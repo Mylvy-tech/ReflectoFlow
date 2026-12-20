@@ -1,0 +1,58 @@
+.projects-page {
+  min-height: 680px;
+  align-content: start;
+}
+
+.projects-heading {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.projects-heading p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: 24px;
+}
+
+.projects-page .projects-heading h1 {
+  font-size: var(--font-size-h1);
+  line-height: 46px;
+}
+
+.project-card .record-title {
+  font-size: var(--font-size-h3);
+  line-height: 26px;
+}
+
+.project-card .record-details {
+  line-height: 25px;
+}
+
+.project-card .record-status {
+  font-weight: 500;
+  line-height: 19px;
+  letter-spacing: normal;
+}
+
+.projects-page .owner-button {
+  min-height: 44px;
+  padding: var(--space-8) var(--space-12);
+  font-weight: 500;
+}
+
+.projects-page .project-action {
+  width: min(420px, 100%);
+}
+
+@media (max-width: 700px) {
+  .projects-page {
+    min-height: 650px;
+    gap: var(--space-24);
+    padding-top: var(--space-32);
+  }
+
+  .projects-page .projects-heading h1 {
+    font-size: var(--font-size-h1-mobile);
+    line-height: 34px;
+  }
+}

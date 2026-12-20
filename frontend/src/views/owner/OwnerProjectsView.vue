@@ -3,6 +3,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
+import RecordRow from '@/components/RecordRow.vue'
 import { requireAccountToken } from '@/services/api'
 import { getProjectsAwaitingScheduling, type ProjectSummary } from '@/services/ownerProjectService'
 
@@ -64,19 +65,19 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
     <p v-else-if="!projects.length" class="owner-card" role="status">{{ t('owner.projects.empty') }}</p>
     <ul v-else class="project-list">
       <li v-for="project in projects" :key="project.projectId">
-        <article class="owner-card project-summary">
-          <h2 :id="'project-' + project.projectId">
-            {{ t('owner.projects.reference', { reference: project.projectReference, client: project.clientName }) }}
-          </h2>
-          <div class="project-information">
-            <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
-            <p>{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
-          </div>
-          <p class="project-status">{{ t('owner.projects.awaiting') }}</p>
-        </article>
+        <RecordRow
+          class="project-card"
+          heading="h2"
+          :heading-id="'project-' + project.projectId"
+          :title="t('owner.projects.reference', { reference: project.projectReference, client: project.clientName })"
+          :status="t('owner.projects.awaiting')"
+        >
+          <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
+          <p>{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
+        </RecordRow>
         <RouterLink
-          :to="'/owner/projects/' + project.projectId"
-          class="owner-button open-project"
+          :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"
+          class="owner-button project-action"
           :aria-describedby="'project-' + project.projectId"
         >{{ t('owner.projects.open') }}</RouterLink>
       </li>
@@ -85,43 +86,10 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
 </template>
 
 <style scoped>
-.projects-page {
-  min-height: 680px;
-  align-content: start;
-}
-
-.projects-heading {
-  display: grid;
-  gap: var(--space-24);
-}
-
-.projects-heading p,
-.project-information {
-  color: var(--color-text-muted);
-}
-
-.projects-heading p {
-  font-size: var(--font-size-small);
-  line-height: 24px;
-}
-
-.projects-heading h1 {
-  font-size: 40px;
-  line-height: 46px;
-}
-
 .project-views {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
-}
-
-.project-views .owner-button,
-.open-project {
-  min-height: 44px;
-  padding: var(--space-8) var(--space-12);
-  font-size: 16px;
-  font-weight: 500;
 }
 
 .project-views .owner-button {
@@ -144,45 +112,5 @@ watch(scheduled, async (showScheduled, _previous, onCleanup) => {
 .project-list li {
   display: grid;
   gap: var(--space-24);
-}
-
-.project-summary {
-  display: grid;
-  gap: var(--space-8);
-  border-color: var(--color-border);
-  border-radius: 12px;
-  overflow-wrap: anywhere;
-}
-
-.project-summary h2 {
-  font-size: 20px;
-  line-height: 26px;
-}
-
-.project-information {
-  font-size: 16px;
-  line-height: 25px;
-}
-
-.project-status {
-  color: var(--color-heading);
-  font-size: var(--font-size-small);
-  font-weight: 500;
-  line-height: 19px;
-}
-
-.open-project {
-  width: min(420px, 100%);
-}
-
-@media (max-width: 700px) {
-  .projects-page {
-    min-height: 650px;
-  }
-
-  .projects-heading h1 {
-    font-size: 32px;
-    line-height: 34px;
-  }
 }
 </style>

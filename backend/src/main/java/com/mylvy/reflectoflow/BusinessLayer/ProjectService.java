@@ -8,4 +8,6 @@ public interface ProjectService {
     Mono<Void> createInstallationJob(String quoteId, String quoteRequestId);
 
     Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling();
+
+    Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(String projectId);
 }

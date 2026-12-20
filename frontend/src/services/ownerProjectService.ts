@@ -17,3 +17,7 @@ export interface ProjectSummary {
 export function getProjectsAwaitingScheduling(token: string, language: string): Promise<ProjectSummary[]> {
   return getJson<ProjectSummary[]>('/api/projects?status=CREATED', language, token)
 }
+
+export function getProjectAwaitingScheduling(projectId: string, token: string, language: string): Promise<ProjectSummary> {
+  return getJson<ProjectSummary>('/api/projects/' + encodeURIComponent(projectId), language, token)
+}

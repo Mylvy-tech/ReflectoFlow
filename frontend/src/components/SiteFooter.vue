@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { site } from '@/content/landing'
 
-withDefaults(defineProps<{ ownerWorkspace?: boolean, workspaceHome?: string }>(), {
+withDefaults(defineProps<{ ownerWorkspace?: boolean, workspaceHome?: string, showContact?: boolean }>(), {
   workspaceHome: 'owner-dashboard',
 })
 
@@ -18,7 +18,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
 </script>
 
 <template>
-  <footer id="contact" class="site-footer" :class="{ 'owner-footer': ownerWorkspace }">
+  <footer id="contact" class="site-footer" :class="{ 'owner-footer': ownerWorkspace, 'owner-footer--with-contact': ownerWorkspace && showContact }">
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand">
@@ -26,7 +26,7 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
             {{ site.name }}
           </RouterLink>
 
-          <p v-if="!ownerWorkspace">
+          <p v-if="!ownerWorkspace || showContact">
             {{
               t(
                 'Montréal • Résidentiel et commercial',
@@ -60,8 +60,8 @@ const t = (fr: string, en: string) => (isFrench.value ? fr : en)
           </span>
         </nav>
 
-        <div v-if="!ownerWorkspace" class="footer-contact">
-          <h2>{{ t('Nous joindre', 'Contact us') }}</h2>
+        <div v-if="!ownerWorkspace || showContact" class="footer-contact">
+          <h2>{{ t('Nous joindre', showContact ? 'Contact' : 'Contact us') }}</h2>
 
           <a :href="site.phoneHref">{{ site.phone }}</a>
           <a :href="site.emailHref">{{ site.email }}</a>
@@ -135,6 +135,18 @@ a:hover {
 .owner-footer .footer-grid {
   grid-template-columns: minmax(0, 390px) minmax(0, 300px);
   gap: var(--space-32);
+}
+
+.owner-footer--with-contact .footer-grid {
+  grid-template-columns: minmax(0, 390px) minmax(0, 300px) minmax(0, 1fr);
+}
+
+.owner-footer--with-contact .footer-brand p {
+  margin-top: var(--space-8);
+}
+
+.owner-footer--with-contact .footer-contact {
+  gap: var(--space-8);
 }
 
 .owner-footer nav {

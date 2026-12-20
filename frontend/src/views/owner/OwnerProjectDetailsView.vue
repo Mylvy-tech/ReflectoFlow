@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { inject, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { accountSessionKey } from '@/auth/accountSession'
+import RecordRow from '@/components/RecordRow.vue'
+import { ApiError, requireAccountToken } from '@/services/api'
+import { getProjectAwaitingScheduling, type ProjectSummary } from '@/services/ownerProjectService'
+
+const props = defineProps<{ projectId: string }>()
+const session = inject(accountSessionKey, null)
+const { t, locale } = useI18n()
+const project = ref<ProjectSummary>()
+const errorMessage = ref('')
+
+watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  project.value = undefined
+  errorMessage.value = ''
+  try {
+    const token = await requireAccountToken(session)
+    const result = await getProjectAwaitingScheduling(projectId, token, locale.value)
+    if (active) project.value = result
+  } catch (error) {
+    if (active) {
+      errorMessage.value = error instanceof ApiError && error.kind === 'not-found'
+        ? 'owner.projects.details.notFound'
+        : 'owner.projects.details.failed'
+    }
+  }
+}, { immediate: true })
+</script>
+
+<template>
+  <div class="owner-main projects-page">
+    <header class="projects-heading">
+      <p>{{ t('owner.projects.context') }}</p>
+      <h1>
+        {{ project
+          ? t('owner.projects.reference', { reference: project.projectReference, client: project.clientName })
+          : t('owner.projects.details.title') }}
+      </h1>
+    </header>
+
+    <RecordRow v-if="project"
+      class="project-card"
+      heading="h2"
+      :title="t('owner.projects.details.title')"
+      :status="t('owner.projects.awaiting')"
+    >
+      <p>{{ t('owner.projects.details.client', { client: project.clientName }) }}</p>
+      <p>{{ t('owner.projects.details.approvedQuote', { reference: project.quoteReference }) }}</p>
+      <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
+      <p>{{ t('owner.projects.details.installationDate') }}</p>
+    </RecordRow>
+    <p v-else-if="errorMessage" class="owner-request-error" role="alert">{{ t(errorMessage) }}</p>
+    <p v-else role="status">{{ t('owner.projects.details.loading') }}</p>
+
+    <RouterLink :to="{ name: 'owner-projects' }" class="owner-button owner-button--secondary project-action">
+      {{ t('owner.projects.details.back') }}
+    </RouterLink>
+  </div>
+</template>

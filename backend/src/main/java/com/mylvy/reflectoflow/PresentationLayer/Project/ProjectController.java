@@ -3,9 +3,11 @@ package com.mylvy.reflectoflow.PresentationLayer.Project;
 import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 @RestController
 @RequestMapping("/api/projects")
@@ -19,5 +21,10 @@ public class ProjectController {
     @GetMapping(params = "status=CREATED", produces = MediaType.APPLICATION_JSON_VALUE)
     public Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling() {
         return projects.getProjectsAwaitingScheduling();
+    }
+
+    @GetMapping(path = "/{projectId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(@PathVariable String projectId) {
+        return projects.getProjectAwaitingScheduling(projectId);
     }
 }

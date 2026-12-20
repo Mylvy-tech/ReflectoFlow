@@ -1,13 +1,15 @@
 <script setup lang="ts">
-defineProps<{
+withDefaults(defineProps<{
   title: string
   status: string
-}>()
+  heading?: 'h2' | 'h3'
+  headingId?: string
+}>(), { heading: 'h3' })
 </script>
 
 <template>
   <article class="record-row">
-    <h3 class="record-title">{{ title }}</h3>
+    <component :is="heading" :id="headingId" class="record-title">{{ title }}</component>
     <div class="record-details">
       <slot />
     </div>

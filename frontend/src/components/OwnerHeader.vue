@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { AccountSession } from '@/auth/accountSession'
 import { site } from '@/content/landing'
 
-const props = withDefaults(defineProps<{ session: AccountSession, portal?: 'owner' | 'subcontractor' }>(), {
+const props = withDefaults(defineProps<{ session: AccountSession, portal?: 'owner' | 'subcontractor', showLogo?: boolean }>(), {
   portal: 'owner',
 })
 const homeRoute = computed(() => ({ name: props.portal === 'owner' ? 'owner-dashboard' : 'subcontractor-work' }))
@@ -36,8 +36,9 @@ async function signOut() {
 </script>
 
 <template>
-  <header class="owner-header">
+  <header class="owner-header" :class="{ 'owner-header--with-logo': showLogo }">
     <RouterLink :to="homeRoute" class="owner-brand">
+      <img v-if="showLogo" src="/images/logo-mark.png" alt="" width="36" height="36">
       {{ site.name }}
     </RouterLink>
 
@@ -107,6 +108,23 @@ async function signOut() {
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.owner-header--with-logo {
+  box-shadow: none;
+}
+
+.owner-header--with-logo .owner-brand {
+  gap: var(--space-8);
+}
+
+.owner-header--with-logo .owner-brand img {
+  flex: none;
+  border-radius: var(--space-4);
+}
+
+.owner-header--with-logo .owner-navigation :is(a, button, .owner-account) {
+  font-weight: 500;
 }
 
 .owner-navigation {

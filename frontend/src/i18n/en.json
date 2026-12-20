@@ -46,7 +46,17 @@
       "loading": "Loading projects…",
       "failed": "Projects could not be loaded. Try again.",
       "empty": "Approved quotes will appear here while they await scheduling.",
-      "scheduledUnavailable": "The scheduled projects view is unavailable."
+      "scheduledUnavailable": "The scheduled projects view is unavailable.",
+      "details": {
+        "title": "Project details",
+        "client": "Client: {client}",
+        "approvedQuote": "Approved quote: #{reference}",
+        "installationDate": "Installation date: To be confirmed",
+        "back": "Back to projects",
+        "loading": "Loading project…",
+        "notFound": "Project not found.",
+        "failed": "Project details could not be loaded. Try again."
+      }
     },
     "scheduledEvaluations": {
       "title": "Scheduled evaluations",

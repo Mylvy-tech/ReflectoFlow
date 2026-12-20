@@ -4,7 +4,9 @@ import com.mylvy.reflectoflow.DataLayer.project.Project;
 import com.mylvy.reflectoflow.DataLayer.project.ProjectRepository;
 import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -44,6 +46,21 @@ public class ProjectServiceImpl implements ProjectService {
                             .flatMapMany(requests -> Flux.fromIterable(list)
                                     .map(project -> toSummary(project, requests.get(project.quoteRequestId()))));
                 });
+    }
+
+    @Override
+    public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(String projectId) {
+        UUID id;
+        try {
+            id = UUID.fromString(projectId);
+        } catch (IllegalArgumentException invalidId) {
+            return Mono.error(new ResourceNotFoundException("Project not found: " + projectId));
+        }
+
+        return projects.findByProjectIdAndStatus(id, ProjectStatus.CREATED)
+                .flatMap(project -> quoteRequests.findQuoteRequest(project.quoteRequestId())
+                        .map(request -> toSummary(project, request)))
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Project not found: " + projectId)));
     }
 
     private ProjectSummaryResponseModel toSummary(Project project, QuoteRequest request) {
