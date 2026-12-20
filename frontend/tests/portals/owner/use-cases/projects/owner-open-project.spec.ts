@@ -56,7 +56,7 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     if (!created) throw new Error('The awaiting project fixture was not saved.')
 
     await page.goto('/owner')
-    await page.getByRole('link', { name: 'Projets' }).click()
+    await page.getByRole('region', { name: 'Projets' }).getByRole('link', { name: 'Voir les projets' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible()
     const awaiting = page.getByRole('link', { name: 'À planifier', exact: true })
     const scheduled = page.getByRole('link', { name: 'Planifiés', exact: true })

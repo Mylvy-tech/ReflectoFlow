@@ -35,6 +35,7 @@
   "owner": {
     "projects": {
       "title": "Projets",
+      "view": "Voir les projets",
       "context": "Espace propriétaire · Installations",
       "views": "Vues des projets",
       "awaiting": "À planifier",

@@ -44,7 +44,11 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
 
   try {
     await flushPromises()
-    await page.get('a[href="/owner/projects"]').trigger('click')
+    const card = page.get('section[aria-labelledby="owner-projects-heading"]')
+    expect(card.get('h2').text()).toBe('Projects')
+    const viewProjects = card.get('a[href="/owner/projects"]')
+    expect(viewProjects.text()).toBe('View projects')
+    await viewProjects.trigger('click')
     await flushPromises()
     await vi.waitFor(() => expect(page.get('h1').text()).toBe('Projects'))
     await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 18 · Sophie Amelin'))

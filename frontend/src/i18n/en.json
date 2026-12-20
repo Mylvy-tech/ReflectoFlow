@@ -35,6 +35,7 @@
   "owner": {
     "projects": {
       "title": "Projects",
+      "view": "View projects",
       "context": "Owner workspace · Installations",
       "views": "Project views",
       "awaiting": "Awaiting scheduling",
