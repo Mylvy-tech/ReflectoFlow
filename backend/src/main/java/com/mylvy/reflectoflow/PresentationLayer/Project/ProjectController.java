@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.PresentationLayer.Project;
 
 import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,6 +26,10 @@ public class ProjectController {
 
     @GetMapping(path = "/{projectId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(@PathVariable String projectId) {
-        return projects.getProjectAwaitingScheduling(projectId);
+        try {
+            return projects.getProjectAwaitingScheduling(Integer.parseInt(projectId));
+        } catch (NumberFormatException invalidId) {
+            return Mono.error(new ResourceNotFoundException("Project not found: " + projectId));
+        }
     }
 }

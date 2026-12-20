@@ -48,15 +48,8 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(String projectId) {
-        int id;
-        try {
-            id = Integer.parseInt(projectId);
-        } catch (NumberFormatException invalidId) {
-            return Mono.error(new ResourceNotFoundException("Project not found: " + projectId));
-        }
-
-        return projects.findByIdAndStatus(id, ProjectStatus.CREATED)
+    public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(int projectId) {
+        return projects.findByIdAndStatus(projectId, ProjectStatus.CREATED)
                 .flatMap(project -> quoteRequests.findQuoteRequest(project.quoteRequestId())
                         .map(request -> toSummary(project, request)))
                 .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Project not found: " + projectId)));

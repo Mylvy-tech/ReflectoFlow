@@ -75,7 +75,7 @@ class ProjectServiceImplTest {
         when(projects.findByIdAndStatus(7, ProjectStatus.CREATED)).thenReturn(Mono.just(project));
         when(quoteRequests.findQuoteRequest(23)).thenReturn(Mono.just(request));
 
-        StepVerifier.create(service.getProjectAwaitingScheduling("7"))
+        StepVerifier.create(service.getProjectAwaitingScheduling(7))
                 .expectNext(new ProjectSummaryResponseModel(7, "42",
                         "Marie Tremblay", request.getServiceAddress(), ProjectStatus.CREATED))
                 .verifyComplete();
@@ -85,7 +85,7 @@ class ProjectServiceImplTest {
     void reportsAnUnknownProjectAsNotFound() {
         when(projects.findByIdAndStatus(77, ProjectStatus.CREATED)).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.getProjectAwaitingScheduling("77"))
+        StepVerifier.create(service.getProjectAwaitingScheduling(77))
                 .verifyError(ResourceNotFoundException.class);
     }
 }

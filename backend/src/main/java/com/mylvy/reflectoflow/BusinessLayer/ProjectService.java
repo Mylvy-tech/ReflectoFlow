@@ -9,5 +9,5 @@ public interface ProjectService {
 
     Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling();
 
-    Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(String projectId);
+    Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(int projectId);
 }
