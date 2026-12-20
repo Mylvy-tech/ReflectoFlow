@@ -80,6 +80,15 @@ public class QuoteServiceImpl implements QuoteService {
     private String timeZone;
 
     @Override
+    public Mono<QuoteProjectLink> findProjectLink(String quoteId) {
+        // RFS-19 will resolve the public Quote UUID here once it is available.
+        return Mono.fromCallable(() -> Integer.valueOf(quoteId))
+                .flatMap(quoteRepository::findById)
+                .flatMap(quote -> siteEvaluationRepository.findById(quote.getSiteEvaluationId())
+                        .map(evaluation -> new QuoteProjectLink(quote.getId(), evaluation.quoteRequestId())));
+    }
+
+    @Override
     public Mono<QuoteSummaryResponseDTO> calculateQuote(int siteEvaluationId) {
         return transactionalOperator.transactional(
                 quoteRepository.findBySiteEvaluationId(siteEvaluationId)

@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ProjectServiceImplTest {
     @Mock ProjectRepository projects;
-    @Mock QuoteProjectLookup quotes;
+    @Mock QuoteService quotes;
     @Mock QuoteRequestService quoteRequests;
     @InjectMocks ProjectServiceImpl service;
 
@@ -33,7 +33,7 @@ class ProjectServiceImplTest {
     void createsAProjectWithTheQuotesClientAndCreatedStatus() {
         var request = TestData.entity("request-23");
         request.setId(23);
-        when(quotes.findByQuoteId("42")).thenReturn(Mono.just(new QuoteProjectLookup.QuoteProjectLink(42, 23)));
+        when(quotes.findProjectLink("42")).thenReturn(Mono.just(new QuoteService.QuoteProjectLink(42, 23)));
         when(quoteRequests.findQuoteRequest(23)).thenReturn(Mono.just(request));
         when(projects.save(any(Project.class))).thenAnswer(call -> Mono.just(call.getArgument(0, Project.class)));
 

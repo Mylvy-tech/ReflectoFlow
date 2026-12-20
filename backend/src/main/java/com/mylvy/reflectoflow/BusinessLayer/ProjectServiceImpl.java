@@ -6,6 +6,7 @@ import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -13,10 +14,11 @@ import reactor.core.publisher.Mono;
 @Service
 public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projects;
-    private final QuoteProjectLookup quotes;
+    private final QuoteService quotes;
     private final QuoteRequestService quoteRequests;
 
-    public ProjectServiceImpl(ProjectRepository projects, QuoteProjectLookup quotes, QuoteRequestService quoteRequests) {
+    // RFS-19 calls ProjectService from QuoteService during approval.
+    public ProjectServiceImpl(ProjectRepository projects, @Lazy QuoteService quotes, QuoteRequestService quoteRequests) {
         this.projects = projects;
         this.quotes = quotes;
         this.quoteRequests = quoteRequests;
@@ -24,7 +26,7 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public Mono<Void> createInstallationJob(String quoteId, String quoteRequestId) {
-        return quotes.findByQuoteId(quoteId)
+        return quotes.findProjectLink(quoteId)
                 .flatMap(link -> quoteRequests.findQuoteRequest(link.quoteRequestId())
                         .filter(request -> request.getQuoteRequestIdentifier().getQuoteRequestId().equals(quoteRequestId))
                         .map(request -> Project.awaitingScheduling(link.quoteId(), request.getId())))

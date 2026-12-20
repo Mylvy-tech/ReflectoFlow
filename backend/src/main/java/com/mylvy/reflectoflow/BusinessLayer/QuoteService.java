@@ -10,4 +10,9 @@ public interface QuoteService {
     Mono<QuoteReview> review(int id, String subject);
 
     Mono<QuoteReview> send(int id, String subject);
+
+    Mono<QuoteProjectLink> findProjectLink(String quoteId);
+
+    record QuoteProjectLink(int quoteId, int quoteRequestId) {
+    }
 }

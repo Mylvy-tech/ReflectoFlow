@@ -16,10 +16,10 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
 
 @ExtendWith(MockitoExtension.class)
-class QuoteProjectLookupServiceImplTest {
+class QuoteServiceProjectLinkTest {
     @Mock QuoteRepository quotes;
     @Mock SiteEvaluationRepository evaluations;
-    @InjectMocks QuoteProjectLookupServiceImpl lookup;
+    @InjectMocks QuoteServiceImpl quoteService;
 
     @Test
     void findsTheQuoteAndItsRequestFromTheNumericQuoteReference() {
@@ -31,8 +31,8 @@ class QuoteProjectLookupServiceImplTest {
         when(quotes.findById(42)).thenReturn(Mono.just(quote));
         when(evaluations.findById(12)).thenReturn(Mono.just(evaluation));
 
-        StepVerifier.create(lookup.findByQuoteId("42"))
-                .expectNext(new QuoteProjectLookup.QuoteProjectLink(42, 23))
+        StepVerifier.create(quoteService.findProjectLink("42"))
+                .expectNext(new QuoteService.QuoteProjectLink(42, 23))
                 .verifyComplete();
     }
 }
