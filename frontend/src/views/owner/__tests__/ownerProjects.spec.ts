@@ -44,6 +44,7 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
 
   try {
     await flushPromises()
+    expect(page.get('header img').attributes('src')).toBe('/images/logo-mark.png')
     const card = page.get('section[aria-labelledby="owner-projects-heading"]')
     expect(card.get('h2').text()).toBe('Projects')
     const viewProjects = card.get('a[href="/owner/projects"]')

@@ -15,6 +15,11 @@ const ownerSession = computed(() => session?.account.value?.role === 'OWNER' ? s
 const router = useRouter()
 const route = useRoute()
 const projectWorkspace = computed(() => route.meta.projectWorkspace === true)
+const headerVariant = computed(() => {
+  if (projectWorkspace.value) return 'projects'
+  if (route.name === 'owner-dashboard') return 'dashboard'
+  return undefined
+})
 const { t } = useI18n()
 const mainContent = useTemplateRef<HTMLElement>('mainContent')
 provide(subcontractorConfirmationKey, shallowRef<SavedSubcontractor | null>(null))
@@ -37,7 +42,7 @@ watch(() => route.path, () => {
     <a href="#owner-content" class="owner-skip-link" @click.prevent="mainContent?.focus()">
       {{ t('owner.skipToContent') }}
     </a>
-    <OwnerHeader :session="ownerSession" :show-logo="projectWorkspace" />
+    <OwnerHeader :session="ownerSession" :variant="headerVariant" />
     <main id="owner-content" ref="mainContent" tabindex="-1">
       <RouterView />
     </main>
