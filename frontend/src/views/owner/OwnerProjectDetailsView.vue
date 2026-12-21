@@ -49,7 +49,15 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
       :status="t('owner.projects.awaiting')"
     >
       <p>{{ t('owner.projects.details.client', { client: project.clientName }) }}</p>
-      <p>{{ t('owner.projects.details.approvedQuote', { reference: project.quoteReference }) }}</p>
+      <div class="project-quote">
+        <p>{{ t('owner.projects.details.approvedQuote', { reference: project.quoteReference }) }}</p>
+        <RouterLink
+          :to="{ name: 'owner-project-quote', params: { projectId: project.projectId } }"
+          class="owner-button owner-button--secondary"
+        >
+          {{ t('owner.projects.details.viewQuote') }}
+        </RouterLink>
+      </div>
       <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
       <p>{{ t('owner.projects.details.installationDate') }}</p>
     </RecordRow>
@@ -61,3 +69,12 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
     </RouterLink>
   </div>
 </template>
+
+<style scoped>
+.project-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+}
+</style>

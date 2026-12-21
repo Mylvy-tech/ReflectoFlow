@@ -77,4 +77,42 @@ class OwnerProjectDetailsIntegrationTest {
     private WebTestClient signedInAs(Role role) {
         return client.mutateWith(mockJwt().authorities(new SimpleGrantedAuthority("ROLE_" + role.name())));
     }
+
+    @Test
+    void onlyTheOwnerCanReadTheQuoteLinkedToAProject() {
+        ProjectTestFixtures.seedQuote(database, 574, "request-574", "Camille Roy").block();
+        database.sql("""
+                INSERT INTO windows (id, site_evaluation_id, width_cm, height_cm, quantity, film_type)
+                VALUES (574, 574, 100, 200, 1, 'PRIVACY')
+                """).then().then(database.sql("""
+                INSERT INTO quote_lines (quote_id, window_id, film_type, area_sqm, price_per_sqm, line_total)
+                VALUES (574, 574, 'PRIVACY', 2, 30, 60)
+                """).then()).block();
+        StepVerifier.create(projects.createInstallationJob("574", "request-574")).verifyComplete();
+        Integer projectId = database.sql("SELECT id FROM projects WHERE quote_id = 574")
+                .mapValue(Integer.class).one().block();
+        String quoteUri = URI + projectId + "/quote";
+
+        client.get().uri(quoteUri).exchange().expectStatus().isUnauthorized();
+        signedInAs(Role.CLIENT).get().uri(quoteUri).exchange().expectStatus().isForbidden();
+        signedInAs(Role.SUBCONTRACTOR).get().uri(quoteUri).exchange().expectStatus().isForbidden();
+        signedInAs(Role.CLIENT).head().uri(quoteUri).exchange().expectStatus().isForbidden();
+        signedInAs(Role.OWNER).get().uri(URI + Integer.MAX_VALUE + "/quote").exchange().expectStatus().isNotFound();
+        signedInAs(Role.OWNER).get().uri(URI + "unknown/quote").exchange().expectStatus().isNotFound();
+
+        signedInAs(Role.OWNER).get().uri(quoteUri).exchange().expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.details.quoteId").isEqualTo(574)
+                .jsonPath("$.lines[0].filmType").isEqualTo("PRIVACY")
+                .jsonPath("$.lines[0].lineTotal").isEqualTo(60)
+                .jsonPath("$.details.subtotal").isEqualTo(100)
+                .jsonPath("$.details.gstAmount").isEqualTo(5)
+                .jsonPath("$.details.qstAmount").isEqualTo(9.98)
+                .jsonPath("$.details.totalAmount").isEqualTo(114.98)
+                .jsonPath("$.alreadySent").doesNotExist()
+                .jsonPath("$.emailFailed").doesNotExist();
+
+        database.sql("UPDATE projects SET status = 'SCHEDULED' WHERE quote_id = 574").then().block();
+        signedInAs(Role.OWNER).get().uri(quoteUri).exchange().expectStatus().isNotFound();
+    }
 }

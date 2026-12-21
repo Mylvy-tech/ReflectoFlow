@@ -5,6 +5,8 @@ import com.mylvy.reflectoflow.DataLayer.project.ProjectRepository;
 import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.TestData;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -87,5 +89,17 @@ class ProjectServiceImplTest {
 
         StepVerifier.create(service.getProjectAwaitingScheduling(77))
                 .verifyError(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void opensTheQuoteStoredOnTheRequestedProject() {
+        var details = new QuoteDetailsResponseDTO();
+        details.setQuoteId(42);
+        var quote = new QuoteBreakdownResponseDTO(details, List.of());
+        when(projects.findByIdAndStatus(7, ProjectStatus.CREATED))
+                .thenReturn(Mono.just(new Project(7, 42, 23, ProjectStatus.CREATED)));
+        when(quotes.getProjectQuote(42)).thenReturn(Mono.just(quote));
+
+        StepVerifier.create(service.getProjectQuote(7)).expectNext(quote).verifyComplete();
     }
 }

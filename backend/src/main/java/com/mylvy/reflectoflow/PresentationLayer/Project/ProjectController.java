@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.PresentationLayer.Project;
 
 import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,12 +25,21 @@ public class ProjectController {
         return projects.getProjectsAwaitingScheduling();
     }
 
+    @GetMapping(path = "/{projectId}/quote", produces = MediaType.APPLICATION_JSON_VALUE)
+    public Mono<QuoteBreakdownResponseDTO> getProjectQuote(@PathVariable String projectId) {
+        return projects.getProjectQuote(parseProjectId(projectId));
+    }
+
     @GetMapping(path = "/{projectId}", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(@PathVariable String projectId) {
+        return projects.getProjectAwaitingScheduling(parseProjectId(projectId));
+    }
+
+    private int parseProjectId(String projectId) {
         try {
-            return projects.getProjectAwaitingScheduling(Integer.parseInt(projectId));
+            return Integer.parseInt(projectId);
         } catch (NumberFormatException invalidId) {
-            return Mono.error(new ResourceNotFoundException("Project not found: " + projectId));
+            throw new ResourceNotFoundException("Project not found: " + projectId);
         }
     }
 }

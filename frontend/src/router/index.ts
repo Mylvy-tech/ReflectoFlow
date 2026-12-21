@@ -77,6 +77,13 @@ const router = createRouter({
           props: true,
         },
         {
+          path: 'projects/:projectId/quote',
+          name: 'owner-project-quote',
+          component: () => import('../views/owner/OwnerProjectQuoteView.vue'),
+          meta: { projectWorkspace: true },
+          props: true,
+        },
+        {
           path: 'quote-requests',
           name: 'owner-new-quote-requests',
           component: () => import('../views/owner/NewQuoteRequestsView.vue'),

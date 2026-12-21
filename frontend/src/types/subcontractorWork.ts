@@ -44,12 +44,15 @@ export interface DraftQuoteSummary {
   lineItems?: QuoteLineItem[]
 }
 
-export interface QuoteReviewData {
+export interface QuoteBreakdownData {
+  details: DraftQuoteSummary
+  lines: { filmType: string; areaSqm: number; pricePerSqm: number; lineTotal: number }[]
+}
+
+export interface QuoteReviewData extends QuoteBreakdownData {
   alreadySent?: boolean
   emailFailed?: boolean
-  details: DraftQuoteSummary
   expiresAt: string | null
-  lines: { filmType: string; areaSqm: number; pricePerSqm: number; lineTotal: number }[]
 }
 
 export interface QuoteOutcome {

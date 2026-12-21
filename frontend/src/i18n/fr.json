@@ -52,11 +52,17 @@
         "title": "Détails du projet",
         "client": "Client : {client}",
         "approvedQuote": "Soumission approuvée : n° {reference}",
+        "viewQuote": "Voir la soumission",
         "installationDate": "Date d’installation : à confirmer",
         "back": "Retour aux projets",
         "loading": "Chargement du projet…",
         "notFound": "Ce projet est introuvable.",
         "failed": "Impossible de charger les détails du projet. Réessayez."
+      },
+      "quoteView": {
+        "title": "Soumission approuvée",
+        "failed": "Impossible de charger la soumission approuvée.",
+        "back": "Retour au projet"
       }
     },
     "scheduledEvaluations": {

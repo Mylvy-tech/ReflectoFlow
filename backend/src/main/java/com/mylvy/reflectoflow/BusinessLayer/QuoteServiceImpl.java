@@ -16,8 +16,10 @@ import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurementReposito
 import com.mylvy.reflectoflow.Email.EmailMessage;
 import com.mylvy.reflectoflow.Email.EmailSender;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.QuoteCalculationException;
+import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.FilmPriceResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.quotePricing.LabourRateResponseDTO;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteDetailsResponseDTO;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteReview;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteSummaryResponseDTO;
@@ -344,6 +346,16 @@ public class QuoteServiceImpl implements QuoteService {
         Object[] args = {total, expiry, baseUrl + "/track/" + token};
         return new EmailMessage(request.getEmail(), messages.getMessage("quoteEmail.subject", null, locale),
                 messages.getMessage("quoteEmail.body", args, locale));
+    }
+
+    @Override
+    public Mono<QuoteBreakdownResponseDTO> getProjectQuote(int quoteId) {
+        // The persisted Project links to the Quote that was accepted during approval.
+        return quoteRepository.findById(quoteId)
+                .filter(quote -> quote.getSentAt() != null)
+                .flatMap(this::details)
+                .map(quote -> new QuoteBreakdownResponseDTO(quote.details(), quote.lines()))
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Quote not found: " + quoteId)));
     }
 
     private Mono<QuoteReview> details(QuoteEntity quote) {

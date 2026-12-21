@@ -6,6 +6,7 @@ import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -55,6 +56,13 @@ public class ProjectServiceImpl implements ProjectService {
                 .flatMap(project -> quoteRequests.findQuoteRequest(project.quoteRequestId())
                         .map(request -> toSummary(project, request)))
                 .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Project not found: " + projectId)));
+    }
+
+    @Override
+    public Mono<QuoteBreakdownResponseDTO> getProjectQuote(int projectId) {
+        return projects.findByIdAndStatus(projectId, ProjectStatus.CREATED)
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Project not found: " + projectId)))
+                .flatMap(project -> quotes.getProjectQuote(project.quoteId()));
     }
 
     private ProjectSummaryResponseModel toSummary(Project project, QuoteRequest request) {

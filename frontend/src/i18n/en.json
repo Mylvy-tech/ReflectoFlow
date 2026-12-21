@@ -52,11 +52,17 @@
         "title": "Project details",
         "client": "Client: {client}",
         "approvedQuote": "Approved quote: #{reference}",
+        "viewQuote": "View quote",
         "installationDate": "Installation date: To be confirmed",
         "back": "Back to projects",
         "loading": "Loading project…",
         "notFound": "Project not found.",
         "failed": "Project details could not be loaded. Try again."
+      },
+      "quoteView": {
+        "title": "Approved quote",
+        "failed": "The approved quote could not be loaded.",
+        "back": "Back to project"
       }
     },
     "scheduledEvaluations": {

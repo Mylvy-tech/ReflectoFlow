@@ -9,7 +9,7 @@ import {
 import { completeSiteEvaluation, insertQuote } from '../../../../shared/utils/tracking-database'
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 
-test('the Owner opens an awaiting installation and returns to the queue in French and English', async ({ page }) => {
+test('the Owner opens the approved quote from an awaiting installation in French and English', async ({ page }) => {
   const suffix = randomUUID()
   const subcontractorEmail = 'project-subcontractor-' + suffix + '@example.org'
   const requestEmails: string[] = []
@@ -91,13 +91,34 @@ test('the Owner opens an awaiting installation and returns to the queue in Frenc
     await expect(page.getByText('25, rue Saint-Paul, Montréal', { exact: true })).toBeVisible()
     await expect(page.getByText('Date d’installation : à confirmer', { exact: true })).toBeVisible()
 
+    await page.getByRole('link', { name: 'Voir la soumission' }).click()
+    await expect(page).toHaveURL('/owner/projects/' + created.id + '/quote')
+    await expect(page.getByRole('heading', { level: 1, name: 'Soumission approuvée : n° ' + created.quote_id })).toBeVisible()
+    await expect(page.getByText('TPS', { exact: true })).toBeVisible()
+    await expect(page.getByText('TVQ', { exact: true })).toBeVisible()
+    await expect(page.getByText(/402,41/)).toBeVisible()
+    await page.getByRole('link', { name: 'Retour au projet', exact: true }).click()
+    await expect(page).toHaveURL('/owner/projects/' + created.id)
+
     await page.getByRole('button', { name: 'Passer à l’anglais' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
     await expect(page.getByText('Approved quote: #' + created.quote_id, { exact: true })).toBeVisible()
     await expect(page.getByText('Installation date: To be confirmed', { exact: true })).toBeVisible()
 
+    const viewQuote = page.getByRole('link', { name: 'View quote', exact: true })
+    await viewQuote.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('heading', { level: 1, name: 'Approved quote: #' + created.quote_id })).toBeVisible()
+    await expect(page.getByText(/2 m² × .*100\.00\/m²/)).toBeVisible()
+    await expect(page.getByText('GST', { exact: true })).toBeVisible()
+    await expect(page.getByText('QST', { exact: true })).toBeVisible()
+    await expect(page.getByText('$402.41', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send to client' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Back to project', exact: true }).click()
+    await expect(page).toHaveURL('/owner/projects/' + created.id)
+
     const back = page.getByRole('link', { name: 'Back to projects' })
-    await page.getByRole('main').focus()
+    await viewQuote.focus()
     await page.keyboard.press('Tab')
     await expect(back).toBeFocused()
     await page.keyboard.press('Enter')
