@@ -1,3 +1,4 @@
+import type { QuoteBreakdownData, QuoteDetails } from './quote'
 
 export interface AssignedWork {
   type: 'SITE_EVALUATION'
@@ -21,33 +22,6 @@ export type QuoteOutcomeStatus =
   | 'SENT'
   | 'CALCULATION_FAILED'
   | 'UNKNOWN'
-export interface QuoteLineItem {
-  description: string
-  quantity: number
-  unit: string
-  unitPrice: number
-  lineTotal: number
-}
-export interface DraftQuoteSummary {
-  quoteId: number
-  materialAmount: number
-  labourAmount: number
-  subtotal: number
-  gstRate: number
-  gstAmount: number
-  qstRate: number
-  qstAmount: number
-  totalAmount: number
-  labourHours: number
-  hourlyRate: number
-  status: string
-  lineItems?: QuoteLineItem[]
-}
-
-export interface QuoteBreakdownData {
-  details: DraftQuoteSummary
-  lines: { filmType: string; areaSqm: number; pricePerSqm: number; lineTotal: number }[]
-}
 
 export interface QuoteReviewData extends QuoteBreakdownData {
   alreadySent?: boolean
@@ -57,7 +31,7 @@ export interface QuoteReviewData extends QuoteBreakdownData {
 
 export interface QuoteOutcome {
   status: QuoteOutcomeStatus
-  draftQuote: DraftQuoteSummary | null
+  draftQuote: QuoteDetails | null
   failureCode?: string | null
   failureDetail?: string | null
   failureMessage?: string | null
@@ -102,7 +76,7 @@ export type SubmissionOutcome = 'SAVED_QUOTE_READY' | 'SAVED_QUOTE_FAILED'
 export interface SiteEvaluationSubmissionResponse {
   outcome: SubmissionOutcome
   completedAt: string
-  draftQuote: DraftQuoteSummary | null
+  draftQuote: QuoteDetails | null
   failureCode: string | null
   failureDetail: string | null
 }

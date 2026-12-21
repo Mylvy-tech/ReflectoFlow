@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { QuoteBreakdownData } from '@/types/subcontractorWork'
+import type { QuoteBreakdownData } from '@/types/quote'
 
 defineProps<{ quote: QuoteBreakdownData }>()
 

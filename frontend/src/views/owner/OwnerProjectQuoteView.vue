@@ -5,7 +5,7 @@ import { accountSessionKey } from '@/auth/accountSession'
 import QuoteBreakdown from '@/components/QuoteBreakdown.vue'
 import { requireAccountToken } from '@/services/api'
 import { getProjectQuote } from '@/services/ownerProjectService'
-import type { QuoteBreakdownData } from '@/types/subcontractorWork'
+import type { QuoteBreakdownData } from '@/types/quote'
 
 const props = defineProps<{ projectId: string }>()
 const session = inject(accountSessionKey, null)
@@ -40,7 +40,7 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
     </header>
 
     <div v-if="quote" class="project-quote-card">
-      <QuoteBreakdown :quote="quote" />
+      <QuoteBreakdown :quote="quote" class="project-quote-breakdown" />
     </div>
     <p v-else-if="failed" class="owner-request-error" role="alert">{{ t('owner.projects.quoteView.failed') }}</p>
     <p v-else role="status">{{ t('quoteReview.loading') }}</p>
@@ -60,5 +60,15 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-record);
   background: var(--color-surface);
+}
+
+.project-quote-breakdown {
+  margin: 0;
+}
+
+.project-quote-breakdown > :deep(div) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
 </style>

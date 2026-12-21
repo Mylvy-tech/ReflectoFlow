@@ -22,6 +22,12 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
           clientName: 'Sophie Amelin',
           serviceAddress: { street: '123 Main', city: 'Montreal' },
           status: 'CREATED',
+        }, {
+          projectId: 19,
+          quoteReference: '1043',
+          clientName: 'Camille Roy',
+          serviceAddress: { street: '456 Main', city: 'Montreal' },
+          status: 'CREATED',
         }]
       : [],
   )))
@@ -55,7 +61,8 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
     await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 18 · Sophie Amelin'))
     expect(page.text()).toContain('123 Main, Montreal')
     expect(page.text()).toContain('Quote #1042')
-    expect(page.get('a[href="/owner/projects/18"]').text()).toBe('Open project')
+    expect(page.get('article[aria-labelledby="project-18"]').get('a[href="/owner/projects/18"]').text()).toBe('Open project')
+    expect(page.get('article[aria-labelledby="project-19"]').get('a[href="/owner/projects/19"]').text()).toBe('Open project')
     expect(page.get('a[aria-current="page"]').text()).toBe('Awaiting scheduling')
 
     await page.get('a[href="/owner/projects?status=SCHEDULED"]').trigger('click')

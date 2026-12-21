@@ -9,7 +9,8 @@ import {
 import { completeSiteEvaluation, insertQuote } from '../../../../shared/utils/tracking-database'
 import { expect, ownerTest as test } from '../../fixtures/auth-fixtures'
 
-test('the Owner opens the approved quote from an awaiting installation in French and English', async ({ page }) => {
+test('the Owner opens the approved quote from an awaiting installation in French and English', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 1000 })
   const suffix = randomUUID()
   const subcontractorEmail = 'project-subcontractor-' + suffix + '@example.org'
   const requestEmails: string[] = []
@@ -79,8 +80,8 @@ test('the Owner opens the approved quote from an awaiting installation in French
     await awaiting.click()
     await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible()
 
-    const open = page.getByRole('link', { name: 'Ouvrir le projet', exact: true })
-      .and(page.locator('a[href="/owner/projects/' + created.id + '"]'))
+    const open = page.getByRole('article', { name: projectTitle })
+      .getByRole('link', { name: 'Ouvrir le projet', exact: true })
     await open.focus()
     await page.keyboard.press('Enter')
 

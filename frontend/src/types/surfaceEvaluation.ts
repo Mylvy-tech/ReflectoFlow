@@ -1,4 +1,4 @@
-import type { DraftQuoteSummary } from './subcontractorWork'
+import type { QuoteDetails } from './quote'
 
 export const recommendedFilms = [
   'SOLAR', 'PRIVACY', 'DECORATIVE', 'SECURITY', 'HEAT', 'GLARE', 'UV', 'APPEARANCE',
@@ -38,7 +38,7 @@ export type SubmissionResult =
   | {
       outcome: 'SAVED_QUOTE_READY'
       completedAt: string
-      draftQuote: DraftQuoteSummary
+      draftQuote: QuoteDetails
       failureCode?: null
       failureDetail?: null
       failureMessage?: null

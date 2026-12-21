@@ -78,13 +78,14 @@ watch(currentView, async (view, _previous, onCleanup) => {
         >
           <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
           <p>{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
+          <template #actions>
+            <RouterLink
+              :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"
+              class="owner-button open-project"
+              :aria-describedby="'project-' + project.projectId"
+            >{{ t('owner.projects.open') }}</RouterLink>
+          </template>
         </RecordRow>
-        <RouterLink
-          :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"
-          class="owner-button project-action"
-          tabindex="0"
-          :aria-describedby="'project-' + project.projectId"
-        >{{ t('owner.projects.open') }}</RouterLink>
       </li>
     </ul>
   </div>
@@ -115,8 +116,16 @@ watch(currentView, async (view, _previous, onCleanup) => {
   list-style: none;
 }
 
-.project-list li {
-  display: grid;
-  gap: var(--space-24);
+.projects-page .open-project {
+  align-self: flex-start;
+  width: fit-content;
+  margin-top: var(--space-4);
+  padding-inline: var(--space-24);
+}
+
+@media (max-width: 700px) {
+  .projects-page .open-project {
+    width: 100%;
+  }
 }
 </style>

@@ -77,4 +77,15 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
   align-items: center;
   gap: var(--space-8) var(--space-16);
 }
+
+.project-quote .owner-button {
+  width: fit-content;
+}
+
+@media (max-width: 700px) {
+  .project-quote {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 </style>

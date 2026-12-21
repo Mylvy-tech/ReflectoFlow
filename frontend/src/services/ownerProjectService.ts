@@ -1,5 +1,5 @@
 import { getJson } from '@/services/api'
-import type { QuoteBreakdownData } from '@/types/subcontractorWork'
+import type { QuoteBreakdownData } from '@/types/quote'
 
 export interface ProjectSummary {
   projectId: number

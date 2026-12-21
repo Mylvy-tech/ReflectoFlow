@@ -8,12 +8,13 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <article class="record-row">
+  <article class="record-row" :aria-labelledby="headingId">
     <component :is="heading" :id="headingId" class="record-title">{{ title }}</component>
     <div class="record-details">
       <slot />
     </div>
     <p class="record-status">{{ status }}</p>
+    <slot name="actions" />
   </article>
 </template>
 
