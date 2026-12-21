@@ -33,6 +33,38 @@
     "checkingAccess": "Checking access..."
   },
   "owner": {
+    "projects": {
+      "title": "Projects",
+      "view": "View projects",
+      "context": "Owner workspace · Installations",
+      "views": "Project views",
+      "awaiting": "Awaiting scheduling",
+      "scheduled": "Scheduled",
+      "reference": "Project {reference} · {client}",
+      "address": "{street}, {city}",
+      "quote": "Quote #{reference}",
+      "open": "Open project",
+      "loading": "Loading projects…",
+      "failed": "Projects could not be loaded. Try again.",
+      "empty": "Approved quotes will appear here while they await scheduling.",
+      "scheduledUnavailable": "The scheduled projects view is unavailable.",
+      "details": {
+        "title": "Project details",
+        "client": "Client: {client}",
+        "approvedQuote": "Approved quote: #{reference}",
+        "viewQuote": "View quote",
+        "installationDate": "Installation date: To be confirmed",
+        "back": "Back to projects",
+        "loading": "Loading project…",
+        "notFound": "Project not found.",
+        "failed": "Project details could not be loaded. Try again."
+      },
+      "quoteView": {
+        "title": "Approved quote",
+        "failed": "The approved quote could not be loaded.",
+        "back": "Back to project"
+      }
+    },
     "scheduledEvaluations": {
       "title": "Scheduled evaluations",
       "open": "View scheduled evaluations",

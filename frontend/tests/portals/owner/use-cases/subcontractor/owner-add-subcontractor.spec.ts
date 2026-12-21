@@ -75,6 +75,8 @@ test('the Owner can open, navigate and validate the form with the keyboard', asy
     await page.keyboard.press('Tab')
     await expect(dashboardPage.reviewRequestsLink).toBeFocused()
     await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Voir les projets' })).toBeFocused()
+    await page.keyboard.press('Tab')
   }
   await expect(dashboardPage.addSubcontractorLink).toBeFocused()
   await page.keyboard.press('Enter')

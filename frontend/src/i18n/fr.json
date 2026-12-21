@@ -33,6 +33,38 @@
     "checkingAccess": "Vérification des droits d’accès..."
   },
   "owner": {
+    "projects": {
+      "title": "Projets",
+      "view": "Voir les projets",
+      "context": "Espace propriétaire · Installations",
+      "views": "Vues des projets",
+      "awaiting": "À planifier",
+      "scheduled": "Planifiés",
+      "reference": "Projet {reference} · {client}",
+      "address": "{street}, {city}",
+      "quote": "Soumission nᵒ {reference}",
+      "open": "Ouvrir le projet",
+      "loading": "Chargement des projets…",
+      "failed": "Impossible de charger les projets. Réessayez.",
+      "empty": "Les soumissions approuvées à planifier apparaîtront ici.",
+      "scheduledUnavailable": "La vue des projets planifiés est indisponible.",
+      "details": {
+        "title": "Détails du projet",
+        "client": "Client : {client}",
+        "approvedQuote": "Soumission approuvée : n° {reference}",
+        "viewQuote": "Voir la soumission",
+        "installationDate": "Date d’installation : à confirmer",
+        "back": "Retour aux projets",
+        "loading": "Chargement du projet…",
+        "notFound": "Ce projet est introuvable.",
+        "failed": "Impossible de charger les détails du projet. Réessayez."
+      },
+      "quoteView": {
+        "title": "Soumission approuvée",
+        "failed": "Impossible de charger la soumission approuvée.",
+        "back": "Retour au projet"
+      }
+    },
     "scheduledEvaluations": {
       "title": "Évaluations planifiées",
       "open": "Voir les évaluations planifiées",

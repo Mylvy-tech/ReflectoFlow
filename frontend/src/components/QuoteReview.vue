@@ -2,13 +2,14 @@
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import QuoteBreakdown from '@/components/QuoteBreakdown.vue'
 import { getJson, postJson, requireAccountToken } from '@/services/api'
 import type { QuoteReviewData as Review } from '@/types/subcontractorWork'
 
 const props = defineProps<{ quoteId: number; client?: string }>()
 const emit = defineEmits<{ sent: [quoteId: number] }>()
 const session = inject(accountSessionKey, null)
-const { t, te, locale } = useI18n()
+const { t, locale } = useI18n()
 const review = ref<Review>()
 const details = computed(() => review.value?.details)
 const busy = ref(false)
@@ -77,21 +78,7 @@ async function request(send = false) {
       <p v-if="review.expiresAt">{{ t('quoteReview.expires', {
         date: new Date(review.expiresAt).toLocaleString(language)
       }) }}</p>
-      <dl>
-        <div v-for="(line, index) in review.lines" :key="index">
-          <dt>{{ te('surfaceEvaluation.films.' + line.filmType) ? t('surfaceEvaluation.films.' + line.filmType) : line.filmType }} · {{ line.areaSqm.toLocaleString(language, { maximumFractionDigits: 8 }) }} m² × {{ currency.format(line.pricePerSqm) }}/m²</dt>
-          <dd>{{ currency.format(line.lineTotal) }}</dd>
-        </div>
-        <div><dt>{{ t('quoteReview.materials') }}</dt><dd>{{ currency.format(details.materialAmount) }}</dd></div>
-        <div>
-          <dt>{{ t('quoteReview.labour') }} · {{ details.labourHours.toLocaleString(language) }} h × {{ currency.format(details.hourlyRate) }}/h</dt>
-          <dd>{{ currency.format(details.labourAmount) }}</dd>
-        </div>
-        <div><dt>{{ t('quoteReview.subtotal') }}</dt><dd>{{ currency.format(details.subtotal) }}</dd></div>
-        <div><dt>{{ t('quoteReview.gst') }}</dt><dd>{{ currency.format(details.gstAmount) }}</dd></div>
-        <div><dt>{{ t('quoteReview.qst') }}</dt><dd>{{ currency.format(details.qstAmount) }}</dd></div>
-        <div><dt>{{ t('quoteReview.total') }}</dt><dd>{{ currency.format(details.totalAmount) }}</dd></div>
-      </dl>
+      <QuoteBreakdown :quote="review" />
       <template v-if="details.status === 'DRAFT'">
         <p v-if="error && !confirming" role="alert">{{ t(error) }}</p>
         <button v-if="!confirming" type="button" class="owner-button" @click="confirming = true">
@@ -118,8 +105,5 @@ async function request(send = false) {
 <style scoped>
 .review { display: grid; gap: 1rem; }
 .review > button { justify-self: start; }
-.actions, dl > div { display: flex; flex-wrap: wrap; gap: .75rem; }
-dl > div { justify-content: space-between; padding: .65rem 0; border-bottom: 1px solid #d6dfdf; }
-dd { margin: 0; font-variant-numeric: tabular-nums; }
-dl > div:last-child { font-weight: 700; font-size: 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 </style>

@@ -50,6 +50,13 @@ onMounted(async () => {
       </button>
     </section>
 
+    <section class="owner-card projects" aria-labelledby="owner-projects-heading">
+      <h2 id="owner-projects-heading">{{ t('owner.projects.title') }}</h2>
+      <RouterLink :to="{ name: 'owner-projects' }" class="owner-button">
+        {{ t('owner.projects.view') }}
+      </RouterLink>
+    </section>
+
     <section class="owner-card subcontractors">
       <h2>{{ t('owner.subcontractors') }}</h2>
       <RouterLink :to="{ name: 'owner-add-subcontractor' }" class="owner-button">
@@ -146,10 +153,15 @@ onMounted(async () => {
   color: var(--color-text-inverse);
 }
 
+.projects,
 .subcontractors,
 .other-tools {
   display: grid;
   gap: var(--space-16);
+}
+
+.projects {
+  border-color: var(--color-border);
 }
 
 .other-tools {
