@@ -6,7 +6,8 @@ ALTER TABLE quotes DROP CONSTRAINT quotes_sent_dates;
 ALTER TABLE quotes RENAME COLUMN status TO previous_status;
 ALTER TABLE quotes ADD COLUMN status VARCHAR(20) DEFAULT 'DRAFT' NOT NULL
     CHECK (status IN ('DRAFT', 'REVIEWED', 'SENT', 'ACCEPTED', 'EXPIRED'));
-UPDATE quotes SET status = previous_status;
+-- Every row has a status (NOT NULL since V9), so the WHERE copies them all
+UPDATE quotes SET status = previous_status WHERE previous_status IS NOT NULL;
 ALTER TABLE quotes DROP COLUMN previous_status;
 
 -- When the Client answered the quote (AC 1)
