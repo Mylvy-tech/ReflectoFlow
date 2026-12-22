@@ -1,7 +1,7 @@
 import { shallowRef } from 'vue'
 import type { App } from 'vue'
 import { accountSessionKey, type Account } from '../../../../src/auth/accountSession'
-import { testLinkedSubcontractor, testOwner } from '../../../shared/data/accountDetails'
+import { testClient, testLinkedSubcontractor, testOwner } from '../../../shared/data/accountDetails'
 import { testCredentials } from '../../../shared/data/credentials'
 
 export function installTestAccount(app: App) {
@@ -11,6 +11,10 @@ export function installTestAccount(app: App) {
     [testCredentials.subcontractorRole]: {
       account: { role: testLinkedSubcontractor.role, name: testLinkedSubcontractor.name },
       token: testCredentials.subcontractorToken,
+    },
+    [testCredentials.clientRole]: {
+      account: { role: testClient.role, name: testClient.name },
+      token: testCredentials.clientToken,
     },
   }
   const signedIn = role ? accounts[role] : undefined

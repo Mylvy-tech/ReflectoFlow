@@ -27,4 +27,18 @@ public interface QuoteRepository
             WHERE id = :id AND status IN ('DRAFT', 'REVIEWED')
             AND site_evaluation_id IN (""" + ASSIGNED + ")")
     Mono<Integer> markSent(int id, String subject, Instant sentAt, Instant expiry);
+
+    // US-18 AC 1: only a SENT quote that has not expired can be accepted. 0 rows means it was not.
+    @Modifying
+    @Query("""
+            UPDATE quotes SET status = 'ACCEPTED', responded_at = :now
+            WHERE id = :id AND status = 'SENT' AND expires_at > :now""")
+    Mono<Integer> markAccepted(int id, Instant now);
+
+    // US-18 AC 3: a SENT quote past its expiry date becomes EXPIRED
+    @Modifying
+    @Query("""
+            UPDATE quotes SET status = 'EXPIRED'
+            WHERE id = :id AND status = 'SENT' AND expires_at <= :now""")
+    Mono<Integer> markExpired(int id, Instant now);
 }

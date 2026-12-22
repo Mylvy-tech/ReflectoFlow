@@ -65,7 +65,7 @@ test('a quote being prepared shows no amounts', async ({ page, trackingPage }) =
 test('a sent quote shows its lines, taxes and total', async ({ page, trackingPage }) => {
   const { evaluationId, token } = await scheduledRequest('tracking-sent')
   await completeSiteEvaluation(evaluationId)
-  await insertQuote(evaluationId, 'SENT')
+  const quoteId = await insertQuote(evaluationId, 'SENT')
 
   await trackingPage.goto(token)
 
@@ -76,4 +76,8 @@ test('a sent quote shows its lines, taxes and total', async ({ page, trackingPag
   await expect(page.locator('[data-test="tracking-quote-qst"]')).toContainText('34,91')
   await expect(page.locator('[data-test="tracking-quote-total"]')).toContainText('402,41')
   await expect(page.locator('[data-test="tracking-quote-expires"]')).toContainText('Valide jusqu’au')
+
+  // US-18: the sent quote is approved from the Client's account
+  const approveLink = page.getByRole('link', { name: 'Se connecter pour approuver la soumission' })
+  await expect(approveLink).toHaveAttribute('href', `/client/quotes/${quoteId}`)
 })

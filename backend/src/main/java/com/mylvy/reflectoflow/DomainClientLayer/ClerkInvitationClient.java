@@ -125,6 +125,27 @@ public class ClerkInvitationClient {
         return withRequestTimeout(lookup, "account lookup");
     }
 
+    // US-18: the verified email addresses of a Clerk account (empty when the account does not exist)
+    public Mono<List<String>> findVerifiedEmails(String clerkUserId) {
+        if (secretKey.isBlank()) {
+            return Mono.error(ClerkInvitationException.permanent("Clerk account lookup credentials are missing"));
+        }
+
+        var lookup = client.get()
+                .uri("/v1/users/{userId}", clerkUserId)
+                .header(CLERK_API_VERSION_HEADER, CLERK_API_VERSION)
+                .headers(headers -> headers.setBearerAuth(secretKey))
+                .retrieve()
+                .onStatus(status -> !status.is2xxSuccessful() && !status.isSameCodeAs(HttpStatus.NOT_FOUND),
+                        response -> Mono.just(rejected(response.statusCode(), "account lookup")))
+                .bodyToMono(ClerkAccountProfile.class)
+                .filter(profile -> clerkUserId.equals(profile.id()))
+                .map(ClerkAccountProfile::verifiedEmails)
+                .onErrorResume(WebClientResponseException.NotFound.class, error -> Mono.empty())
+                .defaultIfEmpty(List.of());
+        return withRequestTimeout(lookup, "account lookup");
+    }
+
     private Mono<String> findInvitationPage(String email, int offset, Predicate<ClerkInvitation> matches) {
         return listInvitations("/v1/invitations?email_address={email}&limit={limit}&offset={offset}",
                 email, INVITATION_PAGE_SIZE, offset)
@@ -233,13 +254,20 @@ public class ClerkInvitationClient {
                     || !(metadata.get(SUBCONTRACTOR_ID_METADATA) instanceof Integer subcontractorId) || subcontractorId <= 0) {
                 return Optional.empty();
             }
-            var verifiedEmails = emailAddresses.stream()
+            var verifiedEmails = verifiedEmails();
+            return verifiedEmails.isEmpty() ? Optional.empty()
+                    : Optional.of(new ClerkSubcontractorIdentity(subcontractorId, verifiedEmails));
+        }
+
+        List<String> verifiedEmails() {
+            if (emailAddresses == null) {
+                return List.of();
+            }
+            return emailAddresses.stream()
                     .filter(Objects::nonNull)
                     .filter(ClerkEmailAddress::isVerified)
                     .map(ClerkEmailAddress::emailAddress)
                     .toList();
-            return verifiedEmails.isEmpty() ? Optional.empty()
-                    : Optional.of(new ClerkSubcontractorIdentity(subcontractorId, verifiedEmails));
         }
     }
 

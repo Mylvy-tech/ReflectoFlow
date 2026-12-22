@@ -469,6 +469,28 @@
       "message": "Vous n’avez pas l’autorisation d’accéder à cette page."
     }
   },
+  "clientQuote": {
+    "title": "Votre soumission",
+    "loading": "Chargement de votre soumission…",
+    "denied": "Cette soumission n’est pas liée à votre compte. Connectez-vous avec l’adresse courriel utilisée pour la demande de soumission.",
+    "notFound": "Cette soumission est introuvable.",
+    "loadError": "Votre soumission n’a pas pu être chargée. Veuillez réessayer plus tard.",
+    "approve": "Approuver la soumission",
+    "approving": "Approbation en cours…",
+    "acceptedOn": "Soumission acceptée le {date}.",
+    "nextStep": "Prochaine étape : choisir une date pour votre installation.",
+    "expired": "Cette soumission est expirée. Veuillez envoyer une nouvelle demande de soumission.",
+    "newRequest": "Envoyer une nouvelle demande de soumission",
+    "status": {
+      "SENT": "En attente de votre réponse",
+      "ACCEPTED": "Acceptée",
+      "EXPIRED": "Expirée"
+    },
+    "approvalErrors": {
+      "notOpen": "Cette soumission a déjà reçu une réponse ou a été retirée. Elle n’a pas été modifiée.",
+      "tryLater": "Votre approbation n’a pas pu être enregistrée pour le moment. Veuillez réessayer plus tard."
+    }
+  },
   "tracking": {
     "loading": "Chargement de votre demande...",
     "title": "Votre demande de soumission",
@@ -490,6 +512,8 @@
     "quotePreparing": "Nous préparons votre soumission. Elle apparaîtra ici dès qu’elle sera envoyée.",
     "quote": {
       "title": "Votre soumission",
+      "signInToApprove": "Se connecter pour approuver la soumission",
+      "accepted": "Vous avez accepté cette soumission.",
       "sentOn": "Envoyée le {date}",
       "validUntil": "Valide jusqu’au {date}",
       "film": "Pellicule",

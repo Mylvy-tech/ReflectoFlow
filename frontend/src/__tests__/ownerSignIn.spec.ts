@@ -175,6 +175,29 @@ it('sends a signed-in Subcontractor who opens the home page to their work', asyn
   }
 })
 
+// US-18: a Client who signed in to approve a quote goes back to that quote, not to the quote form.
+// Fails if /start ignores the return path, or follows it for another role.
+it.each([
+  ['CLIENT', '/client/quotes/56'],
+  ['OWNER', '/owner'],
+])('after sign-in, /start?redirect=/client/quotes/56 sends a %s to %s', async (role, path) => {
+  vi.stubGlobal('fetch', vi.fn<FetchApi>(async (url) => {
+    if (url.endsWith('/api/auth/me')) {
+      return Response.json({ userId: 'user_owner', role })
+    }
+    // The quote page itself is not under test here
+    if (url.includes('/api/client/quotes/')) return new Response(null, { status: 404 })
+    return Response.json([])
+  }))
+  await router.push('/start?redirect=%2Fclient%2Fquotes%2F56')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(path), { timeout: 5000 })
+  } finally {
+    app.unmount()
+  }
+})
+
 // US-63: after sign-in Clerk opens /start, which sends each role to its first page
 it.each([
   ['CLIENT', 'quote-request'],

@@ -127,6 +127,7 @@ spring:
         - classpath:db/migration/V12__create_quote_calculation_failures.sql
         - classpath:db/migration/V13__add_failure_detail.sql
         - classpath:db/migration/V14__create_projects.sql
+        - classpath:db/migration/V15__record_quote_decision.sql
 
 geoapify:
   api-key: ""

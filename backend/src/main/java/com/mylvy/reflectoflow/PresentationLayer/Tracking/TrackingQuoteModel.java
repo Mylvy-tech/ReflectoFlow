@@ -22,4 +22,7 @@ public class TrackingQuoteModel {
     // When the quote was sent, and the last day it can be approved
     private Instant sentAt;
     private Instant expiresAt;
+    // US-18: the quote's id (for the "Sign in to approve" link) and its status (SENT, ACCEPTED, EXPIRED)
+    private int quoteId;
+    private String status;
 }

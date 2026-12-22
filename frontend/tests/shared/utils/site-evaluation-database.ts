@@ -91,6 +91,11 @@ export async function deleteSiteEvaluationData(quoteRequestEmails: string[], sub
         OR subcontractor_id IN (SELECT id FROM subcontractors WHERE email = ANY($2))`,
     [quoteRequestEmails, subcontractorEmails],
   )
+  // US-18: the installation job of an accepted quote goes first, because it points to the quote
+  await query(
+    `DELETE FROM projects WHERE quote_request_id IN (SELECT id FROM quote_requests WHERE email = ANY($1))`,
+    [quoteRequestEmails],
+  )
   await query(
     `DELETE FROM quotes
      WHERE site_evaluation_id IN (

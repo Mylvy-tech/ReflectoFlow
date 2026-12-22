@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 
 import TrackingView from '../TrackingView.vue'
@@ -35,11 +35,16 @@ const SENT_QUOTE: TrackedQuote = {
   totalAmount: 402.41,
   sentAt: '2026-12-11T15:00:00Z',
   expiresAt: '2027-01-10T15:00:00Z',
+  quoteId: 56,
+  status: 'SENT',
 }
 
 async function mountPage(language: 'fr' | 'en' = 'en') {
   const i18n = createI18n({ legacy: false, locale: language, messages: { fr, en } })
-  const wrapper = mount(TrackingView, { props: { token: 'my-token' }, global: { plugins: [i18n] } })
+  const wrapper = mount(TrackingView, {
+    props: { token: 'my-token' },
+    global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+  })
   await flushPromises() // wait for the API answer
   return wrapper
 }
@@ -237,5 +242,36 @@ describe('TrackingView progress', () => {
 
     expect(wrapper.get('[data-test="tracking-status"]').text()).toBe('Cancelled')
     expect(wrapper.find('[data-test="tracking-steps"]').exists()).toBe(false)
+  })
+})
+
+// US-18: a sent quote is approved from the Client's account; an accepted one says so
+describe('TrackingView approval link (US-18)', () => {
+  // Fails if the link is missing or opens another quote
+  it('links a sent quote to the Client quote page', async () => {
+    getTrackedRequestMock.mockResolvedValue({ ...REQUEST, step: 'QUOTE_SENT', quote: SENT_QUOTE })
+
+    const wrapper = await mountPage('fr')
+
+    const link = wrapper.get('[data-test="tracking-quote-approve"]')
+    expect(link.text()).toBe('Se connecter pour approuver la soumission')
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'client-quote',
+      params: { quoteId: 56 },
+    })
+  })
+
+  // Fails if an accepted quote can still be approved from the link
+  it('shows an accepted quote as accepted, without the approval link', async () => {
+    getTrackedRequestMock.mockResolvedValue({
+      ...REQUEST,
+      step: 'QUOTE_SENT',
+      quote: { ...SENT_QUOTE, status: 'ACCEPTED' },
+    })
+
+    const wrapper = await mountPage('en')
+
+    expect(wrapper.get('[data-test="tracking-quote-accepted"]').text()).toBe('You accepted this quote.')
+    expect(wrapper.find('[data-test="tracking-quote-approve"]').exists()).toBe(false)
   })
 })
