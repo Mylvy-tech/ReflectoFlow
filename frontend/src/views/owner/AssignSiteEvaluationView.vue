@@ -139,9 +139,12 @@ function showRequestError(error: unknown) {
 async function submit() {
   if (saving.value) return
   requestError.value = null
-  const upcoming = scheduled.value && new Date(scheduled.value.startsAt).getTime() > Date.now()
-  const keptAppointment = upcoming && values.startsAt === initialStartsAt.value ? scheduled.value?.startsAt : undefined
-  errors.value = validateSiteEvaluation(values, new Date())
+  const now = new Date()
+  const savedStart = scheduled.value?.startsAt
+  const keptAppointment = savedStart && values.startsAt === initialStartsAt.value && new Date(savedStart) > now
+    ? savedStart
+    : undefined
+  errors.value = validateSiteEvaluation({ ...values, startsAt: keptAppointment ?? values.startsAt }, now)
   if (Object.keys(errors.value).length) {
     await focusFirstError()
     return
