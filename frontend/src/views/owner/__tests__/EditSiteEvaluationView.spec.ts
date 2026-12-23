@@ -84,7 +84,8 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     expect(wrapper.find('[data-test="assign-current"]').text()).toContain('Camille Martin')
     expect((wrapper.find('input[value="7"]').element as HTMLInputElement).checked).toBe(true)
     const saved = new Date(scheduled.startsAt)
-    expect(wrapper.get('#startsAt').text()).toBe(new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(saved))
+    expect(wrapper.get<HTMLInputElement>('#startsAt').element.value)
+      .toBe(new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(saved))
     expect(wrapper.get<HTMLInputElement>('#startsAt-time').element.value)
       .toBe(`${saved.getHours()} h ${toLocalInputValue(saved).slice(-2)}`)
     expect(wrapper.find('button[type="submit"]').text()).toBe('Enregistrer les changements')
@@ -131,6 +132,12 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     await flushPromises()
 
     expect(wrapper.find('#startsAt-error').exists()).toBe(true)
+    expect(changeMock).not.toHaveBeenCalled()
+
+    await wrapper.get('#startsAt-time').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('#startsAt-error').text()).toBe('Choisissez une date et une heure à venir.')
     expect(changeMock).not.toHaveBeenCalled()
   })
 

@@ -753,11 +753,14 @@
     }
   },
   "datePicker": {
-    "choose": "Choisir une date",
+    "placeholder": "JJ-MM-AAAA",
+    "openCalendar": "Ouvrir le calendrier",
+    "closeCalendar": "Fermer le calendrier",
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "month": "Mois",
-    "year": "Année"
+    "year": "Année",
+    "otherYear": "Autre année…"
   },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
@@ -777,7 +780,7 @@
     "startsAtTime": "Heure de début",
     "startsAtTimeHint": "Format 24 h, par exemple 15 h 40.",
     "startsAtTimePlaceholder": "HH h MM",
-    "startsAtHint": "Choisissez une date à venir.",
+    "startsAtHint": "Choisissez une date à venir ou saisissez-la au format JJ-MM-AAAA.",
     "noSubcontractor": "Aucun sous-traitant actif. Ajoutez un sous-traitant avant d’assigner une évaluation.",
     "submit": "Assigner l’évaluation",
     "saving": "Assignation en cours…",
@@ -800,6 +803,7 @@
     "startsAt": {
       "required": "Choisissez une date et une heure.",
       "past": "Choisissez une date et une heure à venir.",
+      "dateFormat": "Saisissez une date valide au format JJ-MM-AAAA.",
       "format": "Entrez une heure de début valide, par exemple 15 h 40."
     },
     "subcontractor": {

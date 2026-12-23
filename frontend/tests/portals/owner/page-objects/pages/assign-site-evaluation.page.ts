@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 
 export class AssignSiteEvaluationPage {
   readonly date: Locator
+  readonly calendarToggle: Locator
   readonly time: Locator
   readonly calendar: Locator
   readonly submitButton: Locator
@@ -11,6 +12,7 @@ export class AssignSiteEvaluationPage {
 
   constructor(private readonly page: Page) {
     this.date = page.locator('#startsAt')
+    this.calendarToggle = page.locator('#startsAt-calendar-toggle')
     this.time = page.locator('#startsAt-time')
     this.calendar = page.locator('#startsAt-calendar')
     this.submitButton = page.locator('form button[type="submit"]')
@@ -24,13 +26,12 @@ export class AssignSiteEvaluationPage {
   }
 
   async pickDate(date: Date) {
-    await this.date.click()
-    const year = this.calendar.getByRole('spinbutton')
+    await this.calendarToggle.click()
+    const year = this.calendar.getByRole('combobox', { name: 'Année' })
     if (await year.inputValue() !== String(date.getFullYear())) {
-      await year.fill(String(date.getFullYear()))
-      await year.press('Tab')
+      await year.selectOption(String(date.getFullYear()))
     }
-    await this.calendar.getByRole('combobox').selectOption(String(date.getMonth()))
+    await this.calendar.getByRole('combobox', { name: 'Mois' }).selectOption(String(date.getMonth()))
     const label = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(date)
     await this.calendar.getByRole('button', { name: label, exact: true }).click()
   }

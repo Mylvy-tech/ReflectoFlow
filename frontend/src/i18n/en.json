@@ -750,11 +750,14 @@
     }
   },
   "datePicker": {
-    "choose": "Choose a date",
+    "placeholder": "DD-MM-YYYY",
+    "openCalendar": "Open calendar",
+    "closeCalendar": "Close calendar",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "month": "Month",
-    "year": "Year"
+    "year": "Year",
+    "otherYear": "Other year…"
   },
   "siteEvaluation": {
     "editTitle": "Change the evaluation",
@@ -774,7 +777,7 @@
     "startsAtTime": "Start time",
     "startsAtTimeHint": "Use a 12-hour time, for example 3:40 p.m.",
     "startsAtTimePlaceholder": "h:mm a.m. / p.m.",
-    "startsAtHint": "Choose a future date.",
+    "startsAtHint": "Choose a future date or type it as DD-MM-YYYY.",
     "noSubcontractor": "No active Subcontractor. Add a Subcontractor before assigning an evaluation.",
     "submit": "Assign the evaluation",
     "saving": "Assigning…",
@@ -797,6 +800,7 @@
     "startsAt": {
       "required": "Choose a date and time.",
       "past": "Choose a date and time in the future.",
+      "dateFormat": "Enter a valid date in DD-MM-YYYY format.",
       "format": "Enter a valid start time, for example 3:40 p.m."
     },
     "subcontractor": {

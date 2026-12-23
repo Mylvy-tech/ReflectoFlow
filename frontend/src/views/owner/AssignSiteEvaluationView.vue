@@ -42,6 +42,7 @@ const loading = ref(true)
 const loadError = ref<string | null>(null)
 const values = reactive<Pick<SiteEvaluationForm, 'subcontractorId'>>({ subcontractorId: '' })
 const startDate = ref('')
+const invalidDate = ref(false)
 const timeText = ref('')
 const timeError = ref(false)
 const errors = ref<SiteEvaluationFieldErrors>({})
@@ -125,6 +126,7 @@ watch(() => [props.quoteRequestId, props.siteEvaluationId], async (_ids, _previo
     scheduled.value = subject.scheduled
     values.subcontractorId = ''
     startDate.value = ''
+    invalidDate.value = false
     timeText.value = ''
     initialStartsAt.value = ''
     if (subject.scheduled) {
@@ -189,9 +191,12 @@ async function submit() {
     : undefined
   errors.value = validateSiteEvaluation({ ...values, startsAt: preservedStartsAt ?? startsAt }, now)
   timeError.value = startDate.value >= today.value
-  if (startDate.value && timeText.value.trim() && !time) {
+  if (invalidDate.value) {
+    errors.value.startsAt = 'siteEvaluation.startsAt.dateFormat'
+  } else if (startDate.value && !timeError.value) {
+    errors.value.startsAt = 'siteEvaluation.startsAt.past'
+  } else if (timeError.value && timeText.value.trim() && !time) {
     errors.value.startsAt = 'siteEvaluation.startsAt.format'
-    timeError.value = true
   }
   if (Object.keys(errors.value).length) {
     await focusFirstError()
@@ -301,6 +306,7 @@ async function submit() {
             <LocalDatePicker
               id="startsAt"
               v-model="startDate"
+              v-model:invalid="invalidDate"
               :label="t('siteEvaluation.startsAtDate')"
               :hint="t('siteEvaluation.startsAtHint')"
               :error="timeError ? undefined : fieldError('startsAt')"
