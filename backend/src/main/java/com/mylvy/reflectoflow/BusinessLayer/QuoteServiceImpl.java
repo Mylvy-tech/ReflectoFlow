@@ -83,7 +83,7 @@ public class QuoteServiceImpl implements QuoteService {
 
     @Override
     public Mono<QuoteProjectLink> findProjectLink(String quoteId) {
-        // RFS-19 will resolve the public Quote UUID here once it is available.
+        // RFS-19 calls this during the approval with the internal quote ID (quotes have no public ID).
         return Mono.fromCallable(() -> Integer.valueOf(quoteId))
                 .flatMap(quoteRepository::findById)
                 .flatMap(quote -> siteEvaluationRepository.findById(quote.getSiteEvaluationId())
