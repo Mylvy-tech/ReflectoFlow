@@ -1,5 +1,5 @@
 import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
-import { shallowRef } from 'vue'
+import { nextTick, shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Account, accountSessionKey } from '@/auth/accountSession'
 import fr from '@/i18n/fr.json'
@@ -36,8 +36,9 @@ const request: NewQuoteRequest = {
 
 const owner: Account = { role: 'OWNER', name: 'Leslie N.' }
 
-function mountView(token: string | null = 'owner-token') {
+function mountView(token: string | null = 'owner-token', attachTo?: HTMLElement) {
   return mount(AssignSiteEvaluationView, {
+    attachTo,
     props: { quoteRequestId: 'request-1' },
     global: {
       plugins: [i18n],
@@ -53,15 +54,19 @@ function mountView(token: string | null = 'owner-token') {
   })
 }
 
-async function fillAndSubmit(wrapper: ReturnType<typeof mountView>, startsAt = '2099-01-15T09:00') {
+async function fillAndSubmit(wrapper: ReturnType<typeof mountView>, time = '9 h 00') {
   await wrapper.find('input[name="subcontractorId"][value="7"]').setValue(true)
-  await wrapper.find('#startsAt').setValue(startsAt)
+  await wrapper.get('#startsAt-calendar-toggle').trigger('click')
+  await wrapper.get('[aria-current="date"]').trigger('click')
+  await wrapper.get('#startsAt-time').setValue(time)
   await wrapper.find('form').trigger('submit')
   await flushPromises()
 }
 
 describe('AssignSiteEvaluationView', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2099, 0, 15, 8, 25))
     i18n.global.locale.value = 'fr'
     getRequestMock.mockResolvedValue(request)
     listMock.mockResolvedValue([
@@ -72,6 +77,7 @@ describe('AssignSiteEvaluationView', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   it('shows the request and the active Subcontractors', async () => {
@@ -116,7 +122,7 @@ describe('AssignSiteEvaluationView', () => {
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toEqual({ name: 'owner-new-quote-requests' })
   })
 
-  it('asks for the fields and sends nothing when the form is empty', async () => {
+  it('rejects missing or impossible dates and reads typed dates as day, month, year', async () => {
     const wrapper = mountView()
     await flushPromises()
 
@@ -126,15 +132,31 @@ describe('AssignSiteEvaluationView', () => {
     expect(wrapper.find('#subcontractorId-error').text()).toBe('Choisissez un sous-traitant.')
     expect(wrapper.find('#startsAt-error').text()).toBe('Choisissez une date et une heure.')
     expect(assignMock).not.toHaveBeenCalled()
+
+    await wrapper.get('#startsAt').setValue('31-02-2099')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('#startsAt-error').text()).toBe('Saisissez une date valide au format JJ-MM-AAAA.')
+    expect(assignMock).not.toHaveBeenCalled()
+
+    const date = wrapper.get<HTMLInputElement>('#startsAt')
+    expect(date.attributes('placeholder')).toBe('JJ-MM-AAAA')
+    await date.setValue('03-08-2099')
+    await date.trigger('blur')
+    expect(date.element.value).toBe('3 août 2099')
+    i18n.global.locale.value = 'en'
+    await nextTick()
+    expect(date.attributes('placeholder')).toBe('DD-MM-YYYY')
+    expect(date.element.value).toBe('August 3, 2099')
   })
 
   it('refuses a date in the past before calling the API', async () => {
     const wrapper = mountView()
     await flushPromises()
 
-    await fillAndSubmit(wrapper, '2020-01-15T09:00')
+    await fillAndSubmit(wrapper, '8 h 00')
 
-    expect(wrapper.find('#startsAt-error').text()).toBe('Choisissez une date et une heure à venir.')
+    expect(wrapper.find('#startsAt-time-error').text()).toBe('Choisissez une date et une heure à venir.')
     expect(assignMock).not.toHaveBeenCalled()
   })
 
@@ -231,6 +253,61 @@ describe('AssignSiteEvaluationView', () => {
 
     expect(wrapper.find('h1').text()).toBe('Assign a site evaluation')
     expect(wrapper.find('button[type="submit"]').text()).toBe('Assign the evaluation')
+  })
+
+  it('localizes the open picker and keeps a keyboard-selected future minute on the same day', async () => {
+    const wrapper = mountView('owner-token', document.body)
+    await flushPromises()
+
+    const date = wrapper.get<HTMLInputElement>('input#startsAt')
+    const calendarTrigger = wrapper.get('#startsAt-calendar-toggle')
+    const time = wrapper.get<HTMLInputElement>('#startsAt-time')
+    expect(date.element.required).toBe(true)
+    await date.setValue('15-01-2099')
+    await date.trigger('blur')
+    expect(date.element.value).toBe('15 janvier 2099')
+    await calendarTrigger.trigger('click')
+    const year = wrapper.get<HTMLSelectElement>('select[aria-label="Année"]')
+    await year.setValue('2100')
+    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('janvier 2100')
+    await year.setValue('other')
+    const otherYear = wrapper.get('input[aria-label="Année"]')
+    await otherYear.setValue('2120')
+    await otherYear.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('janvier 2120')
+    expect(assignMock).not.toHaveBeenCalled()
+    await wrapper.get('select[aria-label="Année"]').setValue('2099')
+    await wrapper.get('[aria-current="date"]').trigger('keydown', { key: 'ArrowRight' })
+    await wrapper.get('button[tabindex="0"][data-date="2099-01-16"]').trigger('keydown', { key: 'ArrowLeft' })
+    await wrapper.get('[aria-current="date"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(document.activeElement).toBe(time.element)
+    expect(time.attributes('aria-describedby')).toBe('startsAt-time-error')
+    expect(wrapper.get('#startsAt-time-error').attributes('role')).toBe('alert')
+    await time.setValue('15 h 40')
+    await calendarTrigger.trigger('click')
+    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('janvier 2099')
+
+    i18n.global.locale.value = 'en'
+    await nextTick()
+    expect(wrapper.get('[role="grid"]').attributes('aria-label')).toBe('January 2099')
+    expect(wrapper.get('[role="grid"]').text()).toContain('Sun')
+    expect(date.element.value).toBe('January 15, 2099')
+    expect(time.element.value).toBe('3:40 p.m.')
+    await wrapper.get('[aria-current="date"]').trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[role="grid"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(calendarTrigger.element)
+    expect(calendarTrigger.attributes('aria-label')).toContain('January 15, 2099')
+    assignMock.mockRejectedValueOnce(new ApiError('network'))
+    await wrapper.get('input[value="7"]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(assignMock).toHaveBeenCalledWith('request-1', {
+      subcontractorId: 7,
+      startsAt: new Date(2099, 0, 15, 15, 40).toISOString(),
+    }, 'owner-token', 'en')
+    wrapper.unmount()
   })
 })
 

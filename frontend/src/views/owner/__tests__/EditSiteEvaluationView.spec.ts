@@ -72,6 +72,7 @@ describe('AssignSiteEvaluationView in edit mode', () => {
 
   afterEach(() => {
     vi.clearAllMocks()
+    vi.useRealTimers()
   })
 
   it('shows the current assignment and prefills the form', async () => {
@@ -82,18 +83,25 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     expect(wrapper.find('h1').text()).toBe('Modifier l’évaluation')
     expect(wrapper.find('[data-test="assign-current"]').text()).toContain('Camille Martin')
     expect((wrapper.find('input[value="7"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.find('#startsAt').element as HTMLInputElement).value)
-      .toBe(toLocalInputValue(new Date(scheduled.startsAt)))
+    const saved = new Date(scheduled.startsAt)
+    expect(wrapper.get<HTMLInputElement>('#startsAt').element.value)
+      .toBe(new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(saved))
+    expect(wrapper.get<HTMLInputElement>('#startsAt-time').element.value)
+      .toBe(`${saved.getHours()} h ${toLocalInputValue(saved).slice(-2)}`)
     expect(wrapper.find('button[type="submit"]').text()).toBe('Enregistrer les changements')
   })
 
-  it('reassigns the evaluation at exactly the same time and confirms the change', async () => {
+  it('reassigns an evaluation that starts later this minute without dropping its seconds', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2099-01-15T14:00:05Z'))
+    const upcoming = { ...scheduled, startsAt: '2099-01-15T14:00:40Z' }
+    getMock.mockResolvedValue(upcoming)
     changeMock.mockResolvedValue({
       quoteRequestId: 'request-1',
       quoteRequestStatus: 'EVALUATION_SCHEDULED',
       subcontractorId: 8,
       subcontractorName: 'Jules Tremblay',
-      startsAt: scheduled.startsAt,
+      startsAt: upcoming.startsAt,
       endsAt: scheduled.endsAt,
     })
     const wrapper = mountView()
@@ -105,7 +113,7 @@ describe('AssignSiteEvaluationView in edit mode', () => {
 
     expect(changeMock).toHaveBeenCalledWith(5, {
       subcontractorId: 8,
-      startsAt: scheduled.startsAt,
+      startsAt: upcoming.startsAt,
     }, 'owner-token', 'fr')
     const success = wrapper.find('[data-test="assign-success"]')
     expect(success.text()).toContain('Évaluation modifiée')
@@ -124,6 +132,12 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     await flushPromises()
 
     expect(wrapper.find('#startsAt-error').exists()).toBe(true)
+    expect(changeMock).not.toHaveBeenCalled()
+
+    await wrapper.get('#startsAt-time').setValue('')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('#startsAt-error').text()).toBe('Choisissez une date et une heure à venir.')
     expect(changeMock).not.toHaveBeenCalled()
   })
 
