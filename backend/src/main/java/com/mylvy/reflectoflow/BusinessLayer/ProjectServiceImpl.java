@@ -37,6 +37,16 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    public Mono<Project> findInstallationJob(int quoteId) {
+        return projects.findByQuoteId(quoteId);
+    }
+
+    @Override
+    public Mono<Boolean> markScheduled(int projectId) {
+        return projects.markScheduled(projectId).map(updated -> updated == 1);
+    }
+
+    @Override
     public Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling() {
         return projects.findAllByStatusOrderByIdDesc(ProjectStatus.CREATED)
                 .collectList()

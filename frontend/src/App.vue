@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UserButton, updateClerkOptions } from '@clerk/vue'
+import { updateClerkOptions } from '@clerk/vue'
 
 import { computed, inject, provide, watch, watchEffect } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
@@ -66,7 +66,7 @@ function setLanguage(language: 'fr' | 'en') {
 const startPage: Record<Role, string> = {
   OWNER: 'owner-dashboard',
   SUBCONTRACTOR: 'subcontractor-work',
-  CLIENT: 'quote-request',
+  CLIENT: 'client-dashboard',
 }
 
 watch(
@@ -120,11 +120,11 @@ watch(
     Owner and Subcontractor pages (meta.portal) keep their own header.
   -->
   <div :class="{ 'site-layout': !route.meta.portal }">
-    <SiteHeader v-if="!route.meta.portal" @language="setLanguage">
-      <template v-if="isLoaded && isSignedIn" #account>
-        <UserButton />
-      </template>
-    </SiteHeader>
+    <SiteHeader
+      v-if="!route.meta.portal"
+      :signed-in="isLoaded && isSignedIn || !!testSession?.account.value"
+      @language="setLanguage"
+    />
 
     <!-- The home page is public: it never waits for Clerk -->
     <RouterView v-if="route.meta.siteLayout" />

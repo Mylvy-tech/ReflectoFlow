@@ -17,5 +17,6 @@ public record ClientQuoteResponseModel(
         BigDecimal totalAmount,
         Instant sentAt,
         Instant expiresAt,
-        Instant respondedAt) {
+        Instant respondedAt,
+        boolean installationScheduled) {
 }

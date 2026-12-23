@@ -31,6 +31,7 @@ const SENT: ClientQuote = {
   sentAt: '2026-12-18T15:00:00Z',
   expiresAt: '2027-01-17T15:00:00Z',
   respondedAt: null,
+  installationScheduled: false,
 }
 const ACCEPTED: ClientQuote = { ...SENT, status: 'ACCEPTED', respondedAt: '2026-12-21T15:00:00Z' }
 
@@ -89,12 +90,30 @@ describe('ClientQuoteView (US-18)', () => {
     await approve(page)
 
     expect(approveMock).toHaveBeenCalledWith(56, 'client-token', 'fr')
+    expect(page.getComponent(RouterLinkStub).text()).toBe('Rendez-vous d’installation')
+    expect(page.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'client-schedule', params: { quoteId: 56 },
+    })
     expect(page.get('[data-test="client-quote-status"]').text()).toBe('Acceptée')
     expect(page.get('[data-test="client-quote-accepted"]').text()).toContain('Soumission acceptée le 21 décembre 2026.')
     expect(page.get('[data-test="client-quote-next-step"]').text()).toBe(
       'Prochaine étape : choisir une date pour votre installation.',
     )
     expect(page.find('[data-test="client-quote-approve"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['fr', 'Mes rendez-vous'],
+    ['en', 'My appointments'],
+  ])('links a scheduled installation to the dashboard without prompting for a date (%s)', async (locale, label) => {
+    getMock.mockResolvedValue({ ...ACCEPTED, installationScheduled: true })
+
+    const page = await mountPage(locale)
+    const link = page.getComponent(RouterLinkStub)
+
+    expect(link.text()).toBe(label)
+    expect(link.props('to')).toEqual({ name: 'client-dashboard' })
+    expect(page.find('[data-test="client-quote-next-step"]').exists()).toBe(false)
   })
 
   // A double click sends one approval only

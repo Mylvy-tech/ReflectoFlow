@@ -23,7 +23,6 @@ vi.mock('@clerk/vue', () => ({
   useUser: () => ({ user: shallowRef(null) }),
   updateClerkOptions,
   SignIn: { template: '<div />' },
-  UserButton: { template: '<div data-test="user-button" />' },
 }))
 
 beforeEach(() => {
@@ -69,7 +68,7 @@ it('shows "Mon espace" to a Visitor who is not signed in', async () => {
   const app = await mountAppAt('/quote-request')
   try {
     expect(app.get('[data-test="site-account"]').attributes('href')).toBe('/sign-in')
-    expect(app.find('[data-test="user-button"]').exists()).toBe(false)
+    expect(app.find('[data-test="site-sign-out"]').exists()).toBe(false)
   } finally {
     app.unmount()
   }

@@ -42,11 +42,27 @@ const router = createRouter({
       meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
     },
     {
+      path: '/client',
+      name: 'client-dashboard',
+      component: () => import('../views/client/ClientDashboardView.vue'),
+      meta: { allowedRoles: ['CLIENT'] },
+    },
+    {
       // US-18: a signed-in Client reads and approves their quote
       path: '/client/quotes/:quoteId(\\d+)',
       name: 'client-quote',
       component: () => import('../views/client/ClientQuoteView.vue'),
       props: (route: RouteLocationNormalized) => ({ quoteId: Number(route.params.quoteId) }),
+      meta: { allowedRoles: ['CLIENT'], formPage: true },
+    },
+    {
+      path: '/client/quotes/:quoteId(\\d+)/schedule',
+      name: 'client-schedule',
+      component: () => import('../views/client/ScheduleView.vue'),
+      props: (route: RouteLocationNormalized) => ({
+        quoteId: Number(route.params.quoteId),
+        fromAppointments: route.query.from === 'appointments',
+      }),
       meta: { allowedRoles: ['CLIENT'], formPage: true },
     },
     {
