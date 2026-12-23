@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.support;
 
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClerkEmailInUseException;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -24,6 +25,11 @@ public class SubcontractorTestConfiguration {
     public static final String OWNER_TOKEN = "rfs72-test-owner";
     public static final String SUBCONTRACTOR_TOKEN = "rfs72-test-subcontractor";
     public static final String SUBCONTRACTOR_CLERK_USER_ID = "user_rfs72_test_subcontractor";
+    // US-18: a signed-in Client. The emails match testClient in frontend/tests/shared/data/accountDetails.ts
+    public static final String CLIENT_TOKEN = "rfs19-test-client";
+    public static final String CLIENT_CLERK_USER_ID = "user_rfs19_test_client";
+    static final List<String> CLIENT_EMAILS =
+            List.of("e2e-client-chromium@example.com", "e2e-client-mobile-safari@example.com");
 
     @Bean
     @Primary
@@ -37,6 +43,9 @@ public class SubcontractorTestConfiguration {
             } else if (SUBCONTRACTOR_TOKEN.equals(token)) {
                 role = "SUBCONTRACTOR";
                 userId = SUBCONTRACTOR_CLERK_USER_ID;
+            } else if (CLIENT_TOKEN.equals(token)) {
+                role = "CLIENT";
+                userId = CLIENT_CLERK_USER_ID;
             } else {
                 return Mono.error(new BadJwtException("Unknown test session token"));
             }
@@ -55,6 +64,8 @@ public class SubcontractorTestConfiguration {
         var delivered = new ConcurrentHashMap<String, TestInvitation>();
         var failedFirstDelivery = ConcurrentHashMap.<Integer>newKeySet();
         when(invitations.findSubcontractorIdentity(anyString())).thenReturn(Mono.empty());
+        when(invitations.findVerifiedEmails(anyString())).thenReturn(Mono.just(List.of()));
+        when(invitations.findVerifiedEmails(CLIENT_CLERK_USER_ID)).thenReturn(Mono.just(CLIENT_EMAILS));
         when(invitations.hasEmailInUse(anyString())).thenAnswer(call -> {
             String email = call.getArgument(0);
             if (email.endsWith("@lookup-unavailable.example.com")) {

@@ -39,3 +39,14 @@ export async function insertQuote(siteEvaluationId: number, status: 'DRAFT' | 'S
   )
   return quote.id
 }
+
+// US-18: what the database holds after the Client answers
+export async function findQuoteDecision(quoteId: number) {
+  const [quote] = await query<{ status: string; responded_at: Date | null; jobs: number }>(
+    `SELECT status, responded_at, (SELECT COUNT(*)::int FROM projects WHERE quote_id = quotes.id) AS jobs
+     FROM quotes WHERE id = $1`,
+    [quoteId],
+  )
+  if (!quote) throw new Error(`Quote ${quoteId} does not exist.`)
+  return quote
+}

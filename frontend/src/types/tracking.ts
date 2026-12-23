@@ -29,6 +29,9 @@ export interface TrackedQuote {
   // When the quote was sent, and the last day it can be approved
   sentAt: string
   expiresAt: string
+  // US-18: for the "Sign in to approve" link, and SENT, ACCEPTED or EXPIRED
+  quoteId: number
+  status: 'SENT' | 'ACCEPTED' | 'EXPIRED'
 }
 
 export interface TrackedQuoteLine {

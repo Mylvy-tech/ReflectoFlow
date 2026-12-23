@@ -81,7 +81,7 @@ class TrackingProgressServiceImplTest {
                 new BigDecimal("0.0500"), new BigDecimal("22.50"),
                 new BigDecimal("0.09975"), new BigDecimal("44.89"),
                 new BigDecimal("517.39"), new BigDecimal("2.00"), new BigDecimal("75.00"), QUOTE_CREATED_AT,
-                sent ? SENT_AT : null, sent ? EXPIRES_AT : null);
+                sent ? SENT_AT : null, sent ? EXPIRES_AT : null, null);
     }
 
     private void evaluationIs(SiteEvaluation evaluation) {

@@ -469,6 +469,28 @@
       "message": "You do not have permission to access this page."
     }
   },
+  "clientQuote": {
+    "title": "Your quote",
+    "loading": "Loading your quote…",
+    "denied": "This quote is not linked to your account. Sign in with the email address you used for the quote request.",
+    "notFound": "This quote cannot be found.",
+    "loadError": "Your quote could not be loaded. Please try again later.",
+    "approve": "Approve the quote",
+    "approving": "Approving…",
+    "acceptedOn": "Quote accepted on {date}.",
+    "nextStep": "Next step: choose a date for your installation.",
+    "expired": "This quote has expired. Please send a new quote request.",
+    "newRequest": "Send a new quote request",
+    "status": {
+      "SENT": "Waiting for your answer",
+      "ACCEPTED": "Accepted",
+      "EXPIRED": "Expired"
+    },
+    "approvalErrors": {
+      "notOpen": "This quote was already answered or withdrawn. It was not changed.",
+      "tryLater": "Your approval could not be saved right now. Please try again later."
+    }
+  },
   "tracking": {
     "loading": "Loading your request...",
     "title": "Your quote request",
@@ -490,6 +512,8 @@
     "quotePreparing": "We are preparing your quote. It will appear here as soon as it is sent.",
     "quote": {
       "title": "Your quote",
+      "signInToApprove": "Sign in to approve this quote",
+      "accepted": "You accepted this quote.",
       "sentOn": "Sent on {date}",
       "validUntil": "Valid until {date}",
       "film": "Film",

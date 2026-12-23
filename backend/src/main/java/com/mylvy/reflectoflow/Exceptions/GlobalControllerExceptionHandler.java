@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.Exceptions;
 
 import com.mylvy.reflectoflow.Exceptions.Exceptions.*;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -108,6 +109,15 @@ public class GlobalControllerExceptionHandler {
     public HttpErrorInfo handleSubcontractorAccountCheckUnavailable(ServerWebExchange exchange) {
         return new HttpErrorInfo(SERVICE_UNAVAILABLE, exchange.getRequest().getPath().value(),
                 translate("subcontractor.account.checkUnavailable", localeOf(exchange)));
+    }
+
+    // US-18: a quote the Client cannot open or approve. The status and the message come from the reason.
+    @ExceptionHandler(ClientQuoteException.class)
+    public ResponseEntity<HttpErrorInfo> handleClientQuote(ServerWebExchange exchange, ClientQuoteException ex) {
+        var reason = ex.reason();
+        return ResponseEntity.status(reason.status()).body(new HttpErrorInfo(reason.status(),
+                exchange.getRequest().getPath().value(), translate(reason.messageKey(), localeOf(exchange)),
+                reason.messageKey()));
     }
 
     // Missing or invalid fields: 400 with the list of invalid fields and one message for each

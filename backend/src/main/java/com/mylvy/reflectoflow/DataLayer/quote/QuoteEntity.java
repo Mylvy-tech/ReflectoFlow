@@ -66,4 +66,7 @@ public class QuoteEntity {
     private Instant sentAt;
     @Column("expires_at")
     private Instant expiresAt;
+    // US-18: when the Client approved the quote (empty until then)
+    @Column("responded_at")
+    private Instant respondedAt;
 }

@@ -42,6 +42,14 @@ const router = createRouter({
       meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
     },
     {
+      // US-18: a signed-in Client reads and approves their quote
+      path: '/client/quotes/:quoteId(\\d+)',
+      name: 'client-quote',
+      component: () => import('../views/client/ClientQuoteView.vue'),
+      props: (route: RouteLocationNormalized) => ({ quoteId: Number(route.params.quoteId) }),
+      meta: { allowedRoles: ['CLIENT'], formPage: true },
+    },
+    {
       path: '/forbidden',
       name: 'forbidden',
       component: () => import('../views/ForbiddenView.vue'),

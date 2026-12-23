@@ -93,6 +93,60 @@ class ClerkInvitationClientUnitTest {
         });
     }
 
+    // US-18: a Client owns a quote through a verified email. Fails if an unverified address is accepted:
+    // anyone could then type someone else's email in their account and read their quote.
+    @Test
+    void findVerifiedEmailsKeepsOnlyTheVerifiedAddressesOfTheAccount() {
+        StepVerifier.create(clerkAnswering(json(HttpStatus.OK, """
+                        {"id":"user_client",
+                         "email_addresses":[
+                             {"email_address":"victim@example.com","verification":{"status":"unverified"}},
+                             {"email_address":"client@example.com","verification":{"status":"verified"}}
+                         ]}
+                        """)).findVerifiedEmails("user_client"))
+                .expectNext(List.of("client@example.com"))
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    // US-18: an account that does not exist, or the profile of someone else, owns nothing
+    @Test
+    void findVerifiedEmailsIsEmptyForAnUnknownOrDifferentAccount() {
+        StepVerifier.create(clerkAnswering(ClientResponse.create(HttpStatus.NOT_FOUND).build())
+                        .findVerifiedEmails("user_client"))
+                .expectNext(List.of())
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+
+        StepVerifier.create(clerkAnswering(json(HttpStatus.OK, """
+                        {"id":"user_other",
+                         "email_addresses":[
+                             {"email_address":"other@example.com","verification":{"status":"verified"}}
+                         ]}
+                        """)).findVerifiedEmails("user_client"))
+                .expectNext(List.of())
+                .expectComplete()
+                .verify(Duration.ofSeconds(5));
+    }
+
+    // US-18: Clerk is down, or the key is missing: an error, never "this Client has no email"
+    @Test
+    void findVerifiedEmailsFailsWhenClerkCannotAnswer() {
+        StepVerifier.create(clerkAnswering(ClientResponse.create(HttpStatus.SERVICE_UNAVAILABLE).build())
+                        .findVerifiedEmails("user_client"))
+                .expectError(ClerkInvitationException.class)
+                .verify(Duration.ofSeconds(5));
+
+        StepVerifier.create(new ClerkInvitationClient(WebClient.create(), "").findVerifiedEmails("user_client"))
+                .expectError(ClerkInvitationException.class)
+                .verify(Duration.ofSeconds(5));
+    }
+
+    private static ClerkInvitationClient clerkAnswering(ClientResponse answer) {
+        return new ClerkInvitationClient(
+                WebClient.builder().exchangeFunction(request -> Mono.just(answer)).build(), "test-key");
+    }
+
     @Test
     void repeatedAccountLookupFailuresDoNotPauseOwnerEmailChecks() {
         var client = WebClient.builder()

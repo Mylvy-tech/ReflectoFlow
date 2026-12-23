@@ -26,7 +26,6 @@ import reactor.core.publisher.Mono;
 public class TrackingProgressServiceImpl implements TrackingProgressService {
 
     // The only quote status that lets the Visitor see amounts (AC 3). DRAFT and REVIEWED stay hidden (AC 4).
-    static final String SENT = "SENT";
 
     private final SiteEvaluationRepository siteEvaluationRepository;
     private final QuoteRepository quoteRepository;
@@ -63,7 +62,8 @@ public class TrackingProgressServiceImpl implements TrackingProgressService {
             return Mono.just(Optional.empty());
         }
         return quoteRepository.findBySiteEvaluationId(evaluation.get().id())
-                .filter(quote -> SENT.equals(quote.getStatus()))
+                // US-18: an accepted or expired quote was sent too, so it stays on the page
+                .filter(quote -> ClientQuoteServiceImpl.VISIBLE_TO_CLIENT.contains(quote.getStatus()))
                 .flatMap(quote -> quoteLineRepository.findAllByQuoteId(quote.getId())
                         .collectList()
                         .map(lines -> Optional.of(new SentQuote(quote, lines))))
@@ -127,6 +127,6 @@ public class TrackingProgressServiceImpl implements TrackingProgressService {
                 .toList();
         return new TrackingQuoteModel(lines, quote.getLabourAmount(), quote.getSubtotal(),
                 quote.getGstAmount(), quote.getQstAmount(), quote.getTotalAmount(),
-                quote.getSentAt(), quote.getExpiresAt());
+                quote.getSentAt(), quote.getExpiresAt(), quote.getId(), quote.getStatus());
     }
 }

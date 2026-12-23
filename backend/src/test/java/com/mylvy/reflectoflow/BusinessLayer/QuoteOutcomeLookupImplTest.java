@@ -18,6 +18,8 @@ import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -101,6 +103,23 @@ class QuoteOutcomeLookupImplTest {
                     assertEquals(quote.getSentAt(), outcome.sentQuote().sentAt());
                     assertEquals(quote.getExpiresAt(), outcome.sentQuote().expiresAt());
                     assertNull(outcome.draftQuote());
+                })
+                .verifyComplete();
+    }
+
+    // US-18: after the Client answers, the Subcontractor must still see that the quote was sent.
+    // Fails if an accepted or expired quote goes back to "not sent".
+    @ParameterizedTest
+    @ValueSource(strings = {"ACCEPTED", "EXPIRED"})
+    void findQuoteOutcomeStaysSentAfterTheClientAnswers(String status) {
+        quote.setStatus(status);
+        when(quoteRepository.findBySiteEvaluationId(SITE_EVALUATION_ID))
+                .thenReturn(Mono.just(quote));
+
+        StepVerifier.create(quoteOutcomeLookup.findQuoteOutcome(SITE_EVALUATION_ID))
+                .assertNext(outcome -> {
+                    assertEquals(QuoteOutcomeStatus.SENT, outcome.status());
+                    assertEquals(QUOTE_ID, outcome.sentQuote().quoteId());
                 })
                 .verifyComplete();
     }

@@ -73,6 +73,7 @@ public class SecurityConfig {
                         .hasRole(Role.SUBCONTRACTOR.name())
                         .pathMatchers("/api/subcontractors/me/**").hasRole(Role.SUBCONTRACTOR.name())
                         .pathMatchers("/api/site-evaluations/**").hasRole(Role.SUBCONTRACTOR.name())
+                        .pathMatchers("/api/client/**").hasRole(Role.CLIENT.name())
                         .pathMatchers("/api/subcontractors", "/api/subcontractors/**").hasRole(Role.OWNER.name())
                         .anyExchange().authenticated()
                 )

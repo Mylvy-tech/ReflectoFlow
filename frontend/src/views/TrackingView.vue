@@ -185,6 +185,19 @@ const appointment = computed(() => {
             </tfoot>
           </table>
         </div>
+
+        <!-- US-18: a sent quote is approved from the Client's account (sign-in first if needed) -->
+        <RouterLink
+          v-if="request.quote.status === 'SENT'"
+          class="approve-link"
+          :to="{ name: 'client-quote', params: { quoteId: request.quote.quoteId } }"
+          data-test="tracking-quote-approve"
+        >
+          {{ t('tracking.quote.signInToApprove') }}
+        </RouterLink>
+        <p v-else-if="request.quote.status === 'ACCEPTED'" class="accepted" data-test="tracking-quote-accepted">
+          {{ t('tracking.quote.accepted') }}
+        </p>
       </section>
     </section>
 
@@ -349,6 +362,30 @@ h2 {
   gap: 4px 16px;
   margin-bottom: 12px;
   color: var(--color-heading);
+}
+
+.approve-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: #c7a66a;
+  color: #142f43;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.approve-link:focus-visible {
+  outline: 3px solid #142f43;
+  outline-offset: 2px;
+}
+
+.accepted {
+  margin-top: 16px;
+  font-weight: 600;
+  color: #1d5a2c;
 }
 
 .table-scroll {

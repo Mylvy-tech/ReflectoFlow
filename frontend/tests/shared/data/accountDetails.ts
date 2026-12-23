@@ -15,3 +15,11 @@ export const testLinkedSubcontractor = {
   email: 'e2e-linked-subcontractor@example.com',
   clerkUserId: 'user_rfs72_test_subcontractor',
 } as const
+
+// US-18: the signed-in Client. The test API gives this account one verified email per browser,
+// so the two browsers can run at the same time without deleting each other's data.
+export const testClient = {
+  role: 'CLIENT',
+  name: 'E2E Client',
+  emailFor: (browser: string) => `e2e-client-${browser}@example.com`,
+} as const

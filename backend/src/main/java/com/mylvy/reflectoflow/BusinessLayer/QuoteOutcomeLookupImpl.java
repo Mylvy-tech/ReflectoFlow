@@ -34,7 +34,9 @@ public class QuoteOutcomeLookupImpl implements QuoteOutcomeLookup {
     public Mono<QuoteOutcomeResponseDTO> findQuoteOutcome(int siteEvaluationId) {
         return quoteRepository.findBySiteEvaluationId(siteEvaluationId)
                 .flatMap(quote -> {
-                    if ("SENT".equals(quote.getStatus())) {
+                    // US-18: a quote the Client accepted, or that expired, was still sent
+                    if (quote.getStatus() != null
+                            && ClientQuoteServiceImpl.VISIBLE_TO_CLIENT.contains(quote.getStatus())) {
                         return Mono.just(toSentOutcome(quote));
                     }
 

@@ -123,7 +123,11 @@ async function requestJson<ResponseBody>(
   if (response.status === 409) {
     const conflict = await validationError(response)
     if (conflict.fieldErrors.length) throw conflict
+    // US-18: a conflict without fields (the quote was already answered) keeps its code
+    throw new ApiError('server', [], conflict.code)
   }
+  // US-18: the quote expired
+  if (response.status === 410) throw new ApiError('expired')
   if (token && (response.status === 401 || response.status === 403)) {
     throw new ApiError('permission')
   }
@@ -151,5 +155,5 @@ async function validationError(response: Response): Promise<ApiError> {
     const code = 'code' in entry && typeof entry.code === 'string' ? entry.code : undefined
     return [{ field: entry.field, message: entry.message, code }]
   })
-  return new ApiError('validation', errors)
+  return new ApiError('validation', errors, typeof body?.code === 'string' ? body.code : undefined)
 }

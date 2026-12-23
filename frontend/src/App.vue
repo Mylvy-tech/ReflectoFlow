@@ -5,6 +5,7 @@ import { computed, inject, provide, watch, watchEffect } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import { safeReturnPath } from '@/auth/signInReturn'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
@@ -88,7 +89,9 @@ watch(
 
     if (!isSignedIn.value) {
       if (route.meta.allowAnonymous !== true) {
-        await router.replace('/sign-in')
+        // US-18: a Client page (their quote) is opened again after sign-in
+        const back = safeReturnPath(route.fullPath)
+        await router.replace(back ? { name: 'sign-in', query: { redirect: back } } : '/sign-in')
       }
       return
     }
@@ -97,7 +100,8 @@ watch(
 
     // After sign-in (/start): go to the first page of this role
     if (route.name === 'account-start') {
-      await router.replace({ name: startPage[account.value.role] })
+      const back = account.value.role === 'CLIENT' ? safeReturnPath(route.query.redirect) : null
+      await router.replace(back ?? { name: startPage[account.value.role] })
       return
     }
 
