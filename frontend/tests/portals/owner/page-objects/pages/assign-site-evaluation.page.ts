@@ -1,27 +1,48 @@
 import type { Locator, Page } from '@playwright/test'
 
 export class AssignSiteEvaluationPage {
-  readonly startsAt: Locator
+  readonly date: Locator
+  readonly time: Locator
+  readonly calendar: Locator
   readonly submitButton: Locator
   readonly success: Locator
   readonly subcontractorError: Locator
   readonly startsAtError: Locator
 
   constructor(private readonly page: Page) {
-    this.startsAt = page.locator('#startsAt')
+    this.date = page.locator('#startsAt')
+    this.time = page.locator('#startsAt-time')
+    this.calendar = page.locator('#startsAt-calendar')
     this.submitButton = page.locator('form button[type="submit"]')
     this.success = page.locator('[data-test="assign-success"]')
     this.subcontractorError = page.locator('#subcontractorId-error')
-    this.startsAtError = page.locator('#startsAt-error')
+    this.startsAtError = page.locator('#startsAt-time-error')
   }
 
   async goto(quoteRequestId: string) {
     await this.page.goto(`/owner/quote-requests/${quoteRequestId}/site-evaluation`)
   }
 
-  async assign(subcontractorName: string, startsAt: string) {
+  async pickDate(date: Date) {
+    await this.date.click()
+    const year = this.calendar.getByRole('spinbutton')
+    if (await year.inputValue() !== String(date.getFullYear())) {
+      await year.fill(String(date.getFullYear()))
+      await year.press('Tab')
+    }
+    await this.calendar.getByRole('combobox').selectOption(String(date.getMonth()))
+    const label = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(date)
+    await this.calendar.getByRole('button', { name: label, exact: true }).click()
+  }
+
+  async assign(subcontractorName: string, startsAt: Date) {
     await this.page.getByRole('radio', { name: subcontractorName }).check()
-    await this.startsAt.fill(startsAt)
+    await this.pickDate(startsAt)
+    await this.time.fill(frenchTime(startsAt))
     await this.submitButton.click()
   }
+}
+
+export function frenchTime(date: Date): string {
+  return `${date.getHours()} h ${String(date.getMinutes()).padStart(2, '0')}`
 }

@@ -749,6 +749,13 @@
 "qst": "QST"
     }
   },
+  "datePicker": {
+    "choose": "Choose a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "month": "Month",
+    "year": "Year"
+  },
   "siteEvaluation": {
     "editTitle": "Change the evaluation",
     "editIntro": "Change the Subcontractor or the date of the evaluation. The Subcontractor concerned will be notified.",
@@ -763,7 +770,10 @@
     "loading": "Loading the request…",
     "subcontractorLabel": "Subcontractor",
     "startsAtSection": "Evaluation date",
-    "startsAtLabel": "Start date and time",
+    "startsAtDate": "Start date",
+    "startsAtTime": "Start time",
+    "startsAtTimeHint": "Use a 12-hour time, for example 3:40 p.m.",
+    "startsAtTimePlaceholder": "h:mm a.m. / p.m.",
     "startsAtHint": "Choose a future date.",
     "noSubcontractor": "No active Subcontractor. Add a Subcontractor before assigning an evaluation.",
     "submit": "Assign the evaluation",
@@ -786,7 +796,8 @@
     },
     "startsAt": {
       "required": "Choose a date and time.",
-      "past": "Choose a date and time in the future."
+      "past": "Choose a date and time in the future.",
+      "format": "Enter a valid start time, for example 3:40 p.m."
     },
     "subcontractor": {
       "notAssignable": "This Subcontractor is no longer available. Choose another Subcontractor.",

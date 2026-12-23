@@ -752,6 +752,13 @@
 "qst": "TVQ"
     }
   },
+  "datePicker": {
+    "choose": "Choisir une date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "month": "Mois",
+    "year": "Année"
+  },
   "siteEvaluation": {
     "editTitle": "Modifier l’évaluation",
     "editIntro": "Changez le sous-traitant ou la date de l’évaluation. Le sous-traitant concerné sera avisé.",
@@ -766,7 +773,10 @@
     "loading": "Chargement de la demande…",
     "subcontractorLabel": "Sous-traitant",
     "startsAtSection": "Date de l’évaluation",
-    "startsAtLabel": "Date et heure de début",
+    "startsAtDate": "Date de début",
+    "startsAtTime": "Heure de début",
+    "startsAtTimeHint": "Format 24 h, par exemple 15 h 40.",
+    "startsAtTimePlaceholder": "HH h MM",
     "startsAtHint": "Choisissez une date à venir.",
     "noSubcontractor": "Aucun sous-traitant actif. Ajoutez un sous-traitant avant d’assigner une évaluation.",
     "submit": "Assigner l’évaluation",
@@ -789,7 +799,8 @@
     },
     "startsAt": {
       "required": "Choisissez une date et une heure.",
-      "past": "Choisissez une date et une heure à venir."
+      "past": "Choisissez une date et une heure à venir.",
+      "format": "Entrez une heure de début valide, par exemple 15 h 40."
     },
     "subcontractor": {
       "notAssignable": "Ce sous-traitant n’est plus disponible. Choisissez un autre sous-traitant.",

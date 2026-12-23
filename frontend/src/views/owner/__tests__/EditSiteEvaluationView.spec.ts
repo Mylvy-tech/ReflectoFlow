@@ -83,8 +83,10 @@ describe('AssignSiteEvaluationView in edit mode', () => {
     expect(wrapper.find('h1').text()).toBe('Modifier l’évaluation')
     expect(wrapper.find('[data-test="assign-current"]').text()).toContain('Camille Martin')
     expect((wrapper.find('input[value="7"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.find('#startsAt').element as HTMLInputElement).value)
-      .toBe(toLocalInputValue(new Date(scheduled.startsAt)))
+    const saved = new Date(scheduled.startsAt)
+    expect(wrapper.get('#startsAt').text()).toBe(new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long' }).format(saved))
+    expect(wrapper.get<HTMLInputElement>('#startsAt-time').element.value)
+      .toBe(`${saved.getHours()} h ${toLocalInputValue(saved).slice(-2)}`)
     expect(wrapper.find('button[type="submit"]').text()).toBe('Enregistrer les changements')
   })
 
