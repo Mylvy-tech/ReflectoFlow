@@ -26,6 +26,9 @@ import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
@@ -56,6 +59,7 @@ class AppointmentIntegrationTest {
     private static final LocalDate DAY = LocalDate.of(2098, 7, 7);
     private static final String DASHBOARD = "/api/client/appointments";
     private static final Instant START = DAY.atTime(8, 0).atZone(ZoneId.of("America/Toronto")).toInstant();
+    private static final Instant NINE = START.plusSeconds(3600);
     private static final Instant AFTERNOON = DAY.atTime(13, 0).atZone(ZoneId.of("America/Toronto")).toInstant();
     @Autowired ApplicationContext context;
     @Autowired QuoteRequestRepository requests;
@@ -94,7 +98,7 @@ class AppointmentIntegrationTest {
         var saved = quotes.save(new QuoteEntity(null, evaluation.id(), "SENT",
                 new BigDecimal("60"), new BigDecimal("40"), new BigDecimal("100"),
                 new BigDecimal("0.05"), new BigDecimal("5"), new BigDecimal("0.09975"),
-                new BigDecimal("9.98"), new BigDecimal("114.98"), BigDecimal.ONE, new BigDecimal("40"),
+                new BigDecimal("9.98"), new BigDecimal("114.98"), new BigDecimal("4"), new BigDecimal("10"),
                 end, end, Instant.parse("2099-01-01T12:00:00Z"), null)).block();
         return new SentQuote(saved.getId(), requestId, evaluation.id());
     }
@@ -168,8 +172,11 @@ class AppointmentIntegrationTest {
         approve(quote);
         client.get().uri(quote.installation() + "?date=" + DAY).exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$.canSchedule").isEqualTo(true)
-                .jsonPath("$.slots.length()").isEqualTo(2)
-                .jsonPath("$.slots[0].startsAt").isEqualTo(START.toString());
+                .jsonPath("$.slots.length()").isEqualTo(6)
+                .jsonPath("$.slots[0].startsAt").isEqualTo(START.toString())
+                .jsonPath("$.slots[1].startsAt").isEqualTo(NINE.toString())
+                .jsonPath("$.slots[1].endsAt").isEqualTo(AFTERNOON.toString())
+                .jsonPath("$.slots[5].startsAt").isEqualTo(AFTERNOON.toString());
         assertThat(jobStatus(quote)).isEqualTo(ProjectStatus.CREATED);
         client.get().uri(quote.path()).exchange().expectStatus().isOk().expectBody()
                 .jsonPath("$.installationScheduled").isEqualTo(false);
@@ -197,6 +204,52 @@ class AppointmentIntegrationTest {
     }
 
     @Test
+    void fractionalQuoteControlsCalendarBookingAndOverlapWithAnotherQuote() {
+        setLabourHours(quote, "2.50");
+        setLabourHours(other, "1.00");
+        approve(quote);
+        approve(other);
+        Instant end = NINE.plusSeconds(9000);
+        client.get().uri(quote.installation() + "?date=" + DAY).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.labourHours").isEqualTo(2.5)
+                .jsonPath("$.slots.length()").isEqualTo(7)
+                .jsonPath("$.slots[1].startsAt").isEqualTo(NINE.toString())
+                .jsonPath("$.slots[1].endsAt").isEqualTo(end.toString())
+                .jsonPath("$.slots[6].startsAt").isEqualTo(AFTERNOON.plusSeconds(3600).toString());
+        conflict(quote.installation(), AFTERNOON.plusSeconds(7200));
+        book(quote.installation(), NINE).expectStatus().isCreated().expectBody()
+                .jsonPath("$.endsAt").isEqualTo(end.toString());
+        client.get().uri(quote.installation()).exchange().expectBody()
+                .jsonPath("$.booked.endsAt").isEqualTo(end.toString());
+        client.get().uri(other.installation() + "?date=" + DAY).exchange().expectBody()
+                .jsonPath("$.slots.length()").isEqualTo(6)
+                .jsonPath("$.slots[0].endsAt").isEqualTo(NINE.toString())
+                .jsonPath("$.slots[1].startsAt").isEqualTo(START.plusSeconds(4 * 3600).toString());
+        conflict(other.installation(), NINE.plusSeconds(7200));
+        book(other.installation(), START).expectStatus().isCreated().expectBody()
+                .jsonPath("$.endsAt").isEqualTo(NINE.toString());
+    }
+
+    @Test
+    void quoteLongerThanOneWorkdayCannotBeBookedAsAShorterVisit() {
+        setLabourHours(quote, "9.50");
+        approve(quote);
+        client.get().uri(quote.installation()).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.canSchedule").isEqualTo(false)
+                .jsonPath("$.labourHours").isEqualTo(9.5)
+                .jsonPath("$.slots").isEmpty();
+        conflict(quote.installation(), START);
+        assertThat(jobStatus(quote)).isEqualTo(ProjectStatus.CREATED);
+        assertThat(appointments.count().block()).isZero();
+    }
+
+    private void setLabourHours(SentQuote fixture, String hours) {
+        var saved = quotes.findById(fixture.id()).block();
+        saved.setLabourHours(new BigDecimal(hours));
+        quotes.save(saved).block();
+    }
+
+    @Test
     void pastOffGridWeekendAndStaleSelectionsLeaveTheJobOpen() {
         approve(quote);
         approve(other);
@@ -208,22 +261,60 @@ class AppointmentIntegrationTest {
                 .jsonPath("$.slots[0].startsAt").isEqualTo(START.toString());
         book(other.installation(), START).expectStatus().isCreated();
         conflict(quote.installation(), START);
+        conflict(quote.installation(), NINE);
         assertThat(appointments.count().block()).isEqualTo(1);
         assertThat(jobStatus(quote)).isEqualTo(ProjectStatus.CREATED);
         client.get().uri(quote.installation() + "?date=" + DAY).exchange().expectBody()
+                .jsonPath("$.slots.length()").isEqualTo(2)
+                .jsonPath("$.slots[0].startsAt").isEqualTo(START.plusSeconds(4 * 3600).toString())
+                .jsonPath("$.slots[1].startsAt").isEqualTo(AFTERNOON.toString());
+    }
+
+    @Test
+    void bookingAtNineBlocksOverlapsAndAllowsAnotherInstallationAtOne() {
+        approve(quote);
+        approve(other);
+        book(quote.installation(), NINE).expectStatus().isCreated().expectBody()
+                .jsonPath("$.startsAt").isEqualTo(NINE.toString())
+                .jsonPath("$.endsAt").isEqualTo(AFTERNOON.toString());
+        conflict(other.installation(), START);
+        conflict(other.installation(), START.plusSeconds(4 * 3600));
+        client.get().uri(other.installation() + "?date=" + DAY).exchange().expectBody()
                 .jsonPath("$.slots.length()").isEqualTo(1)
                 .jsonPath("$.slots[0].startsAt").isEqualTo(AFTERNOON.toString());
+        book(other.installation(), AFTERNOON).expectStatus().isCreated();
     }
 
     @Test
     void concurrentBookingsForTheSameWindowLeaveOneJobOpen() {
+        assertOnlyOneBookingSucceeds(START);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    @EnabledIfEnvironmentVariable(named = "SPRING_R2DBC_URL", matches = "r2dbc:postgresql:.*")
+    void concurrentOverlappingBookingsLeaveOneJobOpen(int hoursApart) {
+        assertOnlyOneBookingSucceeds(START.plusSeconds(hoursApart * 3600L));
+    }
+
+    private void assertOnlyOneBookingSucceeds(Instant secondStart) {
         approve(quote);
         approve(other);
         var first = CompletableFuture.supplyAsync(() -> bookStatus(quote.installation(), START));
-        var second = CompletableFuture.supplyAsync(() -> bookStatus(other.installation(), START));
+        var second = CompletableFuture.supplyAsync(() -> bookStatus(other.installation(), secondStart));
         assertThat(List.of(first.join(), second.join())).containsExactlyInAnyOrder(201, 409);
         assertThat(List.of(jobStatus(quote), jobStatus(other))).containsExactlyInAnyOrder(ProjectStatus.SCHEDULED, ProjectStatus.CREATED);
         assertThat(appointments.count().block()).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentBackToBackBookingsCanBothSucceed() {
+        approve(quote);
+        approve(other);
+        var first = CompletableFuture.supplyAsync(() -> bookStatus(quote.installation(), NINE));
+        var second = CompletableFuture.supplyAsync(() -> bookStatus(other.installation(), AFTERNOON));
+        assertThat(List.of(first.join(), second.join())).containsExactly(201, 201);
+        assertThat(appointments.count().block()).isEqualTo(2);
     }
 
     @Test

@@ -129,6 +129,7 @@ spring:
         - classpath:db/migration/V14__create_projects.sql
         - classpath:db/migration/V15__record_quote_decision.sql
         - classpath:db/migration/V16__create_appointments.sql
+        - classpath:db/migration/V17__index_appointment_windows.sql
 
 geoapify:
   api-key: ""

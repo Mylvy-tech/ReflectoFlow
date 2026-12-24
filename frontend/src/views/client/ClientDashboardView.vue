@@ -3,6 +3,7 @@ import { computed, inject, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { requireAccountToken } from '@/services/api'
+import { installationWindow } from '@/utils/formatInstallationTime'
 import { getMyAppointments, type AppointmentDashboard } from '@/services/appointmentService'
 
 const { locale, t } = useI18n()
@@ -72,7 +73,7 @@ function format(instant: string, options: Intl.DateTimeFormatOptions) {
               <h3>{{ t('myAppointments.service') }}</h3>
               <p v-if="visit.startsAt && visit.endsAt" class="time">
                 <time :datetime="visit.startsAt">{{ format(visit.startsAt, { dateStyle: 'full' }) }}</time>
-                <span>{{ format(visit.startsAt, { timeStyle: 'short' }) }} – {{ format(visit.endsAt, { timeStyle: 'short' }) }}</span>
+                <span>{{ installationWindow(visit.startsAt, visit.endsAt, locale + '-CA', dashboard?.timeZone) }}</span>
               </p>
               <p>{{ visit.street }}, {{ visit.city }}</p>
             </div>

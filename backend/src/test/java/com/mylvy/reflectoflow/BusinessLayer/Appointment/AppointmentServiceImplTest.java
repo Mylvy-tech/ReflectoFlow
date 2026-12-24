@@ -4,6 +4,7 @@ import com.mylvy.reflectoflow.BusinessLayer.Appointment.AppointmentService.Booki
 import com.mylvy.reflectoflow.BusinessLayer.Appointment.AppointmentService.Calendar;
 import com.mylvy.reflectoflow.BusinessLayer.Appointment.AppointmentService.Dashboard;
 import com.mylvy.reflectoflow.BusinessLayer.ClientQuoteService;
+import com.mylvy.reflectoflow.BusinessLayer.ClientQuoteService.InstallationDetails;
 import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
 import com.mylvy.reflectoflow.DataLayer.appointment.Appointment;
 import com.mylvy.reflectoflow.DataLayer.appointment.AppointmentRepository;
@@ -14,6 +15,9 @@ import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.SiteAddress;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.AppointmentUnavailableException;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClientQuoteException;
+import io.r2dbc.spi.R2dbcDataIntegrityViolationException;
+import io.r2dbc.spi.R2dbcTransientResourceException;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -23,11 +27,15 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.transaction.reactive.TransactionalOperator;
+import org.springframework.dao.TransientDataAccessResourceException;
+import org.springframework.transaction.ReactiveTransaction;
+import org.springframework.transaction.ReactiveTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionSystemException;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -36,7 +44,10 @@ import static com.mylvy.reflectoflow.DataLayer.appointment.AppointmentStatus.SCH
 import static com.mylvy.reflectoflow.DataLayer.appointment.AppointmentType.INSTALLATION;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -51,15 +62,18 @@ class AppointmentServiceImplTest {
     private static final Instant MORNING = Instant.parse("2027-01-04T13:00:00Z");
     private static final Instant AFTERNOON = Instant.parse("2027-01-04T18:00:00Z");
     private static final Instant CLOSE = Instant.parse("2027-01-04T22:00:00Z");
-    private static final List<Instant> STARTS = List.of(MORNING, AFTERNOON);
+    private static final Instant NINE = Instant.parse("2027-01-04T14:00:00Z");
     private static final Appointment SAVED = new Appointment(81, JOB, INSTALLATION, SCHEDULED, AFTERNOON, CLOSE);
     private static final SiteAddress ADDRESS = new SiteAddress("123 Rue Principale", "Chambly", "QC", "J3L 1A1");
+    private static final BigDecimal HOURS = BigDecimal.valueOf(4);
+    private static final InstallationDetails INSTALLATION_DETAILS = new InstallationDetails(ADDRESS, HOURS);
     private static final Booking BOOKING = new Booking(81, INSTALLATION, SCHEDULED, AFTERNOON, CLOSE, ADDRESS);
 
     @Mock ClientQuoteService quotes;
     @Mock ProjectService projects;
     @Mock AppointmentRepository appointments;
-    @Mock TransactionalOperator transactions;
+    @Mock ReactiveTransactionManager transactions;
+    @Mock ReactiveTransaction transaction;
     private AppointmentService service;
 
     @BeforeEach
@@ -97,7 +111,7 @@ class AppointmentServiceImplTest {
 
     @Test
     void unacceptedQuoteBlocksTheCalendarAndBookingBeforeLookingUpJobs() {
-        when(quotes.installationAddressForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.empty());
+        when(quotes.installationForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.empty());
 
         expectClosedCalendar();
         expectUnavailable(AFTERNOON);
@@ -108,7 +122,7 @@ class AppointmentServiceImplTest {
     @Test
     void ownershipFailureIsPreservedWithoutRevealingAvailability() {
         var denied = new ClientQuoteException(ClientQuoteException.Reason.ACCESS_DENIED);
-        when(quotes.installationAddressForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.error(denied));
+        when(quotes.installationForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.error(denied));
 
         StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY)).verifyErrorMatches(error -> error == denied);
         StepVerifier.create(service.book(QUOTE, CLIENT, AFTERNOON)).verifyErrorMatches(error -> error == denied);
@@ -118,7 +132,7 @@ class AppointmentServiceImplTest {
 
     @Test
     void acceptedQuoteWithoutAnInstallationJobCannotBeBooked() {
-        when(quotes.installationAddressForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.just(ADDRESS));
+        when(quotes.installationForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.just(INSTALLATION_DETAILS));
         when(projects.findInstallationJob(QUOTE)).thenReturn(Mono.empty());
 
         expectClosedCalendar();
@@ -133,7 +147,7 @@ class AppointmentServiceImplTest {
         when(appointments.findByProjectId(JOB)).thenReturn(Mono.just(SAVED));
 
         StepVerifier.create(service.calendar(QUOTE, CLIENT, null))
-                .expectNext(new Calendar(MONDAY, ZONE, false, List.of(), BOOKING))
+                .expectNext(new Calendar(MONDAY, ZONE, false, List.of(), BOOKING, null))
                 .verifyComplete();
         expectUnavailable(AFTERNOON);
 
@@ -148,7 +162,7 @@ class AppointmentServiceImplTest {
         var calendarService = new AppointmentServiceImpl(quotes, projects, appointments, transactions, lateEvening, ZONE);
 
         StepVerifier.create(calendarService.calendar(QUOTE, CLIENT, null))
-                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(), null))
+                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(), null, HOURS))
                 .verifyComplete();
 
         verifyNoInteractions(appointments);
@@ -159,7 +173,7 @@ class AppointmentServiceImplTest {
         approvedJob(ProjectStatus.CREATED);
 
         StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY.minusWeeks(1)))
-                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(), null))
+                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(), null, HOURS))
                 .verifyComplete();
         expectUnavailable(Instant.parse("2026-12-28T18:00:00Z"));
 
@@ -169,10 +183,12 @@ class AppointmentServiceImplTest {
     @Test
     void sameDayOffersOnlyFutureWindowsAndRejectsTheExactStartInstant() {
         approvedJob(ProjectStatus.CREATED);
-        when(appointments.findAllByStartsAtIn(STARTS)).thenReturn(Flux.empty());
+        stubTransaction();
+        when(appointments.findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING)).thenReturn(Flux.empty());
 
         StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY))
-                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(new InstallationSlot(AFTERNOON, CLOSE)), null))
+                .expectNextMatches(calendar -> calendar.slots().size() == 5
+                        && calendar.slots().getFirst().equals(new InstallationSlot(NINE, AFTERNOON)))
                 .verifyComplete();
         expectUnavailable(MORNING);
         expectUnavailable(AFTERNOON.plusSeconds(60));
@@ -182,13 +198,26 @@ class AppointmentServiceImplTest {
     }
 
     @Test
-    void bookingRechecksAvailabilityAfterAnotherJobTakesTheWindow() {
+    void nineOClockInstallationLeavesOnlyTheOneOClockStart() {
         approvedJob(ProjectStatus.CREATED);
-        var taken = new Appointment(82, 99, INSTALLATION, SCHEDULED, AFTERNOON, CLOSE);
-        when(appointments.findAllByStartsAtIn(STARTS)).thenReturn(Flux.empty()).thenReturn(Flux.just(taken));
+        var taken = new Appointment(82, 99, INSTALLATION, SCHEDULED, NINE, AFTERNOON);
+        when(appointments.findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING)).thenReturn(Flux.just(taken));
 
         StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY))
-                .expectNextMatches(calendar -> calendar.slots().equals(List.of(new InstallationSlot(AFTERNOON, CLOSE))))
+                .expectNext(new Calendar(MONDAY, ZONE, true, List.of(new InstallationSlot(AFTERNOON, CLOSE)), null, HOURS))
+                .verifyComplete();
+    }
+
+    @Test
+    void bookingRechecksAvailabilityAfterAnotherJobTakesTheWindow() {
+        approvedJob(ProjectStatus.CREATED);
+        stubTransaction();
+        var taken = new Appointment(82, 99, INSTALLATION, SCHEDULED, AFTERNOON.minusSeconds(3600), CLOSE.minusSeconds(3600));
+        when(appointments.findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING))
+                .thenReturn(Flux.empty()).thenReturn(Flux.just(taken));
+
+        StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY))
+                .expectNextMatches(calendar -> calendar.slots().contains(new InstallationSlot(AFTERNOON, CLOSE)))
                 .verifyComplete();
         expectUnavailable(AFTERNOON);
 
@@ -226,30 +255,71 @@ class AppointmentServiceImplTest {
     }
 
     @Test
+    void commitConflictRetriesTheBookingInANewTransaction() {
+        reservationAttempt(true);
+        when(appointments.save(any(Appointment.class))).thenReturn(Mono.just(SAVED));
+        var conflict = new R2dbcTransientResourceException("Serialization failure", "40001");
+        when(transactions.commit(transaction))
+                .thenReturn(Mono.error(new TransactionSystemException("Commit failed", conflict)))
+                .thenReturn(Mono.empty());
+
+        StepVerifier.create(service.book(QUOTE, CLIENT, AFTERNOON)).expectNext(BOOKING).verifyComplete();
+
+        verify(transactions, times(2)).getReactiveTransaction(any());
+        verify(appointments, times(2)).findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING);
+    }
+
+    @Test
+    void afterDeadlockRechecksAvailabilityBeforeTryingToSaveAgain() {
+        approvedJob(ProjectStatus.CREATED);
+        stubTransaction();
+        var taken = new Appointment(82, 99, INSTALLATION, SCHEDULED, AFTERNOON.minusSeconds(3600), CLOSE.minusSeconds(3600));
+        when(appointments.findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING))
+                .thenReturn(Flux.empty()).thenReturn(Flux.just(taken));
+        when(projects.markScheduled(JOB)).thenReturn(Mono.just(true));
+        var deadlock = new R2dbcTransientResourceException("Deadlock", "40P01");
+        when(appointments.save(any(Appointment.class)))
+                .thenReturn(Mono.error(new TransientDataAccessResourceException("Rolled back", deadlock)));
+
+        expectUnavailable(AFTERNOON);
+
+        verify(projects).markScheduled(JOB);
+        verify(appointments).save(any());
+    }
+
+    @Test
     void unexpectedSaveFailureIsNotReportedAsATakenWindow() {
         reservationAttempt(true);
-        var failure = new IllegalStateException("Storage unavailable");
+        var failure = new DataIntegrityViolationException("Invalid project",
+                new R2dbcDataIntegrityViolationException("Missing project", "23503"));
         when(appointments.save(any(Appointment.class))).thenReturn(Mono.error(failure));
 
         StepVerifier.create(service.book(QUOTE, CLIENT, AFTERNOON)).verifyErrorMatches(error -> error == failure);
     }
 
     private void approvedJob(ProjectStatus status) {
-        when(quotes.installationAddressForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.just(ADDRESS));
+        when(quotes.installationForAcceptedQuote(QUOTE, CLIENT)).thenReturn(Mono.just(INSTALLATION_DETAILS));
         when(projects.findInstallationJob(QUOTE)).thenReturn(Mono.just(new Project(JOB, QUOTE, 23, status)));
     }
 
     private void reservationAttempt(boolean updated) {
         approvedJob(ProjectStatus.CREATED);
-        when(appointments.findAllByStartsAtIn(STARTS)).thenReturn(Flux.empty());
+        stubTransaction();
+        when(appointments.findAllByStartsAtBeforeAndEndsAtAfter(CLOSE, MORNING)).thenReturn(Flux.empty());
         when(projects.markScheduled(JOB)).thenReturn(Mono.just(updated));
-        when(transactions.transactional(ArgumentMatchers.<Mono<Appointment>>any()))
-                .thenAnswer(call -> call.getArgument(0));
+    }
+
+    private void stubTransaction() {
+        when(transactions.getReactiveTransaction(argThat(definition ->
+                definition.getIsolationLevel() == TransactionDefinition.ISOLATION_SERIALIZABLE)))
+                .thenReturn(Mono.just(transaction));
+        lenient().when(transactions.commit(transaction)).thenReturn(Mono.empty());
+        lenient().when(transactions.rollback(transaction)).thenReturn(Mono.empty());
     }
 
     private void expectClosedCalendar() {
         StepVerifier.create(service.calendar(QUOTE, CLIENT, MONDAY))
-                .expectNext(new Calendar(MONDAY, ZONE, false, List.of(), null))
+                .expectNext(new Calendar(MONDAY, ZONE, false, List.of(), null, null))
                 .verifyComplete();
     }
 

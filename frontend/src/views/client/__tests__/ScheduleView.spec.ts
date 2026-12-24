@@ -9,6 +9,7 @@ import ScheduleView from '../ScheduleView.vue'
 const replace = vi.hoisted(() => vi.fn<() => void>())
 vi.mock('vue-router', () => ({ useRouter: () => ({ replace }) }))
 const slot = { startsAt: '2030-02-01T13:00:00Z', endsAt: '2030-02-01T17:00:00Z' }
+const nine = { startsAt: '2030-02-01T14:00:00Z', endsAt: '2030-02-01T18:00:00Z' }
 const calendar = { today: '2030-01-30', timeZone: 'America/Toronto', canSchedule: true, slots: [], booked: null }
 const booking = {
   ...slot, type: 'INSTALLATION', status: 'SCHEDULED', appointmentId: 81,
@@ -34,7 +35,7 @@ async function selectTime() {
   const { page, api } = await openPage()
   expect(page.get('[data-date="2030-01-29"]').attributes('disabled')).toBeDefined()
   await page.get('[aria-label="Next month"]').trigger('click')
-  api.mockResolvedValueOnce(Response.json({ ...calendar, slots: [slot] }))
+  api.mockResolvedValueOnce(Response.json({ ...calendar, slots: [slot, nine] }))
   await page.get('[data-date="2030-02-01"]').trigger('click')
   await flushPromises()
   expect(api.mock.calls[1]?.[0]).toContain('/api/client/quotes/56/installation?date=2030-02-01')
@@ -47,6 +48,23 @@ async function selectTime() {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
+})
+
+it.each([
+  ['en', 'Sun', 'Sat'],
+  ['fr', 'dim.', 'sam.'],
+])('starts the calendar on Sunday and aligns dates in %s', async (locale, sunday, saturday) => {
+  const { page } = await openPage(calendar, locale)
+  const headings = page.findAll('.days span').map(day => day.text())
+  expect(headings).toHaveLength(7)
+  expect(headings[0]).toBe(sunday)
+  expect(headings[6]).toBe(saturday)
+
+  await page.get('.month button:last-child').trigger('click')
+  const column = (day: string) => page.get<HTMLButtonElement>('[data-date="2030-02-' + day + '"]').element.style.gridColumn
+  expect(column('02')).toBe('7')
+  expect(column('03')).toBe('1')
+  expect(column('04')).toBe('2')
 })
 
 it('confirms a future window once and shows the saved installation in the business time zone', async () => {
@@ -68,6 +86,45 @@ it('confirms a future window once and shows the saved installation in the busine
   expect(page.text()).toContain('Chambly, QC J3L 1A1')
   expect(page.text()).toContain('4 hours')
   expect(page.getComponent(RouterLinkStub).props('to')).toEqual({ name: 'client-quote', params: { quoteId: 56 } })
+  expect(page.find('[data-test=confirm]').exists()).toBe(false)
+})
+
+it('lets the client change the start from 8 to 9 before confirming', async () => {
+  const { page, api } = await selectTime()
+  const later = page.get('.slots button:nth-of-type(2)')
+  expect(later.text()).toContain('9:00')
+  await later.trigger('click')
+  api.mockResolvedValueOnce(Response.json({ ...booking, ...nine }, { status: 201 }))
+  await page.get('[data-test=confirm]').trigger('click')
+  await flushPromises()
+  expect(api.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ startsAt: nine.startsAt }))
+  expect(page.get('[role=status]').text()).toContain('9:00')
+})
+
+it('shows the quoted duration and the matching time window through confirmation', async () => {
+  const quote = { ...calendar, labourHours: 2.5 }
+  const window = { ...nine, endsAt: '2030-02-01T16:30:00Z' }
+  const { page, api } = await openPage(quote, 'fr')
+  expect(page.text()).toMatch(/2,5\s+heures/)
+  await page.get('.month button:last-child').trigger('click')
+  api.mockResolvedValueOnce(Response.json({ ...quote, slots: [window] }))
+  await page.get('[data-date="2030-02-01"]').trigger('click')
+  await flushPromises()
+  expect(page.get('.slots button').text()).toMatch(/9:00.*11:30/)
+  await page.get('.slots button').trigger('click')
+  api.mockResolvedValueOnce(Response.json({ ...booking, ...window }, { status: 201 }))
+  await page.get('[data-test=confirm]').trigger('click')
+  await flushPromises()
+  expect(api.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ startsAt: nine.startsAt }))
+  expect(page.get('[role=status]').text()).toMatch(/9:00.*11:30/)
+  expect(page.text()).toMatch(/2,5\s+heures/)
+})
+
+it('explains how to schedule a quote that exceeds a workday', async () => {
+  const { page } = await openPage({ ...calendar, canSchedule: false, labourHours: 9.5 })
+  expect(page.get('[role=status]').text()).toContain('9.5 hours')
+  expect(page.get('[role=status]').text()).toContain('Contact Reflecto Prestige')
+  expect(page.find('.days').exists()).toBe(false)
   expect(page.find('[data-test=confirm]').exists()).toBe(false)
 })
 

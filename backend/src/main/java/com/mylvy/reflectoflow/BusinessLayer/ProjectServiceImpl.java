@@ -9,6 +9,7 @@ import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseMo
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -42,8 +43,12 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public Mono<Boolean> markScheduled(int projectId) {
-        return projects.markScheduled(projectId).map(updated -> updated == 1);
+        return projects.findForUpdateByIdAndStatus(projectId, ProjectStatus.CREATED)
+                .map(Project::scheduled)
+                .flatMap(projects::save)
+                .hasElement();
     }
 
     @Override

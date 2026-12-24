@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { InstallationBooking } from '@/services/appointmentService'
+import { installationDuration, installationWindow } from '@/utils/formatInstallationTime'
 
 const props = defineProps<{ booking: InstallationBooking, quoteId: number, timeZone: string }>()
 const { t, locale } = useI18n()
@@ -9,14 +10,11 @@ const { t, locale } = useI18n()
 const details = computed(() => {
   const start = new Date(props.booking.startsAt)
   const end = new Date(props.booking.endsAt)
-  const time = new Intl.DateTimeFormat(locale.value, { timeStyle: 'short', timeZone: props.timeZone })
   const hours = (end.getTime() - start.getTime()) / 3600000
   return {
     date: start.toLocaleDateString(locale.value, { dateStyle: 'full', timeZone: props.timeZone }),
-    window: time.format(start) + ' – ' + time.format(end),
-    duration: new Intl.NumberFormat(locale.value, {
-      style: 'unit', unit: 'hour', unitDisplay: 'long',
-    }).format(hours),
+    window: installationWindow(props.booking.startsAt, props.booking.endsAt, locale.value, props.timeZone),
+    duration: installationDuration(hours, locale.value),
   }
 })
 </script>

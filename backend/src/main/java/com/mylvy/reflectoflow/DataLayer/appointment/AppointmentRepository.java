@@ -9,7 +9,7 @@ import reactor.core.publisher.Mono;
 
 public interface AppointmentRepository extends ReactiveCrudRepository<Appointment, Integer> {
     Mono<Appointment> findByProjectId(int projectId);
-    Flux<Appointment> findAllByStartsAtIn(Collection<Instant> starts);
+    Flux<Appointment> findAllByStartsAtBeforeAndEndsAtAfter(Instant end, Instant start);
 
     @Query("""
             SELECT p.quote_id, r.street, r.city, a.starts_at, a.ends_at

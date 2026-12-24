@@ -6,7 +6,6 @@ import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequestRepository;
-import com.mylvy.reflectoflow.DataLayer.quoteRequest.SiteAddress;
 import com.mylvy.reflectoflow.DataLayer.siteEvaluation.SiteEvaluationRepository;
 import com.mylvy.reflectoflow.DomainClientLayer.ClerkInvitationClient;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ClientQuoteException;
@@ -68,10 +67,10 @@ public class ClientQuoteServiceImpl implements ClientQuoteService {
     }
 
     @Override
-    public Mono<SiteAddress> installationAddressForAcceptedQuote(int quoteId, String clientUserId) {
+    public Mono<InstallationDetails> installationForAcceptedQuote(int quoteId, String clientUserId) {
         return ownedQuote(quoteId, clientUserId)
                 .filter(owned -> "ACCEPTED".equals(owned.quote().getStatus()))
-                .map(owned -> owned.request().getServiceAddress());
+                .map(owned -> new InstallationDetails(owned.request().getServiceAddress(), owned.quote().getLabourHours()));
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.SiteAddress;
 import com.mylvy.reflectoflow.PresentationLayer.ClientQuote.ClientQuoteResponseModel;
+import java.math.BigDecimal;
 import java.util.Set;
 import reactor.core.publisher.Mono;
 
@@ -11,7 +12,9 @@ public interface ClientQuoteService {
     // The quote, if it was sent and belongs to this Client
     Mono<ClientQuoteResponseModel> getQuote(int quoteId, String clientUserId);
 
-    Mono<SiteAddress> installationAddressForAcceptedQuote(int quoteId, String clientUserId);
+    record InstallationDetails(SiteAddress address, BigDecimal labourHours) {}
+
+    Mono<InstallationDetails> installationForAcceptedQuote(int quoteId, String clientUserId);
 
     Mono<Set<String>> verifiedEmails(String clientUserId);
 

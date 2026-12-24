@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormPage from '@/components/FormPage.vue'
 import AppointmentConfirmation from '@/components/AppointmentConfirmation.vue'
+import { installationDuration, installationWindow } from '@/utils/formatInstallationTime'
 import { ApiError, requireAccountToken } from '@/services/api'
 import {
   loadCalendar, scheduleInstallation, type InstallationCalendar, type InstallationSlot,
@@ -27,8 +28,9 @@ let revision = 0
 const iso = (day: Date) => day.toISOString().slice(0, 10)
 const label = (day: Date, options: Intl.DateTimeFormatOptions) =>
   day.toLocaleDateString(locale.value, { ...options, timeZone: 'UTC' })
+// January 7, 2024 was a Sunday, matching getUTCDay() index 0.
 const weekdays = computed(() => Array.from({ length: 7 }, (_, i) =>
-  label(new Date(Date.UTC(2024, 0, i + 1)), { weekday: 'short' })))
+  label(new Date(Date.UTC(2024, 0, 7 + i)), { weekday: 'short' })))
 const days = computed(() => {
   const year = month.value.getUTCFullYear()
   const index = month.value.getUTCMonth()
@@ -37,8 +39,7 @@ const days = computed(() => {
 })
 
 function times(slot: InstallationSlot) {
-  const time = new Intl.DateTimeFormat(locale.value, { timeZone: calendar.value?.timeZone, timeStyle: 'short' })
-  return time.format(new Date(slot.startsAt)) + ' – ' + time.format(new Date(slot.endsAt))
+  return installationWindow(slot.startsAt, slot.endsAt, locale.value, calendar.value?.timeZone)
 }
 
 function moveMonth(delta: number) {
@@ -129,7 +130,9 @@ function leave() {
     />
     <template v-else-if="calendar?.canSchedule">
       <h2>{{ t('installation.choose') }}</h2>
-      <p class="zone">{{ t('installation.zone', { zone: calendar.timeZone }) }}</p>
+      <p v-if="calendar.labourHours" class="duration">
+        {{ t('installation.estimate', { duration: installationDuration(calendar.labourHours, locale) }) }}
+      </p>
       <div class="month">
         <button :aria-label="t('installation.previous')" :disabled="saving || iso(month).slice(0, 7) <= calendar.today.slice(0, 7)" @click="moveMonth(-1)">‹</button>
         <strong aria-live="polite">{{ label(month, { month: 'long', year: 'numeric' }) }}</strong>
@@ -139,13 +142,16 @@ function leave() {
         <span v-for="day in weekdays" :key="day">{{ day }}</span>
         <button
           v-for="day in days" :key="iso(day)" :data-date="iso(day)"
-          :style="{ gridColumn: day.getUTCDay() || 7 }"
+          :style="{ gridColumn: day.getUTCDay() + 1 }"
           :aria-label="label(day, { dateStyle: 'full' })" :aria-pressed="date === iso(day)"
           :aria-current="iso(day) === calendar.today ? 'date' : undefined"
           :disabled="saving || iso(day) < calendar.today" @click="load(iso(day))"
         >{{ day.getUTCDate() }}</button>
       </div>
     </template>
+    <p v-else-if="calendar?.labourHours" role="status">
+      {{ t('installation.longVisit', { duration: installationDuration(calendar.labourHours, locale) }) }}
+    </p>
     <p v-else-if="calendar" role="status">{{ t('installation.unavailable') }}</p>
     <p v-if="warning" role="alert">{{ t('installation.' + warning) }}</p>
     <p v-if="loading" role="status">{{ t('installation.loading') }}</p>
@@ -176,7 +182,7 @@ function leave() {
 
 <style scoped>
 h2 { font-size: var(--font-size-h3); }
-.zone { color: var(--color-text-muted); margin: 4px 0 20px; }
+.duration { color: var(--color-text-muted); margin: 4px 0 20px; }
 .month, .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .month { background: var(--color-cream); border-radius: var(--radius-control); }
 .month button { width: 44px; font-size: 1.6rem; }

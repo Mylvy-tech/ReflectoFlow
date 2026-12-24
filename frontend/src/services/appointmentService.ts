@@ -21,6 +21,7 @@ export interface InstallationCalendar {
   today: string
   timeZone: string
   canSchedule: boolean
+  labourHours: number | null
   slots: InstallationSlot[]
   booked: InstallationBooking | null
 }
