@@ -475,7 +475,7 @@
     "title": "Planifier l’installation",
     "scheduled": "Installation planifiée",
     "estimate": "Votre soumission prévoit {duration} pour l’installation.",
-    "longVisit": "Votre soumission prévoit {duration} de travail, soit plus d’une journée. Communiquez avec Reflecto Prestige pour planifier votre installation.",
+    "longVisit": "La durée prévue de votre installation est de {duration}. La réservation en ligne est limitée aux installations de 9 heures ou moins. Nous vous contacterons pour planifier votre installation.",
     "previous": "Mois précédent",
     "next": "Mois suivant",
     "choose": "Choisissez une date",

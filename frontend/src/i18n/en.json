@@ -475,7 +475,7 @@
     "title": "Schedule installation",
     "scheduled": "Installation scheduled",
     "estimate": "Your quote allows {duration} for installation.",
-    "longVisit": "Your quote estimates {duration} of work, which exceeds one workday. Contact Reflecto Prestige to schedule your installation.",
+    "longVisit": "Your installation is estimated to take {duration}. Online booking is limited to installations of 9 hours or less. We will contact you to schedule your installation.",
     "previous": "Previous month",
     "next": "Next month",
     "choose": "Choose a date",

@@ -120,10 +120,16 @@ it('shows the quoted duration and the matching time window through confirmation'
   expect(page.text()).toMatch(/2,5\s+heures/)
 })
 
-it('explains how to schedule a quote that exceeds a workday', async () => {
-  const { page } = await openPage({ ...calendar, canSchedule: false, labourHours: 9.5 })
-  expect(page.get('[role=status]').text()).toContain('9.5 hours')
-  expect(page.get('[role=status]').text()).toContain('Contact Reflecto Prestige')
+it.each([
+  ['en', /9\.5 hours/, 'Online booking', '9 hours or less', 'We will contact you'],
+  ['fr', /9,5\s+heures/, 'réservation en ligne', '9 heures ou moins', 'Nous vous contacterons'],
+] as const)('explains the online booking limit and next step in %s', async (locale, duration, booking, limit, contact) => {
+  const { page } = await openPage({ ...calendar, canSchedule: false, labourHours: 9.5 }, locale)
+  const message = page.get('[role=status]').text()
+  expect(message).toMatch(duration)
+  expect(message).toContain(booking)
+  expect(message).toContain(limit)
+  expect(message).toContain(contact)
   expect(page.find('.days').exists()).toBe(false)
   expect(page.find('[data-test=confirm]').exists()).toBe(false)
 })
