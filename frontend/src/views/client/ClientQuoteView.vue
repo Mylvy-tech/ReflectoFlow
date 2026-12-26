@@ -161,7 +161,15 @@ const status = computed(() => quote.value?.status)
         <p>
           <strong>{{ t('clientQuote.acceptedOn', { date: longDate(quote.respondedAt ?? quote.sentAt) }) }}</strong>
         </p>
-        <p data-test="client-quote-next-step">{{ t('clientQuote.nextStep') }}</p>
+        <RouterLink v-if="quote.installationScheduled" :to="{ name: 'client-dashboard' }" class="schedule-link">
+          {{ t('myAppointments.title') }}
+        </RouterLink>
+        <template v-else>
+          <p data-test="client-quote-next-step">{{ t('clientQuote.nextStep') }}</p>
+          <RouterLink :to="{ name: 'client-schedule', params: { quoteId: quote.quoteId } }" class="schedule-link">
+            {{ t('installation.link') }}
+          </RouterLink>
+        </template>
       </div>
 
       <!-- AC 3: too late, a new request is needed -->
@@ -277,6 +285,16 @@ td {
   margin-top: 24px;
   padding: 12px 16px;
   border-radius: 6px;
+}
+
+.schedule-link {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 20px;
+  color: var(--color-text-inverse);
+  background: var(--color-primary);
+  border-radius: var(--radius-control);
+  font-weight: 700;
 }
 
 .confirmation {

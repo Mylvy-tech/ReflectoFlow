@@ -22,7 +22,7 @@ test.describe('Sign In Interface', () => {
 
     await signIn(page, email, password)
 
-    await expect(page).toHaveURL(/\/quote-request$/, {
+    await expect(page).toHaveURL(/\/client$/, {
       timeout: 15000,
     })
 

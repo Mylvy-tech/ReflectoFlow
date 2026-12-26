@@ -21,6 +21,7 @@ import reactor.test.StepVerifier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -47,6 +48,25 @@ class ProjectServiceImplTest {
         assertThat(project.quoteId()).isEqualTo(42);
         assertThat(project.quoteRequestId()).isEqualTo(23);
         assertThat(project.status()).isEqualTo(ProjectStatus.CREATED);
+    }
+
+    @Test
+    void schedulesTheLockedCreatedProjectAndPreservesItsLinks() {
+        var created = new Project(7, 42, 23, ProjectStatus.CREATED);
+        var scheduled = new Project(7, 42, 23, ProjectStatus.SCHEDULED);
+        when(projects.findForUpdateByIdAndStatus(7, ProjectStatus.CREATED)).thenReturn(Mono.just(created));
+        when(projects.save(scheduled)).thenReturn(Mono.just(scheduled));
+
+        StepVerifier.create(service.markScheduled(7)).expectNext(true).verifyComplete();
+        verify(projects).save(scheduled);
+    }
+
+    @Test
+    void doesNotSaveWhenProjectIsNoLongerAwaitingScheduling() {
+        when(projects.findForUpdateByIdAndStatus(7, ProjectStatus.CREATED)).thenReturn(Mono.empty());
+
+        StepVerifier.create(service.markScheduled(7)).expectNext(false).verifyComplete();
+        verify(projects, never()).save(any());
     }
 
     @Test

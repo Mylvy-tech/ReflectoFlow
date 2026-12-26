@@ -1,5 +1,6 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
+import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteEntity;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteLineRepository;
 import com.mylvy.reflectoflow.DataLayer.quote.QuoteRepository;
@@ -66,6 +67,13 @@ public class ClientQuoteServiceImpl implements ClientQuoteService {
     }
 
     @Override
+    public Mono<InstallationDetails> installationForAcceptedQuote(int quoteId, String clientUserId) {
+        return ownedQuote(quoteId, clientUserId)
+                .filter(owned -> "ACCEPTED".equals(owned.quote().getStatus()))
+                .map(owned -> new InstallationDetails(owned.request().getServiceAddress(), owned.quote().getLabourHours()));
+    }
+
+    @Override
     public Mono<ClientQuoteResponseModel> approve(int quoteId, String clientUserId) {
         return ownedQuote(quoteId, clientUserId)
                 .flatMap(owned -> {
@@ -110,16 +118,18 @@ public class ClientQuoteServiceImpl implements ClientQuoteService {
                 .flatMap(quote -> siteEvaluationRepository.findById(quote.getSiteEvaluationId())
                         .flatMap(evaluation -> quoteRequestRepository.findById(evaluation.quoteRequestId()))
                         .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Quote not found: " + quoteId)))
-                        .flatMap(request -> clientEmails(clientUserId)
+                        .flatMap(request -> verifiedEmails(clientUserId)
                                 .flatMap(emails -> emails.contains(normalize(request.getEmail()))
                                         ? Mono.just(new OwnedQuote(quote, request))
                                         : Mono.error(new ClientQuoteException(Reason.ACCESS_DENIED)))));
     }
 
     // The Client's verified emails from Clerk, compared without case or spaces
-    private Mono<Set<String>> clientEmails(String clientUserId) {
+    @Override
+    public Mono<Set<String>> verifiedEmails(String clientUserId) {
         return clerk.findVerifiedEmails(clientUserId)
-                .map(emails -> emails.stream().map(ClientQuoteServiceImpl::normalize).collect(java.util.stream.Collectors.toSet()))
+                .map(emails -> emails.stream().map(ClientQuoteServiceImpl::normalize)
+                        .filter(email -> !email.isBlank()).collect(java.util.stream.Collectors.toSet()))
                 .onErrorMap(error -> {
                     log.error("The Clerk account {} could not be checked", clientUserId, error);
                     return new ClientQuoteException(Reason.TRY_LATER);
@@ -131,13 +141,19 @@ public class ClientQuoteServiceImpl implements ClientQuoteService {
     }
 
     private Mono<ClientQuoteResponseModel> toModel(QuoteEntity quote) {
+        Mono<Boolean> scheduled = "ACCEPTED".equals(quote.getStatus())
+                ? projectService.findInstallationJob(quote.getId())
+                        .map(job -> job.status() == ProjectStatus.SCHEDULED)
+                        .defaultIfEmpty(false)
+                : Mono.just(false);
         return quoteLineRepository.findAllByQuoteId(quote.getId())
                 .map(line -> new TrackingQuoteLineModel(line.getFilmType(), line.getAreaSqm(),
                         line.getPricePerSqm(), line.getLineTotal()))
                 .collectList()
-                .map(lines -> new ClientQuoteResponseModel(quote.getId(), quote.getStatus(), lines,
-                        quote.getLabourAmount(), quote.getSubtotal(), quote.getGstAmount(), quote.getQstAmount(),
-                        quote.getTotalAmount(), quote.getSentAt(), quote.getExpiresAt(), quote.getRespondedAt()));
+                .zipWith(scheduled, (lines, booked) -> new ClientQuoteResponseModel(
+                        quote.getId(), quote.getStatus(), lines, quote.getLabourAmount(), quote.getSubtotal(),
+                        quote.getGstAmount(), quote.getQstAmount(), quote.getTotalAmount(),
+                        quote.getSentAt(), quote.getExpiresAt(), quote.getRespondedAt(), booked));
     }
 
     record OwnedQuote(QuoteEntity quote, QuoteRequest request) {

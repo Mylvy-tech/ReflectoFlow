@@ -272,6 +272,9 @@ describe('TrackingView approval link (US-18)', () => {
     const wrapper = await mountPage('en')
 
     expect(wrapper.get('[data-test="tracking-quote-accepted"]').text()).toBe('You accepted this quote.')
+    expect(wrapper.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'client-schedule', params: { quoteId: 56 },
+    })
     expect(wrapper.find('[data-test="tracking-quote-approve"]').exists()).toBe(false)
   })
 })
