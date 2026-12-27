@@ -453,7 +453,18 @@
       "tooLong": "Project description must have at most 2000 characters."
     }
   },
+  "myRequests": {
+    "title": "My requests",
+    "loading": "Loading your requests…",
+    "error": "Your requests could not be loaded. Please try again.",
+    "retry": "Try again",
+    "empty": "You have no request linked to this email yet.",
+    "sentOn": "Sent on {date}",
+    "reference": "Reference: {reference}"
+  },
   "confirmation": {
+    "accountInvite": "Create an account with the same email to find this request again and follow your projects.",
+    "createAccount": "Create my account",
     "title": "Thank you, your request was sent",
     "message": "We received your quote request and will contact you soon.",
     "reference": "Your reference number:",

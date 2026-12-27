@@ -2,14 +2,14 @@
 import { UserButton, updateClerkOptions } from '@clerk/vue'
 
 import { computed, inject, provide, watch, watchEffect } from 'vue'
-import { RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import { clerkTexts } from '@/auth/clerkTexts'
 import { safeReturnPath } from '@/auth/signInReturn'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
-import { frFR, enUS } from '@clerk/localizations'
 import SiteHeader from '@/components/SiteHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import '@/assets/site.css'
@@ -57,7 +57,7 @@ function setLanguage(language: 'fr' | 'en') {
 
   if (isLoaded.value) {
     updateClerkOptions({
-      localization: language === 'fr' ? frFR : enUS,
+      localization: clerkTexts(language),
     })
   }
 }
@@ -122,6 +122,15 @@ watch(
   <div :class="{ 'site-layout': !route.meta.portal }">
     <SiteHeader v-if="!route.meta.portal" @language="setLanguage">
       <template v-if="isLoaded && isSignedIn" #account>
+        <!-- US-11: a Client can always go back to their requests -->
+        <RouterLink
+          v-if="account?.role === 'CLIENT'"
+          :to="{ name: 'client-requests' }"
+          class="my-requests-link"
+          data-test="my-requests-link"
+        >
+          {{ t('myRequests.title') }}
+        </RouterLink>
         <UserButton />
       </template>
     </SiteHeader>
@@ -159,6 +168,29 @@ watch(
 </template>
 
 <style scoped>
+.my-requests-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-navy);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.my-requests-link:hover {
+  color: var(--color-focus);
+}
+
+/* The header is full at this width: the link goes on two lines */
+@media (min-width: 1025px) and (max-width: 1250px) {
+  .my-requests-link {
+    width: min-content;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}
+
 .account-status {
   display: flex;
   justify-content: center;

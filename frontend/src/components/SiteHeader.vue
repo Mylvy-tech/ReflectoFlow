@@ -411,6 +411,13 @@ nav a:hover,
   }
 }
 
+/* US-11: with "My requests" in the header, the quote button may go on two lines */
+@media (min-width: 1025px) and (max-width: 1250px) {
+  .main-bar:has(.my-requests-link) .quote-link {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 1024px) {
   .service-area,
   .top-email {

@@ -34,12 +34,25 @@ const router = createRouter({
       component: () => import('../views/SignInView.vue'),
     },
     {
+      // US-11: a guest creates their Client account
+      path: '/sign-up',
+      name: 'sign-up',
+      component: () => import('../views/SignUpView.vue'),
+    },
+    {
       // US-63: Clerk opens this page after sign-in. App.vue shows "loading account",
       // then sends each role to its first page (the home page stays public).
       path: '/start',
       name: 'account-start',
       component: { render: () => null },
       meta: { allowedRoles: ['OWNER', 'CLIENT', 'SUBCONTRACTOR'] },
+    },
+    {
+      // US-11: the signed-in Client's requests, also those sent as a guest
+      path: '/client/requests',
+      name: 'client-requests',
+      component: () => import('../views/client/MyRequestsView.vue'),
+      meta: { allowedRoles: ['CLIENT'], formPage: true },
     },
     {
       // US-18: a signed-in Client reads and approves their quote

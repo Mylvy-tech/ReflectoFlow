@@ -453,7 +453,18 @@
       "tooLong": "La description du projet doit contenir au plus 2000 caractères."
     }
   },
+  "myRequests": {
+    "title": "Mes demandes",
+    "loading": "Chargement de vos demandes…",
+    "error": "Vos demandes n’ont pas pu être chargées. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "empty": "Vous n’avez pas encore de demande liée à ce courriel.",
+    "sentOn": "Envoyée le {date}",
+    "reference": "Référence : {reference}"
+  },
   "confirmation": {
+    "accountInvite": "Créez un compte avec le même courriel pour retrouver cette demande et suivre vos projets.",
+    "createAccount": "Créer mon compte",
     "title": "Merci, votre demande a été envoyée",
     "message": "Nous avons bien reçu votre demande de soumission et nous vous contacterons bientôt.",
     "reference": "Votre numéro de référence :",

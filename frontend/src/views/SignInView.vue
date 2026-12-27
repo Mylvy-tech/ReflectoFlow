@@ -10,11 +10,22 @@ const afterSignIn = computed(() => {
   const back = safeReturnPath(route.query.redirect)
   return back ? `/start?redirect=${encodeURIComponent(back)}` : '/start'
 })
+
+// US-11: "Sign up" under the form opens our own page, and keeps the page to come back to
+const signUpUrl = computed(() => {
+  const back = safeReturnPath(route.query.redirect)
+  return back ? `/sign-up?redirect=${encodeURIComponent(back)}` : '/sign-up'
+})
 </script>
 
 <template>
     <main class="sign-in-container">
-        <SignIn routing = "hash" :force-redirect-url = "afterSignIn"/>
+        <SignIn
+            routing = "hash"
+            :force-redirect-url = "afterSignIn"
+            :sign-up-force-redirect-url = "afterSignIn"
+            :sign-up-url = "signUpUrl"
+        />
     </main>
 </template>
 

@@ -142,6 +142,26 @@ it('sends a signed-in Owner who opens the home page to the dashboard', async () 
   }
 })
 
+// US-11: after the sign-up a Client arrives on My requests, and the header leads back there.
+// Fails if /start ignores the page to open, or if the link is missing.
+it('opens My requests after a Client creates an account', async () => {
+  clerkUserId = 'user_client'
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url.endsWith('/api/auth/me')) return Response.json({ userId: 'user_client', role: 'CLIENT' })
+    expect(url).toMatch(/\/api\/client\/requests$/)
+    return Response.json([])
+  }))
+  await router.push('/start?redirect=/client/requests')
+  const app = mount(App, { global: { plugins: [router, i18n] } })
+  try {
+    await vi.waitFor(() => expect(app.find('[data-test="my-requests-empty"]').exists()).toBe(true), { timeout: 5000 })
+    expect(app.get('[data-test="my-requests-link"]').attributes('href')).toBe('/client/requests')
+  } finally {
+    app.unmount()
+    clerkUserId = 'user_owner'
+  }
+})
+
 // US-63: a signed-in user sees the Clerk account button in the site header, not "Mon espace"
 it('shows the Clerk account button in the site header when signed in', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => Response.json({ userId: 'user_owner', role: 'OWNER' })))

@@ -3,9 +3,9 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { clerkPlugin } from '@clerk/vue'
-import { frFR, enUS } from '@clerk/localizations'
 
 import App from './App.vue'
+import { clerkTexts } from './auth/clerkTexts'
 import router from './router'
 import { i18n } from './i18n'
 
@@ -17,7 +17,7 @@ if ((import.meta.env.DEV && import.meta.env.MODE === 'e2e') || import.meta.env.R
 } else {
   app.use(clerkPlugin, { 
     publishableKey: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-    localization: i18n.global.locale.value === 'fr' ? frFR : enUS,
+    localization: clerkTexts(i18n.global.locale.value === 'fr' ? 'fr' : 'en'),
     afterSignOutUrl: '/',
    })
 }

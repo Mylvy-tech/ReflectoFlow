@@ -2,8 +2,8 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { shallowRef } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { enUS } from '@clerk/localizations'
 import App from '@/App.vue'
+import { clerkTexts } from '@/auth/clerkTexts'
 import { i18n } from '@/i18n'
 import router from '@/router'
 
@@ -83,7 +83,7 @@ it('switches the page and the Clerk sign-in box to English', async () => {
     await flushPromises()
 
     expect(document.documentElement.lang).toBe('en')
-    expect(updateClerkOptions).toHaveBeenCalledWith({ localization: enUS })
+    expect(updateClerkOptions).toHaveBeenCalledWith({ localization: clerkTexts('en') })
     // The button now offers French
     expect(app.find('[data-test="language-fr"]').exists()).toBe(true)
   } finally {

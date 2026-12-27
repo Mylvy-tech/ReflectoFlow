@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import {nextTick, reactive, ref, watch} from 'vue'
+import {computed, inject, nextTick, reactive, ref, watch} from 'vue'
 import {useI18n} from 'vue-i18n'
 import {RouterLink} from 'vue-router'
+import {accountSessionKey} from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
 import FormPage from '@/components/FormPage.vue'
 import {ApiError, createQuoteRequest} from '@/services/quoteRequestService'
@@ -19,6 +20,10 @@ import type { AddressResponse } from '@/types/addressResponse'
 
 
 const {t, locale} = useI18n()
+
+// US-11: only a guest is invited to create an account
+const session = inject(accountSessionKey, null)
+const isGuest = computed(() => !session?.account.value)
 
 const PROJECT_TYPES = [
   'RESIDENTIAL',
@@ -327,6 +332,17 @@ function startNewRequest() {
           {{ confirmation.quoteRequestId }}
         </strong>
       </p>
+
+      <!-- US-11: the email goes in the browser history (state), not in the URL -->
+      <div v-if="isGuest" class="confirmation-account" data-test="create-account-invite">
+        <p>{{ t('confirmation.accountInvite') }}</p>
+        <RouterLink
+            :to="{ name: 'sign-up', state: { email: form.email.trim() } }"
+            data-test="create-account"
+        >
+          {{ t('confirmation.createAccount') }}
+        </RouterLink>
+      </div>
 
       <button
           type="button"
@@ -841,6 +857,21 @@ legend {
   border-radius: var(--radius-control);
 
   background: var(--color-background);
+}
+
+.confirmation-account {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.confirmation-account a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-focus);
+  font-weight: 600;
 }
 
 .confirmation-reference span {
