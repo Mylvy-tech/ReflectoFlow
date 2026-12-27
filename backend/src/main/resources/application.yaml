@@ -1,15 +1,12 @@
+
 spring:
   application:
     name: reflectoflow-backend
 
-  # Reads POSTGRES_PASSWORD (and the other values) from the .env file at the repo root
+  # Loads the root .env when available (local development and tests).
+  # Staging receives its configuration through Docker environment variables.
   config:
     import: optional:file:../.env[.properties]
-
-  # Start docker-compose.yml (repo root) when the app boots. The app runs from backend/.
-  docker:
-    compose:
-      file: ../docker-compose.yml
 
   # Flyway needs a JDBC connection (R2DBC is only for the app). Defaults match .env.example.
   flyway:
@@ -23,7 +20,7 @@ spring:
   web:
     locale: fr
 
-  # For Spring security and jwt verification
+  # For Spring security and JWT verification
   security:
     oauth2:
       resourceserver:
@@ -63,16 +60,32 @@ app:
     # Sprint 1: Resend's test sender. It only delivers to the address of the Resend account.
     from: ${EMAIL_FROM:Reflecto Prestige <onboarding@resend.dev>}
 
-
 logging:
   level:
     root: INFO
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
 ---
 # Local development only. Activate with: SPRING_PROFILES_ACTIVE=dev
 spring:
   config:
     activate:
       on-profile: dev
+
+  # Start docker-compose.yml (repo root) when the app runs from backend/.
+  docker:
+    compose:
+      file: ../docker-compose.yml
 
 server:
   error:
@@ -82,6 +95,7 @@ logging:
   level:
     com.mylvy.reflectoflow: DEBUG
     org.springframework.r2dbc: DEBUG
+
 ---
 spring:
   config:
@@ -92,6 +106,7 @@ spring:
     url: r2dbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:reflectoflow}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
+
 ---
 spring:
   config:
