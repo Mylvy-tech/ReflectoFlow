@@ -1,45 +1,28 @@
 
-# ---- Build stage: compiles the app into one jar ----
-FROM eclipse-temurin:21-jdk AS build
+# ---- Build stage ----
+FROM node:22.18.0-bookworm-slim AS build
 
 WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
 
 COPY . .
 
-RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
+ARG VITE_CLERK_PUBLISHABLE_KEY
+ARG VITE_API_URL
 
-RUN ./gradlew --no-daemon bootJar -x test \
-    && cp "$(ls build/libs/*.jar | grep -v -- '-plain.jar' | head -n1)" app.jar
+ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
+ENV VITE_API_URL=$VITE_API_URL
 
+RUN npm run build
 
-# ---- CI runtime stage: uses the JAR built with the runner's Gradle cache ----
-FROM eclipse-temurin:21-jre AS ci-runtime
+# ---- Production stage ----
+FROM nginx:1.27-alpine AS runtime
 
-WORKDIR /app
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-COPY build/libs/*.jar /tmp/build/
+EXPOSE 80
 
-RUN set -eu; \
-    jar="$(find /tmp/build -maxdepth 1 -type f -name '*.jar' ! -name '*-plain.jar' -print -quit)"; \
-    if [ -z "$jar" ]; then echo "No executable JAR found in build/libs" >&2; exit 1; fi; \
-    cp "$jar" app.jar
-
-EXPOSE 8080
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
-
-
-# ---- Run stage: only Java and the jar ----
-FROM eclipse-temurin:21-jre AS runtime
-
-WORKDIR /app
-
-COPY --from=build /app/app.jar app.jar
-
-EXPOSE 8080
-
-# Check whether Spring Boot is responding and healthy
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl -fsS http://localhost:8080/actuator/health || exit 1
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
+CMD ["nginx", "-g", "daemon off;"]
