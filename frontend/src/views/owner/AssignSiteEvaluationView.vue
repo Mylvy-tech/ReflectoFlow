@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import FormField from '@/components/FormField.vue'
 import FormPage from '@/components/FormPage.vue'
+import LocalDatePicker from '@/components/LocalDatePicker.vue'
 import RecordRow from '@/components/RecordRow.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
 import {
@@ -39,12 +40,16 @@ const scheduled = ref<ScheduledSiteEvaluation | null>(null)
 const subcontractors = ref<AssignableSubcontractor[]>([])
 const loading = ref(true)
 const loadError = ref<string | null>(null)
-const values = reactive<SiteEvaluationForm>({ subcontractorId: '', startsAt: '' })
+const values = reactive<Pick<SiteEvaluationForm, 'subcontractorId'>>({ subcontractorId: '' })
+const startDate = ref('')
+const invalidDate = ref(false)
+const timeText = ref('')
+const timeError = ref(false)
 const errors = ref<SiteEvaluationFieldErrors>({})
 const saving = ref(false)
 const requestError = ref<string | null>(null)
 const assigned = ref<AssignedSiteEvaluation | null>(null)
-const earliestStart = ref(toLocalInputValue(new Date()))
+const today = ref(toLocalInputValue(new Date()).slice(0, 10))
 const initialStartsAt = ref('')
 
 const editing = computed(() => props.siteEvaluationId !== undefined)
@@ -58,6 +63,35 @@ const address = computed(() => place.value && formatAddress(t, place.value))
 const subcontractorConflict = computed(() => {
   const code = errors.value.subcontractorId
   return code && SUBCONTRACTOR_CONFLICTS.includes(code) ? code : null
+})
+
+function parseTime(text: string, language = locale.value) {
+  const match = /^(\d{1,2})\s*[:h]\s*(\d{2})(?:\s*([ap])\.?\s*m\.?)?$/i.exec(text.trim())
+  if (!match) return ''
+  const [, hour = '', minute = '', period] = match
+  const hours = Number(hour)
+  if (Number(minute) > 59) return ''
+  if (language === 'fr' ? period || hours > 23 : !period || hours < 1 || hours > 12) return ''
+  const hour24 = period ? hours % 12 + (period.toLowerCase() === 'p' ? 12 : 0) : hours
+  return `${String(hour24).padStart(2, '0')}:${minute}`
+}
+
+function displayTime(time: string) {
+  const hours = Number(time.slice(0, 2))
+  const minutes = time.slice(3)
+  return locale.value === 'fr'
+    ? `${hours} h ${minutes}`
+    : `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'a.m.' : 'p.m.'}`
+}
+
+function normalizeTime() {
+  const time = parseTime(timeText.value)
+  if (time) timeText.value = displayTime(time)
+}
+
+watch(locale, (_language, previousLanguage) => {
+  const time = parseTime(timeText.value, previousLanguage)
+  if (time) timeText.value = displayTime(time)
 })
 
 function loadErrorKey(error: unknown): string {
@@ -90,10 +124,16 @@ watch(() => [props.quoteRequestId, props.siteEvaluationId], async (_ids, _previo
     if (!current) return
     request.value = subject.request
     scheduled.value = subject.scheduled
+    values.subcontractorId = ''
+    startDate.value = ''
+    invalidDate.value = false
+    timeText.value = ''
+    initialStartsAt.value = ''
     if (subject.scheduled) {
       values.subcontractorId = String(subject.scheduled.subcontractorId)
-      values.startsAt = toLocalInputValue(new Date(subject.scheduled.startsAt))
-      initialStartsAt.value = values.startsAt
+      initialStartsAt.value = toLocalInputValue(new Date(subject.scheduled.startsAt))
+      startDate.value = initialStartsAt.value.slice(0, 10)
+      timeText.value = displayTime(initialStartsAt.value.slice(11))
     }
     subcontractors.value = available
   } catch (error) {
@@ -111,7 +151,9 @@ function fieldError(field: SiteEvaluationField) {
 async function focusFirstError() {
   await nextTick()
   const first = FIELDS.find((field) => errors.value[field])
-  const control = first && form.value?.elements.namedItem(first)
+  const control = first === 'startsAt'
+    ? form.value?.querySelector(timeError.value ? '#startsAt-time' : '#startsAt')
+    : first && form.value?.elements.namedItem(first)
   const input = control instanceof RadioNodeList ? control[0] : control
   if (input instanceof HTMLElement) input.focus()
 }
@@ -139,9 +181,23 @@ function showRequestError(error: unknown) {
 async function submit() {
   if (saving.value) return
   requestError.value = null
-  const upcoming = scheduled.value && new Date(scheduled.value.startsAt).getTime() > Date.now()
-  const keptAppointment = upcoming && values.startsAt === initialStartsAt.value ? scheduled.value?.startsAt : undefined
-  errors.value = validateSiteEvaluation(values, new Date())
+  const now = new Date()
+  today.value = toLocalInputValue(now).slice(0, 10)
+  const time = parseTime(timeText.value)
+  const startsAt = startDate.value && time ? `${startDate.value}T${time}` : ''
+  const savedStart = scheduled.value?.startsAt
+  const preservedStartsAt = savedStart && startsAt === initialStartsAt.value && new Date(savedStart) > now
+    ? savedStart
+    : undefined
+  errors.value = validateSiteEvaluation({ ...values, startsAt: preservedStartsAt ?? startsAt }, now)
+  timeError.value = startDate.value >= today.value
+  if (invalidDate.value) {
+    errors.value.startsAt = 'siteEvaluation.startsAt.dateFormat'
+  } else if (startDate.value && !timeError.value) {
+    errors.value.startsAt = 'siteEvaluation.startsAt.past'
+  } else if (timeError.value && timeText.value.trim() && !time) {
+    errors.value.startsAt = 'siteEvaluation.startsAt.format'
+  }
   if (Object.keys(errors.value).length) {
     await focusFirstError()
     return
@@ -152,17 +208,17 @@ async function submit() {
     const token = await requireAccountToken(session)
     const assignment = {
       subcontractorId: Number(values.subcontractorId),
-      startsAt: keptAppointment ?? new Date(values.startsAt).toISOString(),
+      startsAt: preservedStartsAt ?? new Date(startsAt).toISOString(),
     }
     assigned.value = editing.value
       ? await changeSiteEvaluation(Number(props.siteEvaluationId), assignment, token, locale.value)
       : await assignSiteEvaluation(props.quoteRequestId ?? '', assignment, token, locale.value)
   } catch (error) {
     showRequestError(error)
+    saving.value = false
     await focusFirstError()
   } finally {
     saving.value = false
-    earliestStart.value = toLocalInputValue(new Date())
   }
 }
 </script>
@@ -246,24 +302,36 @@ async function submit() {
 
         <section class="assign-section" aria-labelledby="starts-at-title">
           <h2 id="starts-at-title">{{ t('siteEvaluation.startsAtSection') }}</h2>
-          <div class="date-field">
-            <FormField
+          <div class="date-fields">
+            <LocalDatePicker
               id="startsAt"
-              :label="t('siteEvaluation.startsAtLabel')"
-              :hint="errors.startsAt ? undefined : t('siteEvaluation.startsAtHint')"
-              :error="fieldError('startsAt')"
+              v-model="startDate"
+              v-model:invalid="invalidDate"
+              :label="t('siteEvaluation.startsAtDate')"
+              :hint="t('siteEvaluation.startsAtHint')"
+              :error="timeError ? undefined : fieldError('startsAt')"
+              :min="today"
+              :disabled="saving"
+            />
+            <FormField
+              id="startsAt-time"
+              :label="t('siteEvaluation.startsAtTime')"
+              :hint="errors.startsAt && timeError ? undefined : t('siteEvaluation.startsAtTimeHint')"
+              :error="timeError ? fieldError('startsAt') : undefined"
               required
             >
               <input
-                id="startsAt"
-                v-model="values.startsAt"
-                name="startsAt"
-                type="datetime-local"
-                :min="earliestStart"
-                :aria-invalid="errors.startsAt ? true : undefined"
-                :aria-describedby="errors.startsAt ? 'startsAt-error' : 'startsAt-hint'"
+                id="startsAt-time"
+                v-model="timeText"
+                name="startsAt-time"
+                type="text"
+                autocomplete="off"
+                :placeholder="t('siteEvaluation.startsAtTimePlaceholder')"
+                :aria-invalid="errors.startsAt && timeError ? true : undefined"
+                :aria-describedby="errors.startsAt && timeError ? 'startsAt-time-error' : 'startsAt-time-hint'"
                 :disabled="saving"
                 required
+                @blur="normalizeTime"
               />
             </FormField>
           </div>
@@ -358,12 +426,19 @@ legend {
   font-weight: 600;
 }
 
-.date-field {
-  width: min(628px, 100%);
+.date-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-16);
 }
 
-.date-field input {
+.date-fields input {
   min-height: 51px;
+}
+
+@media (max-width: 600px) {
+  .date-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 .field-error {
