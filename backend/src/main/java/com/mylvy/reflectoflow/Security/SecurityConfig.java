@@ -59,6 +59,7 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .anonymous(Customizer.withDefaults())
                 .authorizeExchange(exchange -> exchange
+                        .pathMatchers("/actuator/health/**").permitAll()
                         .pathMatchers("/api/public/**").permitAll()
                         .pathMatchers("/api/owner/**", "/api/projects", "/api/projects/*", "/api/projects/*/quote")
                         .hasRole(Role.OWNER.name())
