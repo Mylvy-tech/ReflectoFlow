@@ -19,9 +19,7 @@ services:
       - backend
 
   api:
-    build:
-      context: ./backend
-      target: runtime
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/backend:${IMAGE_TAG:?IMAGE_TAG is required}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: staging
@@ -54,14 +52,15 @@ services:
         condition: service_healthy
     networks:
       - backend
+    healthcheck:
+      test: [ "CMD", "curl", "-fsS", "http://localhost:8080/actuator/health" ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
 
   frontend:
-    build:
-      context: ./frontend
-      target: runtime
-      args:
-        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:?VITE_CLERK_PUBLISHABLE_KEY is required}
-        VITE_API_URL: ${STAGING_URL:?STAGING_URL is required}
+    image: ${IMAGE_PREFIX:?IMAGE_PREFIX is required}/frontend:${IMAGE_TAG:?IMAGE_TAG is required}
     restart: unless-stopped
     depends_on:
       api:

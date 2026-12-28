@@ -1,0 +1,256 @@
+name: Deploy Staging
+
+on:
+  workflow_run:
+    workflows:
+      - Build and Publish Docker Images
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  actions: read
+  contents: read
+  packages: read
+
+concurrency:
+  group: staging-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Oracle Cloud
+    runs-on: ubuntu-latest
+
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+
+    environment: staging
+
+    steps:
+      - name: Checkout deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Wait for successful CI workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+
+          required_workflows=(
+            "Backend CI"
+            "Frontend CI"
+            "Quality and Accessibility Audits"
+            "Playwright Tests"
+          )
+
+          max_attempts=60
+          interval=30
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            echo "CI verification attempt $attempt/$max_attempts"
+
+            all_successful=true
+
+            for workflow_name in "${required_workflows[@]}"; do
+              echo "Checking: $workflow_name"
+
+              runs=$(gh run list \
+                --repo "$GH_REPO" \
+                --workflow "$workflow_name" \
+                --branch main \
+                --commit "$DEPLOY_SHA" \
+                --event push \
+                --limit 20 \
+                --json headSha,headBranch,event,status,conclusion)
+
+              run=$(jq -c --arg sha "$DEPLOY_SHA" \
+                '[.[] | select(
+                  .headSha == $sha and
+                  .headBranch == "main" and
+                  .event == "push"
+                )][0] // empty' <<< "$runs")
+
+              if [ -z "$run" ]; then
+                echo "Waiting for $workflow_name to start."
+                all_successful=false
+                continue
+              fi
+
+              status=$(jq -r '.status' <<< "$run")
+              conclusion=$(jq -r '.conclusion // "pending"' <<< "$run")
+
+              echo "Status: $status | Conclusion: $conclusion"
+
+              if [ "$status" != "completed" ]; then
+                all_successful=false
+                continue
+              fi
+
+              if [ "$conclusion" != "success" ]; then
+                echo "::error::$workflow_name did not succeed."
+                exit 1
+              fi
+            done
+
+            if [ "$all_successful" = true ]; then
+              echo "All required CI workflows succeeded for $DEPLOY_SHA."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Waiting ${interval} seconds before checking again..."
+              sleep "$interval"
+            fi
+          done
+
+          echo "::error::Timed out waiting for all required CI workflows."
+          exit 1
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.STAGING_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "::error::STAGING_SSH_PRIVATE_KEY is missing."
+            exit 1
+          fi
+
+          if [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::STAGING_KNOWN_HOSTS is missing."
+            exit 1
+          fi
+
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/staging_key
+          chmod 600 ~/.ssh/staging_key
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy staging
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_USER }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$STAGING_HOST" ] || [ -z "$STAGING_USER" ]; then
+            echo "::error::STAGING_HOST or STAGING_USER is missing."
+            exit 1
+          fi
+
+          GHCR_TOKEN_B64=$(printf '%s' "$GHCR_TOKEN" | base64 -w 0)
+
+          ssh -o BatchMode=yes \
+            -o ConnectTimeout=15 \
+            -i ~/.ssh/staging_key \
+            "$STAGING_USER@$STAGING_HOST" \
+            "DEPLOY_SHA='$DEPLOY_SHA' GHCR_USERNAME='$GHCR_USERNAME' GHCR_TOKEN_B64='$GHCR_TOKEN_B64' bash -s" <<'REMOTE'
+          set -Eeuo pipefail
+
+          cd ~/reflectoflow
+
+          if [ ! -f .env ]; then
+            echo "Missing deployment .env file."
+            exit 1
+          fi
+
+          printf '%s' "$GHCR_TOKEN_B64" | base64 -d | docker login ghcr.io \
+            -u "$GHCR_USERNAME" --password-stdin
+
+          PREVIOUS_TAG=$(sed -n 's/^IMAGE_TAG=//p' .env | tail -n 1)
+
+          export IMAGE_PREFIX=ghcr.io/mylvy-tech/reflectoflow
+          export IMAGE_TAG="$DEPLOY_SHA"
+
+          rollback() {
+            echo "Deployment failed. Starting rollback..."
+
+            if [ -n "$PREVIOUS_TAG" ]; then
+              echo "Restoring previous version: $PREVIOUS_TAG"
+
+              export IMAGE_TAG="$PREVIOUS_TAG"
+
+              if docker compose -f docker-compose.staging.yml pull api frontend &&
+                 docker compose -f docker-compose.staging.yml up -d api frontend; then
+                echo "Previous containers restarted."
+
+                for attempt in {1..30}; do
+                  if docker compose -f docker-compose.staging.yml exec -T api \
+                    curl -fsS http://localhost:8080/actuator/health >/dev/null; then
+                    echo "Rollback health check passed."
+                    return 0
+                  fi
+
+                  sleep 10
+                done
+
+                echo "::error::Rollback containers started but failed their health check."
+                return 1
+              else
+                echo "::error::Could not restart the previous version."
+                return 1
+              fi
+            else
+              echo "No previous version exists. This was the first deployment."
+              docker compose -f docker-compose.staging.yml stop api frontend || true
+            fi
+          }
+
+          if ! docker compose -f docker-compose.staging.yml pull; then
+            echo "ERROR: Failed to pull new images."
+            rollback || echo "ERROR: Rollback also failed. Manual intervention is required."
+            exit 1
+          fi
+
+          if ! docker compose -f docker-compose.staging.yml up -d; then
+            echo "ERROR: Failed to start the new deployment."
+            rollback || echo "ERROR: Rollback also failed. Manual intervention is required."
+            exit 1
+          fi
+
+          HEALTHY=false
+
+          for attempt in {1..30}; do
+            if docker compose -f docker-compose.staging.yml exec -T api \
+              curl -fsS http://localhost:8080/actuator/health >/dev/null; then
+              HEALTHY=true
+              break
+            fi
+
+            echo "Waiting for backend health check ($attempt/30)..."
+            sleep 10
+          done
+
+          if [ "$HEALTHY" != true ]; then
+            echo "ERROR: Backend health check failed."
+            rollback || echo "ERROR: Rollback also failed. Manual intervention is required."
+            exit 1
+          fi
+
+          TEMP_ENV=$(mktemp)
+
+          awk '$0 !~ /^IMAGE_TAG=/' .env > "$TEMP_ENV"
+          echo "IMAGE_TAG=$DEPLOY_SHA" >> "$TEMP_ENV"
+
+          chmod --reference=.env "$TEMP_ENV"
+          mv "$TEMP_ENV" .env
+
+          echo "Staging deployment completed successfully."
+          REMOTE
