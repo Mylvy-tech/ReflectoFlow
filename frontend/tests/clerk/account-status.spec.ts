@@ -173,7 +173,7 @@ test('displays loading message while fetching account', async ({ page }) => {
 
   await expect(loading).not.toBeVisible()
 
-  await expect(page).toHaveURL(/\/quote-request$/, {
+  await expect(page).toHaveURL(/\/client$/, {
     timeout: 15000,
   })
 

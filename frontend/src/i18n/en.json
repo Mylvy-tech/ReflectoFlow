@@ -469,6 +469,51 @@
       "message": "You do not have permission to access this page."
     }
   },
+  "installation": {
+    "alreadyBooked": "An appointment was already booked for this quote. No new appointment was created.",
+    "link": "Installation appointment",
+    "title": "Schedule installation",
+    "scheduled": "Installation scheduled",
+    "estimate": "Your quote allows {duration} for installation.",
+    "longVisit": "Your installation is estimated to take {duration}. Online booking is limited to installations of 9 hours or less. We will contact you to schedule your installation.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "choose": "Choose a date",
+    "times": "Available times for {date}",
+    "none": "No times are available on this date. Please choose another day.",
+    "loading": "Checking availability…",
+    "cancel": "Cancel",
+    "confirm": "Confirm appointment",
+    "saving": "Booking…",
+    "back": "Back to quote",
+    "conflict": "This time is no longer available. Please choose another time.",
+    "unavailable": "Scheduling requires an accepted quote and an open installation job.",
+    "error": "We couldn’t load your appointment. Please try again.",
+    "retry": "Try again",
+    "unknown": "We couldn’t confirm whether your appointment was saved. Check the booking before trying again.",
+    "check": "Check booking",
+    "denied": "You don’t have access to this appointment."
+  },
+  "confirmationDetails": {
+    "number": "Appointment #{id}",
+    "address": "Installation address",
+    "duration": "Scheduled duration",
+    "quote": "Approved quote",
+    "viewQuote": "View quote #{id}"
+  },
+  "myAppointments": {
+    "title": "My appointments",
+    "upcoming": "Upcoming",
+    "toSchedule": "Ready to schedule",
+    "past": "Past appointments",
+    "service": "Window film installation",
+    "schedule": "Choose a date",
+    "details": "View details",
+    "loading": "Loading appointments…",
+    "empty": "No appointments yet",
+    "hint": "Once you approve a quote, you can choose your installation date here.",
+    "error": "We couldn’t load your appointments. Please try again."
+  },
   "clientQuote": {
     "title": "Your quote",
     "loading": "Loading your quote…",
@@ -576,6 +621,7 @@
       "discard": "Exit without submitting"
     },
     "installation": {
+    "alreadyBooked": "An appointment was already booked for this quote. No new appointment was created.",
       "title": "Installation details",
       "intro": "Record the installation conditions for the entire visit.",
       "step": "Step 2 of 3 · Installation details",

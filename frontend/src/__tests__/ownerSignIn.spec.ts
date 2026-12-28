@@ -8,6 +8,7 @@ import router from '@/router'
 
 type FetchApi = (url: string, request?: RequestInit) => Promise<Response>
 
+const signOut = vi.hoisted(() => vi.fn<() => Promise<void>>())
 let clerkUserId = 'user_owner'
 
 vi.mock('@clerk/vue', () => ({
@@ -16,11 +17,10 @@ vi.mock('@clerk/vue', () => ({
     isSignedIn: shallowRef(true),
     userId: shallowRef(clerkUserId),
     getToken: shallowRef(async () => clerkUserId + '-session-token'),
-    signOut: shallowRef(async () => undefined),
+    signOut: shallowRef(signOut),
   }),
   useUser: () => ({ user: shallowRef({ fullName: 'Camille Roy' }) }),
   SignIn: { template: '<div />' },
-  UserButton: { template: '<div data-test="user-button" />' },
 }))
 
 afterEach(() => vi.unstubAllGlobals())
@@ -142,17 +142,23 @@ it('sends a signed-in Owner who opens the home page to the dashboard', async () 
   }
 })
 
-// US-63: a signed-in user sees the Clerk account button in the site header, not "Mon espace"
-it('shows the Clerk account button in the site header when signed in', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ userId: 'user_owner', role: 'OWNER' })))
+it('lets a client sign out directly from the header and retry a failed sign-out', async () => {
+  vi.stubGlobal('fetch', vi.fn<FetchApi>(async () => Response.json({ userId: 'user_owner', role: 'CLIENT' })))
+  signOut.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined)
   await router.push('/sign-in')
   const app = mount(App, { global: { plugins: [router, i18n] } })
   try {
-    await vi.waitFor(
-      () => expect(app.find('header [data-test="user-button"]').exists()).toBe(true),
-      { timeout: 5000 },
-    )
+    await flushPromises()
+    const button = app.get('header [data-test="site-sign-out"]')
+    expect(button.text()).toBe('Déconnexion')
     expect(app.find('[data-test="site-account"]').exists()).toBe(false)
+    await button.trigger('click')
+    await flushPromises()
+    expect(app.get('header [role="alert"]').text()).toBe('La déconnexion a échoué. Réessayez.')
+    expect(button.attributes('disabled')).toBeUndefined()
+    await button.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+    expect(signOut).toHaveBeenCalledTimes(2)
   } finally {
     app.unmount()
   }
@@ -200,7 +206,7 @@ it.each([
 
 // US-63: after sign-in Clerk opens /start, which sends each role to its first page
 it.each([
-  ['CLIENT', 'quote-request'],
+  ['CLIENT', 'client-dashboard'],
   ['OWNER', 'owner-dashboard'],
   ['SUBCONTRACTOR', 'subcontractor-work'],
 ])('sends a signed-in %s from /start to %s', async (role, page) => {
@@ -208,12 +214,16 @@ it.each([
     if (url.endsWith('/api/auth/me')) {
       return Response.json({ userId: 'user_owner', role })
     }
+    if (url.endsWith('/api/client/appointments')) {
+      return Response.json({ timeZone: 'America/Toronto', upcoming: [], toSchedule: [], past: [] })
+    }
     return Response.json([])
   }))
   await router.push('/start')
   const app = mount(App, { global: { plugins: [router, i18n] } })
   try {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe(page), { timeout: 5000 })
+    expect(app.find('header a[href="/client"]').exists()).toBe(role === 'CLIENT')
   } finally {
     app.unmount()
   }

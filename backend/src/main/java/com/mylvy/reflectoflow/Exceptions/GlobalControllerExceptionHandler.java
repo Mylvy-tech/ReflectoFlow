@@ -57,6 +57,14 @@ public class GlobalControllerExceptionHandler {
     }
 
     @ResponseStatus(CONFLICT)
+    @ExceptionHandler(AppointmentUnavailableException.class)
+    public HttpErrorInfo handleAppointmentUnavailable(ServerWebExchange exchange) {
+        String code = "appointment.unavailable";
+        return new HttpErrorInfo(CONFLICT, exchange.getRequest().getPath().value(),
+                translate(code, localeOf(exchange)), code);
+    }
+
+    @ResponseStatus(CONFLICT)
     @ExceptionHandler(DuplicateSubcontractorEmailException.class)
     public ValidationErrorInfo handleDuplicateSubcontractorEmail(ServerWebExchange exchange) {
         String code = "subcontractor.email.duplicate";

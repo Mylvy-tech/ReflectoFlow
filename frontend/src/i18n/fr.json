@@ -469,6 +469,51 @@
       "message": "Vous n’avez pas l’autorisation d’accéder à cette page."
     }
   },
+  "installation": {
+    "alreadyBooked": "Un rendez-vous a déjà été pris pour cette soumission. Aucun nouveau rendez-vous n’a été créé.",
+    "link": "Rendez-vous d’installation",
+    "title": "Planifier l’installation",
+    "scheduled": "Installation planifiée",
+    "estimate": "Votre soumission prévoit {duration} pour l’installation.",
+    "longVisit": "La durée prévue de votre installation est de {duration}. La réservation en ligne est limitée aux installations de 9 heures ou moins. Nous vous contacterons pour planifier votre installation.",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "choose": "Choisissez une date",
+    "times": "Heures disponibles le {date}",
+    "none": "Aucune heure disponible à cette date. Choisissez un autre jour.",
+    "loading": "Vérification des disponibilités…",
+    "cancel": "Annuler",
+    "confirm": "Confirmer le rendez-vous",
+    "saving": "Réservation…",
+    "back": "Retour à la soumission",
+    "conflict": "Cette heure n’est plus disponible. Choisissez une autre heure.",
+    "unavailable": "La planification nécessite une soumission acceptée et un projet d’installation en attente.",
+    "error": "Impossible de charger le rendez-vous. Veuillez réessayer.",
+    "retry": "Réessayer",
+    "unknown": "Nous ne pouvons pas confirmer la réservation. Vérifiez le rendez-vous avant de réessayer.",
+    "check": "Vérifier le rendez-vous",
+    "denied": "Vous n’avez pas accès à ce rendez-vous."
+  },
+  "confirmationDetails": {
+    "number": "Rendez-vous nº {id}",
+    "address": "Adresse d’installation",
+    "duration": "Durée prévue",
+    "quote": "Soumission approuvée",
+    "viewQuote": "Voir la soumission nº {id}"
+  },
+  "myAppointments": {
+    "title": "Mes rendez-vous",
+    "upcoming": "À venir",
+    "toSchedule": "À planifier",
+    "past": "Rendez-vous passés",
+    "service": "Installation de pellicule pour vitres",
+    "schedule": "Choisir une date",
+    "details": "Voir les détails",
+    "loading": "Chargement des rendez-vous…",
+    "empty": "Aucun rendez-vous pour le moment",
+    "hint": "Après avoir approuvé une soumission, vous pourrez choisir votre date d’installation ici.",
+    "error": "Impossible de charger vos rendez-vous. Veuillez réessayer."
+  },
   "clientQuote": {
     "title": "Votre soumission",
     "loading": "Chargement de votre soumission…",
@@ -576,6 +621,7 @@
       "discard": "Quitter sans soumettre"
     },
     "installation": {
+    "alreadyBooked": "Un rendez-vous a déjà été pris pour cette soumission. Aucun nouveau rendez-vous n’a été créé.",
       "title": "Conditions de pose",
       "intro": "Précisez les conditions de pose pour l’ensemble de la visite.",
       "step": "Étape 2 sur 3 · Conditions de pose",

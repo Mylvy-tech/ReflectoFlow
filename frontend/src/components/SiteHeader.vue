@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
+import { accountSessionKey } from '@/auth/accountSession'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { site } from '@/content/landing'
 
-const route = useRoute()
-const { locale } = useI18n({ useScope: 'global' })
+defineProps<{ signedIn: boolean }>()
 
+const route = useRoute()
+const router = useRouter()
+const { locale, t: translate } = useI18n({ useScope: 'global' })
+const session = inject(accountSessionKey, null)
+
+const signingOut = ref(false)
+const signOutFailed = ref(false)
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
@@ -39,6 +46,21 @@ function closeMenu(returnFocus = false) {
 
   if (returnFocus) {
     menuButton.value?.focus()
+  }
+}
+
+async function signOut() {
+  if (!session || signingOut.value) return
+  signingOut.value = true
+  signOutFailed.value = false
+  try {
+    await session.signOut()
+    closeMenu()
+    await router.replace({ name: 'home' })
+  } catch {
+    signOutFailed.value = true
+  } finally {
+    signingOut.value = false
   }
 }
 
@@ -165,22 +187,38 @@ watch(
         </nav>
 
         <div class="header-actions">
-          <a class="header-phone" :href="site.phoneHref">
+          <RouterLink
+            v-if="session?.account.value?.role === 'CLIENT'"
+            class="account-link appointments-link"
+            :to="{ name: 'client-dashboard' }"
+            @click="closeMenu()"
+          >
+            {{ translate('myAppointments.title') }}
+          </RouterLink>
+          <a v-else class="header-phone" :href="site.phoneHref">
             {{ site.phone }}
           </a>
 
-          <!-- App.vue puts the Clerk account button here when someone is signed in -->
-          <slot name="account">
-            <RouterLink
-              v-if="site.accountPath"
-              class="account-link"
-              :to="site.accountPath"
-              data-test="site-account"
-              @click="closeMenu()"
-            >
-              {{ t('Mon espace', 'My account') }}
-            </RouterLink>
-          </slot>
+          <button
+            v-if="signedIn"
+            type="button"
+            class="account-link sign-out"
+            data-test="site-sign-out"
+            :disabled="signingOut"
+            :aria-busy="signingOut"
+            @click="signOut"
+          >
+            {{ translate('owner.signOut') }}
+          </button>
+          <RouterLink
+            v-else-if="site.accountPath"
+            class="account-link"
+            :to="site.accountPath"
+            data-test="site-account"
+            @click="closeMenu()"
+          >
+            {{ t('Mon espace', 'My account') }}
+          </RouterLink>
 
           <RouterLink
             class="button quote-link"
@@ -234,6 +272,9 @@ watch(
         </button>
       </div>
     </div>
+    <p v-if="signedIn && signOutFailed" class="sign-out-error" role="alert">
+      {{ translate('owner.signOutError') }}
+    </p>
   </header>
 </template>
 
@@ -363,6 +404,39 @@ nav a:hover,
   white-space: nowrap;
 }
 
+.sign-out {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-heading);
+  cursor: pointer;
+  text-align: left;
+}
+
+.sign-out:hover:not(:disabled) {
+  background: var(--color-background-mute);
+  color: var(--color-heading);
+}
+
+.sign-out:disabled {
+  cursor: wait;
+}
+
+.sign-out-error {
+  color: var(--color-error);
+  background: var(--color-error-background);
+  padding: 10px;
+  text-align: center;
+}
+
+.appointments-link.router-link-active {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 2px;
+}
+
 .quote-link {
   min-height: 44px;
   padding: 10px 14px;
@@ -408,6 +482,19 @@ nav a:hover,
   nav,
   .header-actions {
     gap: 10px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1250px) {
+  .main-bar:has(.appointments-link) {
+    width: calc(100% - 40px);
+    gap: 10px;
+  }
+
+  .main-bar:has(.appointments-link) nav a,
+  .appointments-link,
+  .sign-out {
+    font-size: 14px;
   }
 }
 

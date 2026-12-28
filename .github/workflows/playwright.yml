@@ -103,7 +103,7 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Test Subcontractor API with PostgreSQL
+      - name: Test subcontractor and appointment APIs with PostgreSQL
         working-directory: .
         env:
           POSTGRES_DB: reflectoflow_subcontractor_test
@@ -114,12 +114,13 @@ jobs:
           docker compose exec -T db createdb --username "$POSTGRES_USER" "$POSTGRES_DB"
           database="127.0.0.1:$POSTGRES_PORT/$POSTGRES_DB"
           export RFS72_TEST_R2DBC_URL="r2dbc:postgresql://$database"
+          export SPRING_R2DBC_URL="$RFS72_TEST_R2DBC_URL"
           export SPRING_R2DBC_USERNAME="$POSTGRES_USER"
           export SPRING_R2DBC_PASSWORD="$POSTGRES_PASSWORD"
           export SPRING_FLYWAY_URL="jdbc:postgresql://$database"
           export SPRING_FLYWAY_USER="$POSTGRES_USER"
           export SPRING_FLYWAY_PASSWORD="$POSTGRES_PASSWORD"
-          ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest'
+          ./backend/gradlew --project-dir backend test --tests '*SubcontractorControllerIntegrationTest' --tests '*AppointmentIntegrationTest'
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browsers and system dependencies

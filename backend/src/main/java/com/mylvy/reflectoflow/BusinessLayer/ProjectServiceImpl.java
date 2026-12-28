@@ -9,6 +9,7 @@ import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseMo
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
@@ -34,6 +35,20 @@ public class ProjectServiceImpl implements ProjectService {
                 .switchIfEmpty(Mono.error(() -> new IllegalArgumentException("Quote and Quote Request do not match")))
                 .flatMap(projects::save)
                 .then();
+    }
+
+    @Override
+    public Mono<Project> findInstallationJob(int quoteId) {
+        return projects.findByQuoteId(quoteId);
+    }
+
+    @Override
+    @Transactional
+    public Mono<Boolean> markScheduled(int projectId) {
+        return projects.findForUpdateByIdAndStatus(projectId, ProjectStatus.CREATED)
+                .map(Project::scheduled)
+                .flatMap(projects::save)
+                .hasElement();
     }
 
     @Override
