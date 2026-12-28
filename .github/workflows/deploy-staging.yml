@@ -31,10 +31,6 @@ jobs:
     environment: staging
 
     steps:
-      - name: Checkout deployed commit
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Wait for successful CI workflows
         env:
@@ -145,7 +141,7 @@ jobs:
           STAGING_HOST: ${{ secrets.STAGING_HOST }}
           STAGING_USER: ${{ secrets.STAGING_USER }}
           DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
-          GHCR_USERNAME: ${{ github.actor }}
+          GHCR_USERNAME: ${{ github.repository_owner }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
