@@ -24,7 +24,7 @@ it('opens Projects from the Owner dashboard and lists only scheduled jobs to pla
     endsAt: '2030-01-11T02:00:00Z',
     timeZone: 'America/Toronto',
   }
-  const fetch = vi.fn(async (url: string) => {
+  const fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => {
     if (!url.endsWith('/api/projects?status=SCHEDULED')) return Response.json([])
     return Response.json([
       { ...scheduled, projectId: 18, clientName: 'Sophie Amelin', status: 'CREATED' },
