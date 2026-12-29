@@ -13,24 +13,25 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('opens Projects from the Owner dashboard and switches between scheduled and awaiting scheduling', async () => {
-  const fetch = vi.fn<(url: string) => Promise<Response>>((url) => Promise.resolve(Response.json(
-    url.endsWith('/api/projects?status=CREATED')
-      ? [{
-          projectId: 18,
-          quoteReference: '1042',
-          clientName: 'Sophie Amelin',
-          serviceAddress: { street: '123 Main', city: 'Montreal' },
-          status: 'CREATED',
-        }, {
-          projectId: 19,
-          quoteReference: '1043',
-          clientName: 'Camille Roy',
-          serviceAddress: { street: '456 Main', city: 'Montreal' },
-          status: 'CREATED',
-        }]
-      : [],
-  )))
+it('opens Projects from the Owner dashboard and lists only scheduled jobs to plan', async () => {
+  const scheduled = {
+    projectId: 20,
+    clientName: 'Jordan Roy',
+    serviceAddress: { street: '22 Park', city: 'Montreal', province: 'QC', postalCode: 'H1A 1A1' },
+    status: 'SCHEDULED',
+    scheduledDate: '2030-01-10',
+    startsAt: '2030-01-11T01:00:00Z',
+    endsAt: '2030-01-11T02:00:00Z',
+    timeZone: 'America/Toronto',
+  }
+  const fetch = vi.fn(async (url: string) => {
+    if (!url.endsWith('/api/projects?status=SCHEDULED')) return Response.json([])
+    return Response.json([
+      { ...scheduled, projectId: 18, clientName: 'Sophie Amelin', status: 'CREATED' },
+      { ...scheduled, projectId: 19, clientName: 'Camille Roy', status: 'CANCELLED' },
+      scheduled,
+    ])
+  })
   vi.stubGlobal('fetch', fetch)
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const session: AccountSession = {
@@ -58,31 +59,39 @@ it('opens Projects from the Owner dashboard and switches between scheduled and a
     await viewProjects.trigger('click')
     await flushPromises()
     await vi.waitFor(() => expect(page.get('h1').text()).toBe('Projects'))
-    await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 18 · Sophie Amelin'))
-    expect(page.text()).toContain('123 Main, Montreal')
-    expect(page.text()).toContain('Quote #1042')
-    expect(page.get('article[aria-labelledby="project-18"]').get('a[href="/owner/projects/18"]').text()).toBe('Open project')
-    expect(page.get('article[aria-labelledby="project-19"]').get('a[href="/owner/projects/19"]').text()).toBe('Open project')
-    expect(page.get('a[aria-current="page"]').text()).toBe('Awaiting scheduling')
-
-    await page.get('a[href="/owner/projects?status=SCHEDULED"]').trigger('click')
-    await flushPromises()
+    await vi.waitFor(() => expect(page.get('main h3').text()).toBe('Project 20 · Jordan Roy'))
+    expect(page.findAll('main article')).toHaveLength(1)
     expect(page.text()).not.toContain('Sophie Amelin')
-    expect(page.get('a[aria-current="page"]').text()).toBe('Scheduled')
-
+    expect(page.text()).not.toContain('Camille Roy')
+    expect(page.get('main h2').text()).toBe('To be planned')
+    expect(page.find('a[href="/owner/projects?status=SCHEDULED"]').exists()).toBe(false)
+    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\?status=SCHEDULED$/)
+    expect(page.get('article[aria-labelledby="project-20"]').text()).toContain('Scheduled')
+    expect(page.text()).toContain('Jordan Roy')
+    expect(page.text()).toContain('22 Park, Montreal, QC H1A 1A1')
+    expect(page.text()).toContain('Installation date: January 10, 2030')
+    expect(page.text()).toContain('8:00 PM – 9:00 PM')
+    fetch.mockResolvedValueOnce(Response.json({ ...scheduled, windowCount: 6, filmTypes: ['PRIVACY', 'SOLAR'] }))
+    await page.get('a[href="/owner/projects/20?status=SCHEDULED"]').trigger('click')
+    await vi.waitFor(() => expect(page.text()).toContain('Number of windows: 6'))
+    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\/20\?status=SCHEDULED$/)
+    expect(page.text()).toContain('Film types: Privacy, Solar')
+    expect(page.text()).toContain('22 Park, Montreal, QC H1A 1A1')
+    expect(page.get('time').text()).toContain('January 10, 2030')
+    expect(page.text()).toContain('8:00 PM – 9:00 PM')
+    expect(page.text()).not.toContain('View quote')
     i18n.global.locale.value = 'fr'
-    fetch.mockResolvedValueOnce(Response.json([]))
-    await page.get('a[href="/owner/projects"]').trigger('click')
     await flushPromises()
-    expect(page.get('h1').text()).toBe('Projets')
-    expect(page.get('a[aria-current="page"]').text()).toBe('À planifier')
-    expect(page.get('main [role="status"]').text()).toBe(
-      'Les soumissions approuvées à planifier apparaîtront ici.',
-    )
-
+    expect(page.text()).toContain('Types de films : Intimité, Protection solaire')
+    expect(page.get('time').text()).toContain('10 janvier 2030')
+    expect(page.text()).toContain('20:00 – 21:00')
+    fetch.mockResolvedValueOnce(Response.json([]))
+    await page.get('main a[href="/owner/projects"]').trigger('click')
+    await vi.waitFor(() => expect(page.get('main h2').text()).toBe('À planifier'))
+    expect(page.get('main [role="status"]').text()).toBe('Aucun projet à planifier.')
     i18n.global.locale.value = 'en'
     await flushPromises()
-    expect(page.get('main [role="status"]').text()).toBe('Approved quotes will appear here while they await scheduling.')
+    expect(page.get('main [role="status"]').text()).toBe('No projects to plan.')
   } finally {
     page.unmount()
   }
