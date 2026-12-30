@@ -195,9 +195,15 @@ const appointment = computed(() => {
         >
           {{ t('tracking.quote.signInToApprove') }}
         </RouterLink>
-        <p v-else-if="request.quote.status === 'ACCEPTED'" class="accepted" data-test="tracking-quote-accepted">
-          {{ t('tracking.quote.accepted') }}
-        </p>
+        <template v-else-if="request.quote.status === 'ACCEPTED'">
+          <p class="accepted" data-test="tracking-quote-accepted">{{ t('tracking.quote.accepted') }}</p>
+          <RouterLink
+            class="approve-link"
+            :to="{ name: 'client-schedule', params: { quoteId: request.quote.quoteId } }"
+          >
+            {{ t('installation.link') }}
+          </RouterLink>
+        </template>
       </section>
     </section>
 

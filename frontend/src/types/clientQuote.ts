@@ -14,4 +14,5 @@ export interface ClientQuote {
   expiresAt: string
   // When the Client approved it, null before
   respondedAt: string | null
+  installationScheduled: boolean
 }

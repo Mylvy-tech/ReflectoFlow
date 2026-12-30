@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { UserButton, updateClerkOptions } from '@clerk/vue'
+import { updateClerkOptions } from '@clerk/vue'
 
 import { computed, inject, provide, watch, watchEffect } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
 import { clerkTexts } from '@/auth/clerkTexts'
@@ -66,7 +66,7 @@ function setLanguage(language: 'fr' | 'en') {
 const startPage: Record<Role, string> = {
   OWNER: 'owner-dashboard',
   SUBCONTRACTOR: 'subcontractor-work',
-  CLIENT: 'quote-request',
+  CLIENT: 'client-dashboard',
 }
 
 watch(
@@ -120,20 +120,11 @@ watch(
     Owner and Subcontractor pages (meta.portal) keep their own header.
   -->
   <div :class="{ 'site-layout': !route.meta.portal }">
-    <SiteHeader v-if="!route.meta.portal" @language="setLanguage">
-      <template v-if="isLoaded && isSignedIn" #account>
-        <!-- US-11: a Client can always go back to their requests -->
-        <RouterLink
-          v-if="account?.role === 'CLIENT'"
-          :to="{ name: 'client-requests' }"
-          class="my-requests-link"
-          data-test="my-requests-link"
-        >
-          {{ t('myRequests.title') }}
-        </RouterLink>
-        <UserButton />
-      </template>
-    </SiteHeader>
+    <SiteHeader
+      v-if="!route.meta.portal"
+      :signed-in="isLoaded && isSignedIn || !!testSession?.account.value"
+      @language="setLanguage"
+    />
 
     <!-- The home page is public: it never waits for Clerk -->
     <RouterView v-if="route.meta.siteLayout" />
@@ -168,29 +159,6 @@ watch(
 </template>
 
 <style scoped>
-.my-requests-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--color-navy);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.my-requests-link:hover {
-  color: var(--color-focus);
-}
-
-/* The header is full at this width: the link goes on two lines */
-@media (min-width: 1025px) and (max-width: 1250px) {
-  .my-requests-link {
-    width: min-content;
-    line-height: 1.2;
-    white-space: normal;
-  }
-}
-
 .account-status {
   display: flex;
   justify-content: center;

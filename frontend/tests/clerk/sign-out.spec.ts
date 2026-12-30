@@ -17,11 +17,10 @@ async function expectSignedOutAtHome(page: Page) {
   await expect.poll(() => page.evaluate(() => Boolean(window.Clerk?.session))).toBe(false)
 }
 
-async function openAccountMenu(page: Page) {
-  const accountButton = page.locator('.cl-userButtonTrigger')
-  const menuButton = page.locator('button[aria-controls="site-navigation-panel"]')
-  if (await menuButton.isVisible()) await menuButton.click()
-  await accountButton.click()
+async function signOutFromSiteHeader(page: Page) {
+  const menu = page.locator('button[aria-controls="site-navigation-panel"]')
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: /^(Déconnexion|Sign out)$/ }).click()
 }
 
 const workspaces: { role: Role, path: string }[] = [
@@ -44,10 +43,9 @@ for (const workspace of workspaces) {
 
 test('CLIENT signs out, returns home and must sign in again', async ({ page }) => {
   await signInAs(page, 'CLIENT')
-  await expect(page).toHaveURL(/\/quote-request$/, { timeout: 15000 })
+  await expect(page).toHaveURL(/\/client$/, { timeout: 15000 })
 
-  await openAccountMenu(page)
-  await page.locator('.cl-userButtonPopoverActionButton__signOut').click()
+  await signOutFromSiteHeader(page)
   await expectSignedOutAtHome(page)
 
   await page.goto('/start')
