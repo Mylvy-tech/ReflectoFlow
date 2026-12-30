@@ -5,11 +5,11 @@ import { computed, inject, provide, watch, watchEffect } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import { clerkTexts } from '@/auth/clerkTexts'
 import { safeReturnPath } from '@/auth/signInReturn'
 import { useClerkAccountSession } from '@/auth/useClerkAccountSession'
 import type { Role } from '@/composables/useAccount'
 import { useSiteEvaluationStore } from '@/stores/siteEvaluationStore'
-import { frFR, enUS } from '@clerk/localizations'
 import SiteHeader from '@/components/SiteHeader.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
 import '@/assets/site.css'
@@ -57,7 +57,7 @@ function setLanguage(language: 'fr' | 'en') {
 
   if (isLoaded.value) {
     updateClerkOptions({
-      localization: language === 'fr' ? frFR : enUS,
+      localization: clerkTexts(language),
     })
   }
 }

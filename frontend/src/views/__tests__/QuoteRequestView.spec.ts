@@ -5,6 +5,7 @@ import { flushPromises, mount, RouterLinkStub, type VueWrapper } from '@vue/test
 import { createI18n } from 'vue-i18n'
 
 import QuoteRequestView from '../QuoteRequestView.vue'
+import { accountSessionKey, type Account } from '@/auth/accountSession'
 import en from '@/i18n/en.json'
 import fr from '@/i18n/fr.json'
 import { ApiError, createQuoteRequest } from '@/services/quoteRequestService'
@@ -36,11 +37,19 @@ const createQuoteRequestMock = vi.mocked(createQuoteRequest)
 
 let wrapper: VueWrapper | undefined
 
-function mountPage(language: 'fr' | 'en' = 'en') {
+function mountPage(language: 'fr' | 'en' = 'en', account: Account | null = null) {
   const i18n = createI18n({ legacy: false, locale: language, messages: { fr, en } })
   // attachTo: the page puts the focus on fields, which only works in the document
   wrapper = mount(QuoteRequestView, {
-    global: { plugins: [i18n], stubs: { RouterLink: RouterLinkStub } },
+    global: {
+      plugins: [i18n],
+      stubs: { RouterLink: RouterLinkStub },
+      provide: {
+        [accountSessionKey as symbol]: {
+          account: ref(account), getToken: async () => null, signOut: async () => {},
+        },
+      },
+    },
     attachTo: document.body,
   })
   return wrapper
@@ -174,6 +183,26 @@ describe('QuoteRequestView', () => {
     expect(page.get('[data-test="reference"]').text()).toBe('abc-123')
     expect(page.find('[data-test="tracking-email-notice"]').exists()).toBe(true) // US-27
     expect(document.activeElement?.id).toBe('confirmation-title')
+  })
+
+  // US-11: fails if a guest is not invited, if the email of the request is lost,
+  // or if a Client who is already signed in is asked to create an account
+  it('invites only a guest to create an account, with the email of the request', async () => {
+    createQuoteRequestMock.mockResolvedValue({ quoteRequestId: 'request-1' } as QuoteRequestResponse)
+    const guest = mountPage()
+    await fillValidForm(guest)
+    await submit(guest)
+
+    const link = guest.findAllComponents(RouterLinkStub)
+      .find((item) => item.attributes('data-test') === 'create-account')
+    expect(link?.props('to')).toEqual({ name: 'sign-up', state: { email: 'jean@example.com' } })
+    guest.unmount()
+
+    const client = mountPage('en', { role: 'CLIENT', name: 'Jean Roy' })
+    await fillValidForm(client)
+    await submit(client)
+    expect(client.find('[data-test="reference"]').exists()).toBe(true)
+    expect(client.find('[data-test="create-account-invite"]').exists()).toBe(false)
   })
 
   // US-63: on a phone the confirmation must not stay above the screen

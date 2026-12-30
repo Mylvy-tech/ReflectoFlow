@@ -29,7 +29,9 @@ public class SubcontractorTestConfiguration {
     public static final String CLIENT_TOKEN = "rfs19-test-client";
     public static final String CLIENT_CLERK_USER_ID = "user_rfs19_test_client";
     static final List<String> CLIENT_EMAILS =
-            List.of("e2e-client-chromium@example.com", "e2e-client-mobile-safari@example.com");
+            List.of("e2e-client-chromium@example.com", "e2e-client-mobile-safari@example.com",
+                    // US-11: other addresses, so the approval tests never delete the requests of "My requests"
+                    "e2e-client-requests-chromium@example.com", "e2e-client-requests-mobile-safari@example.com");
 
     @Bean
     @Primary

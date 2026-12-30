@@ -14,7 +14,9 @@ public final class ClientQuoteException extends RuntimeException {
         // AC 4: the quote was already answered or withdrawn
         NOT_OPEN(HttpStatus.CONFLICT, "clientQuote.notOpen"),
         // AC 5: the installation job, or the account check, cannot be done right now
-        TRY_LATER(HttpStatus.SERVICE_UNAVAILABLE, "clientQuote.tryLater");
+        TRY_LATER(HttpStatus.SERVICE_UNAVAILABLE, "clientQuote.tryLater"),
+        // US-11: "My requests" cannot be loaded because the account's emails cannot be checked
+        REQUESTS_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "clientRequests.tryLater");
 
         private final HttpStatus status;
         private final String messageKey;

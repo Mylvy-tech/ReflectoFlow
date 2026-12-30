@@ -22,4 +22,6 @@ export const testClient = {
   role: 'CLIENT',
   name: 'E2E Client',
   emailFor: (browser: string) => `e2e-client-${browser}@example.com`,
+  // US-11: another verified email of the same account, only for the My requests test
+  requestsEmailFor: (browser: string) => `e2e-client-requests-${browser}@example.com`,
 } as const

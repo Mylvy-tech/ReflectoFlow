@@ -187,14 +187,24 @@ watch(
         </nav>
 
         <div class="header-actions">
-          <RouterLink
-            v-if="session?.account.value?.role === 'CLIENT'"
-            class="account-link appointments-link"
-            :to="{ name: 'client-dashboard' }"
-            @click="closeMenu()"
-          >
-            {{ translate('myAppointments.title') }}
-          </RouterLink>
+          <template v-if="session?.account.value?.role === 'CLIENT'">
+            <!-- US-11: a Client can always go back to their requests -->
+            <RouterLink
+              class="account-link client-link"
+              :to="{ name: 'client-requests' }"
+              data-test="my-requests-link"
+              @click="closeMenu()"
+            >
+              {{ translate('myRequests.title') }}
+            </RouterLink>
+            <RouterLink
+              class="account-link client-link appointments-link"
+              :to="{ name: 'client-dashboard' }"
+              @click="closeMenu()"
+            >
+              {{ translate('myAppointments.title') }}
+            </RouterLink>
+          </template>
           <a v-else class="header-phone" :href="site.phoneHref">
             {{ site.phone }}
           </a>
@@ -430,7 +440,7 @@ nav a:hover,
   text-align: center;
 }
 
-.appointments-link.router-link-active {
+.client-link.router-link-active {
   text-decoration: underline;
   text-underline-offset: 5px;
   text-decoration-color: var(--color-gold);
@@ -485,16 +495,27 @@ nav a:hover,
   }
 }
 
-@media (min-width: 1025px) and (max-width: 1250px) {
+@media (min-width: 1025px) and (max-width: 1365px) {
   .main-bar:has(.appointments-link) {
     width: calc(100% - 40px);
     gap: 10px;
   }
 
   .main-bar:has(.appointments-link) nav a,
-  .appointments-link,
+  .client-link,
   .sign-out {
     font-size: 14px;
+  }
+
+  /* US-11: two Client links in the header: they and the quote button may go on two lines */
+  .client-link {
+    width: min-content;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .main-bar:has(.client-link) .quote-link {
+    white-space: normal;
   }
 }
 
