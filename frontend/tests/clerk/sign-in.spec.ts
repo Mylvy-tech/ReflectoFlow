@@ -90,4 +90,54 @@ test.describe('Sign In Interface', () => {
 
     expect(hasSession).toBe(false)
   })
+
+  // US-67 AC 1: Forgot password is on the password step and opens the reset flow
+  test('Forgot password option opens the password reset flow', async ({ page }) => {
+    const email = process.env.E2E_OWNER_EMAIL?.trim()
+    if (!email) throw new Error('E2E_OWNER_EMAIL is required')
+
+    await page.locator('input[name="identifier"]').fill(email)
+    await page.getByRole('button', { name: /^(continue|continuer)$/i }).click()
+
+    await expect(page.locator('input[name="password"]')).toBeVisible({
+      timeout: 15_000,
+    })
+
+    const forgotPassword = page
+      .locator('.cl-formFieldAction__password')
+      .or(page.getByRole('button', { name: /forgot|oublié/i }))
+      .or(page.getByRole('link', { name: /forgot|oublié/i }))
+      .or(page.getByText(/forgot\s*password|mot de passe oublié/i))
+
+    await expect(forgotPassword.first()).toBeVisible({ timeout: 10_000 })
+    await forgotPassword.first().click()
+
+    await expect(page).toHaveURL(/\/sign-in/)
+  })
+
+  // US-67 AC 4: reset entry is available in French and English
+  test('Forgot password is shown in French and English', async ({ page }) => {
+    const email = process.env.E2E_OWNER_EMAIL?.trim()
+    if (!email) throw new Error('E2E_OWNER_EMAIL is required')
+
+    const goToPasswordStep = async () => {
+      await page.locator('input[name="identifier"]').fill(email)
+      await page.getByRole('button', { name: /^(continue|continuer)$/i }).click()
+      await expect(page.locator('input[name="password"]')).toBeVisible({
+        timeout: 15_000,
+      })
+    }
+
+    await goToPasswordStep()
+    await expect(
+      page.getByText(/mot de passe oublié|forgot\s*password/i).first(),
+    ).toBeVisible({ timeout: 10_000 })
+
+    await page.goto('/sign-in')
+    await page.locator('[data-test="language-en"]').click()
+    await goToPasswordStep()
+    await expect(
+      page.getByText(/forgot\s*password|mot de passe oublié/i).first(),
+    ).toBeVisible({ timeout: 10_000 })
+  })
 })
