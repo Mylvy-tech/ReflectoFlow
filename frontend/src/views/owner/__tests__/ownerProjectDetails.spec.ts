@@ -30,7 +30,7 @@ async function openAsOwner(path: string) {
 }
 
 it('lets the Owner return to Projects when the requested installation is unavailable', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
+  vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 404 })))
   const page = await openAsOwner('/owner/projects/42')
 
   try {
@@ -43,7 +43,7 @@ it('lets the Owner return to Projects when the requested installation is unavail
 })
 
 it('ignores a stale scheduled query when opening a created project', async () => {
-  const fetch = vi.fn().mockResolvedValue(Response.json({
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({
     projectId: 42, quoteReference: '1042', status: 'CREATED', clientName: 'Sophie Amelin',
     serviceAddress: { street: '123 Main', city: 'Montreal' },
   }))
