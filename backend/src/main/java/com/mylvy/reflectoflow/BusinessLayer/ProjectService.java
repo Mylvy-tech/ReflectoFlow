@@ -1,6 +1,7 @@
 package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.project.Project;
+import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectDetailsResponse;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ScheduledProjectResponse;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
@@ -16,11 +17,9 @@ public interface ProjectService {
 
     Flux<ScheduledProjectResponse> getScheduledProjects();
 
-    Mono<ScheduledProjectResponse.Details> getScheduledProject(int projectId);
-
     Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling();
 
-    Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(int projectId);
+    Mono<ProjectDetailsResponse> getProjectDetails(int projectId);
 
     Mono<QuoteBreakdownResponseDTO> getProjectQuote(int projectId);
 }

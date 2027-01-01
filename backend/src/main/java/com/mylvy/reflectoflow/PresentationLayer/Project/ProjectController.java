@@ -25,11 +25,6 @@ public class ProjectController {
         return projects.getScheduledProjects();
     }
 
-    @GetMapping(path = "/{projectId}", params = "status=SCHEDULED", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Mono<ScheduledProjectResponse.Details> getScheduledProject(@PathVariable String projectId) {
-        return projects.getScheduledProject(parseProjectId(projectId));
-    }
-
     @GetMapping(params = "status=CREATED", produces = MediaType.APPLICATION_JSON_VALUE)
     public Flux<ProjectSummaryResponseModel> getProjectsAwaitingScheduling() {
         return projects.getProjectsAwaitingScheduling();
@@ -41,8 +36,8 @@ public class ProjectController {
     }
 
     @GetMapping(path = "/{projectId}", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Mono<ProjectSummaryResponseModel> getProjectAwaitingScheduling(@PathVariable String projectId) {
-        return projects.getProjectAwaitingScheduling(parseProjectId(projectId));
+    public Mono<ProjectDetailsResponse> getProjectDetails(@PathVariable String projectId) {
+        return projects.getProjectDetails(parseProjectId(projectId));
     }
 
     private int parseProjectId(String projectId) {

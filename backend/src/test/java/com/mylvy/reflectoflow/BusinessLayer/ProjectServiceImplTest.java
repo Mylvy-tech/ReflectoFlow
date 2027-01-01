@@ -91,13 +91,12 @@ class ProjectServiceImplTest {
 
     @Test
     void returnsDetailsForTheRequestedCreatedProject() {
-        var project = new Project(7, 42, 23, ProjectStatus.CREATED);
         var request = TestData.entity("request-23");
-        request.setId(23);
+        var project = new Project(7, 42, 23, ProjectStatus.CREATED);
         when(projects.findByIdAndStatus(7, ProjectStatus.CREATED)).thenReturn(Mono.just(project));
         when(quoteRequests.findQuoteRequest(23)).thenReturn(Mono.just(request));
 
-        StepVerifier.create(service.getProjectAwaitingScheduling(7))
+        StepVerifier.create(service.getProjectDetails(7))
                 .expectNext(new ProjectSummaryResponseModel(7, "42",
                         "Marie Tremblay", request.getServiceAddress(), ProjectStatus.CREATED))
                 .verifyComplete();
@@ -106,8 +105,9 @@ class ProjectServiceImplTest {
     @Test
     void reportsAnUnknownProjectAsNotFound() {
         when(projects.findByIdAndStatus(77, ProjectStatus.CREATED)).thenReturn(Mono.empty());
+        when(projects.findByIdAndStatus(77, ProjectStatus.SCHEDULED)).thenReturn(Mono.empty());
 
-        StepVerifier.create(service.getProjectAwaitingScheduling(77))
+        StepVerifier.create(service.getProjectDetails(77))
                 .verifyError(ResourceNotFoundException.class);
     }
 

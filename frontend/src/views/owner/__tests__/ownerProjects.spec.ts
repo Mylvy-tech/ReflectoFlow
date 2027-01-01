@@ -13,7 +13,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('opens Projects from the Owner dashboard and lists only scheduled jobs to plan', async () => {
+it('opens Projects from the Owner dashboard and switches between awaiting and scheduled jobs', async () => {
   const scheduled = {
     projectId: 20,
     clientName: 'Jordan Roy',
@@ -25,12 +25,14 @@ it('opens Projects from the Owner dashboard and lists only scheduled jobs to pla
     timeZone: 'America/Toronto',
   }
   const fetch = vi.fn<(url: string) => Promise<Response>>(async (url) => {
-    if (!url.endsWith('/api/projects?status=SCHEDULED')) return Response.json([])
-    return Response.json([
-      { ...scheduled, projectId: 18, clientName: 'Sophie Amelin', status: 'CREATED' },
-      { ...scheduled, projectId: 19, clientName: 'Camille Roy', status: 'CANCELLED' },
-      scheduled,
-    ])
+    if (url.endsWith('/api/projects?status=CREATED')) {
+      return Response.json([{
+        projectId: 18, clientName: 'Sophie Amelin', status: 'CREATED',
+        quoteReference: '571', serviceAddress: scheduled.serviceAddress,
+      }])
+    }
+    if (url.endsWith('/api/projects?status=SCHEDULED')) return Response.json([scheduled])
+    return Response.json([])
   })
   vi.stubGlobal('fetch', fetch)
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -59,12 +61,14 @@ it('opens Projects from the Owner dashboard and lists only scheduled jobs to pla
     await viewProjects.trigger('click')
     await flushPromises()
     await vi.waitFor(() => expect(page.get('h1').text()).toBe('Projects'))
-    await vi.waitFor(() => expect(page.get('main h3').text()).toBe('Project 20 · Jordan Roy'))
+    await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 18 · Sophie Amelin'))
+    expect(page.text()).toContain('Quote #571')
+    expect(page.get('main a[href="/owner/projects/18"]').text()).toBe('Open project')
+    expect(page.text()).not.toContain('Jordan Roy')
+    await page.get('main a[href="/owner/projects?status=SCHEDULED"]').trigger('click')
+    await vi.waitFor(() => expect(page.get('main h2').text()).toBe('Project 20 · Jordan Roy'))
     expect(page.findAll('main article')).toHaveLength(1)
     expect(page.text()).not.toContain('Sophie Amelin')
-    expect(page.text()).not.toContain('Camille Roy')
-    expect(page.get('main h2').text()).toBe('To be planned')
-    expect(page.find('a[href="/owner/projects?status=SCHEDULED"]').exists()).toBe(false)
     expect(fetch.mock.lastCall?.[0]).toMatch(/projects\?status=SCHEDULED$/)
     expect(page.get('article[aria-labelledby="project-20"]').text()).toContain('Scheduled')
     expect(page.text()).toContain('Jordan Roy')
@@ -72,9 +76,9 @@ it('opens Projects from the Owner dashboard and lists only scheduled jobs to pla
     expect(page.text()).toContain('Installation date: January 10, 2030')
     expect(page.text()).toContain('8:00 PM – 9:00 PM')
     fetch.mockResolvedValueOnce(Response.json({ ...scheduled, windowCount: 6, filmTypes: ['PRIVACY', 'SOLAR'] }))
-    await page.get('a[href="/owner/projects/20?status=SCHEDULED"]').trigger('click')
+    await page.get('a[href="/owner/projects/20"]').trigger('click')
     await vi.waitFor(() => expect(page.text()).toContain('Number of windows: 6'))
-    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\/20\?status=SCHEDULED$/)
+    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\/20$/)
     expect(page.text()).toContain('Film types: Privacy, Solar')
     expect(page.text()).toContain('22 Park, Montreal, QC H1A 1A1')
     expect(page.get('time').text()).toContain('January 10, 2030')
@@ -86,9 +90,12 @@ it('opens Projects from the Owner dashboard and lists only scheduled jobs to pla
     expect(page.get('time').text()).toContain('10 janvier 2030')
     expect(page.text()).toContain('20:00 – 21:00')
     fetch.mockResolvedValueOnce(Response.json([]))
-    await page.get('main a[href="/owner/projects"]').trigger('click')
-    await vi.waitFor(() => expect(page.get('main h2').text()).toBe('À planifier'))
-    expect(page.get('main [role="status"]').text()).toBe('Aucun projet à planifier.')
+    await page.get('main a[href="/owner/projects?status=SCHEDULED"]').trigger('click')
+    await vi.waitFor(() => expect(page.get('main [role="status"]').text()).toBe('Aucun projet planifié.'))
+    expect(page.get('main nav [aria-current="page"]').text()).toBe('Planifiés')
+    fetch.mockResolvedValueOnce(Response.json([]))
+    await page.get('main nav a[href="/owner/projects"]').trigger('click')
+    await vi.waitFor(() => expect(page.get('main [role="status"]').text()).toBe('Aucun projet à planifier.'))
     i18n.global.locale.value = 'en'
     await flushPromises()
     expect(page.get('main [role="status"]').text()).toBe('No projects to plan.')

@@ -27,14 +27,16 @@ export interface ScheduledProject extends ProjectBase, InstallationSlot {
 export type ProjectSummary = CreatedProject | ScheduledProject
 export type ProjectDetails = CreatedProject | (ScheduledProject & { windowCount: number, filmTypes: string[] })
 
-export async function getScheduledProjects(token: string, language: string) {
-  const projects = await getJson<ProjectSummary[]>('/api/projects?status=SCHEDULED', language, token)
-  return projects.filter(project => project.status === 'SCHEDULED')
+export function getProjectsAwaitingScheduling(token: string, language: string) {
+  return getJson<CreatedProject[]>('/api/projects?status=CREATED', language, token)
 }
 
-export function getProjectDetails(projectId: string, scheduled: boolean, token: string, language: string) {
-  const query = scheduled ? '?status=SCHEDULED' : ''
-  return getJson<ProjectDetails>('/api/projects/' + encodeURIComponent(projectId) + query, language, token)
+export function getScheduledProjects(token: string, language: string) {
+  return getJson<ScheduledProject[]>('/api/projects?status=SCHEDULED', language, token)
+}
+
+export function getProjectDetails(projectId: string, token: string, language: string) {
+  return getJson<ProjectDetails>('/api/projects/' + encodeURIComponent(projectId), language, token)
 }
 
 export function getProjectQuote(projectId: string, token: string, language: string): Promise<QuoteBreakdownData> {

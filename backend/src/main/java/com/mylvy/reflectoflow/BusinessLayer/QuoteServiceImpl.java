@@ -82,6 +82,18 @@ public class QuoteServiceImpl implements QuoteService {
     private String timeZone;
 
     @Override
+    public Mono<InstallationMaterials> getInstallationMaterials(int quoteId) {
+        return quoteLineRepository.findAllByQuoteId(quoteId).collectList()
+                .flatMap(lines -> {
+                    var windowIds = lines.stream().map(QuoteLine::getWindowId).distinct().toList();
+                    var films = lines.stream().map(QuoteLine::getFilmType).distinct().sorted().toList();
+                    return windowMeasurementRepository.findAllById(windowIds)
+                            .reduce(0L, (count, window) -> count + window.getQuantity())
+                            .map(count -> new InstallationMaterials(count, films));
+                });
+    }
+
+    @Override
     public Mono<QuoteProjectLink> findProjectLink(String quoteId) {
         // RFS-19 calls this during the approval with the internal quote ID (quotes have no public ID).
         return Mono.fromCallable(() -> Integer.valueOf(quoteId))

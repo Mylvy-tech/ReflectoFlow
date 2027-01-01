@@ -42,6 +42,22 @@ it('lets the Owner return to Projects when the requested installation is unavail
   }
 })
 
+it('ignores a stale scheduled query when opening a created project', async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json({
+    projectId: 42, quoteReference: '1042', status: 'CREATED', clientName: 'Sophie Amelin',
+    serviceAddress: { street: '123 Main', city: 'Montreal' },
+  }))
+  vi.stubGlobal('fetch', fetch)
+  const page = await openAsOwner('/owner/projects/42?status=SCHEDULED')
+  try {
+    await flushPromises()
+    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\/42$/)
+    expect(page.get('main a[href="/owner/projects/42/quote"]').text()).toBe('View quote')
+  } finally {
+    page.unmount()
+  }
+})
+
 it('shows the saved quote breakdown and returns to its Project', async () => {
   const project = {
     projectId: 42,
