@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useRoute } from 'vue-router'
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
@@ -10,8 +9,6 @@ import { getProjectDetails, type ProjectDetails } from '@/services/ownerProjectS
 
 const props = defineProps<{ projectId: string }>()
 const session = inject(accountSessionKey, null)
-const route = useRoute()
-const scheduled = computed(() => route.query.status === 'SCHEDULED')
 const { t, locale } = useI18n()
 const project = ref<ProjectDetails>()
 const errorMessage = ref('')
@@ -19,14 +16,14 @@ const filmTypes = computed(() => project.value?.status === 'SCHEDULED'
   ? project.value.filmTypes.map(type => t('surfaceEvaluation.films.' + type)).join(', ')
   : '')
 
-watch([() => props.projectId, scheduled], async ([projectId, isScheduled], _previous, onCleanup) => {
+watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
   project.value = undefined
   errorMessage.value = ''
   try {
     const token = await requireAccountToken(session)
-    const result = await getProjectDetails(projectId, isScheduled, token, locale.value)
+    const result = await getProjectDetails(projectId, token, locale.value)
     if (active) project.value = result
   } catch (error) {
     if (active) {
@@ -75,7 +72,11 @@ watch([() => props.projectId, scheduled], async ([projectId, isScheduled], _prev
     <p v-else-if="errorMessage" class="owner-request-error" role="alert">{{ t(errorMessage) }}</p>
     <p v-else role="status">{{ t('owner.projects.details.loading') }}</p>
 
-    <RouterLink :to="{ name: 'owner-projects' }" class="owner-button owner-button--secondary project-action" tabindex="0">
+    <RouterLink
+      :to="{ name: 'owner-projects', query: project?.status === 'SCHEDULED' ? { status: 'SCHEDULED' } : {} }"
+      class="owner-button owner-button--secondary project-action"
+      tabindex="0"
+    >
       {{ t('owner.projects.details.back') }}
     </RouterLink>
   </div>

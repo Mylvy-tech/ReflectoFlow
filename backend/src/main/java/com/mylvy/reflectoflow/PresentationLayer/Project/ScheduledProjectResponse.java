@@ -10,5 +10,5 @@ import java.util.List;
 public record ScheduledProjectResponse(int projectId, String clientName, SiteAddress serviceAddress,
                                        ProjectStatus status, LocalDate scheduledDate,
                                        Instant startsAt, Instant endsAt, String timeZone) {
-    public record Details(@JsonUnwrapped ScheduledProjectResponse project, long windowCount, List<String> filmTypes) {}
+    public record Details(@JsonUnwrapped ScheduledProjectResponse project, long windowCount, List<String> filmTypes) implements ProjectDetailsResponse {}
 }

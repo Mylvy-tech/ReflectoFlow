@@ -1,28 +1,41 @@
 <script setup lang="ts">
-import { inject, onMounted, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
 import ProjectLocationAndDate from '@/components/owner/ProjectLocationAndDate.vue'
 import RecordRow from '@/components/RecordRow.vue'
 import { requireAccountToken } from '@/services/api'
-import { getScheduledProjects, type ScheduledProject } from '@/services/ownerProjectService'
+import { getProjectsAwaitingScheduling, getScheduledProjects, type ProjectSummary } from '@/services/ownerProjectService'
 
 const session = inject(accountSessionKey, null)
 const { t, locale } = useI18n()
-const projects = ref<ScheduledProject[]>([])
-const loading = ref(true)
+const route = useRoute()
+const currentView = computed(() => route.query.status === 'SCHEDULED' ? 'SCHEDULED' : 'CREATED')
+const projects = ref<ProjectSummary[]>([])
+const loading = ref(false)
 const failed = ref(false)
+const views = [
+  { status: 'CREATED', label: 'owner.projects.awaiting', query: {} },
+  { status: 'SCHEDULED', label: 'owner.projects.scheduledTab', query: { status: 'SCHEDULED' } },
+] as const
 
-onMounted(async () => {
+watch(currentView, async (view, _previous, onCleanup) => {
+  let active = true
+  onCleanup(() => { active = false })
+  loading.value = true
+  failed.value = false
   try {
     const token = await requireAccountToken(session)
-    projects.value = await getScheduledProjects(token, locale.value)
+    const load = view === 'SCHEDULED' ? getScheduledProjects : getProjectsAwaitingScheduling
+    const results = await load(token, locale.value)
+    if (active) projects.value = results
   } catch {
-    failed.value = true
+    if (active) failed.value = true
   } finally {
-    loading.value = false
+    if (active) loading.value = false
   }
-})
+}, { immediate: true })
 </script>
 
 <template>
@@ -32,28 +45,44 @@ onMounted(async () => {
       <h1>{{ t('owner.projects.title') }}</h1>
     </header>
 
-    <h2>{{ t('owner.projects.toPlan') }}</h2>
+    <nav class="project-views" :aria-label="t('owner.projects.views')">
+      <RouterLink
+        v-for="view in views"
+        :key="view.status"
+        :to="{ name: 'owner-projects', query: view.query }"
+        custom
+        v-slot="{ href, navigate }"
+      >
+        <a
+          :href="href"
+          class="owner-button"
+          tabindex="0"
+          :class="{ 'owner-button--secondary': view.status !== currentView }"
+          :aria-current="view.status === currentView ? 'page' : undefined"
+          @click="navigate"
+        >{{ t(view.label) }}</a>
+      </RouterLink>
+    </nav>
 
     <p v-if="loading" role="status">{{ t('owner.projects.loading') }}</p>
     <p v-else-if="failed" class="owner-request-error" role="alert">{{ t('owner.projects.failed') }}</p>
-    <p v-else-if="!projects.length" class="owner-card" role="status">{{ t('owner.projects.empty') }}</p>
+    <p v-else-if="!projects.length" class="owner-card" role="status">
+      {{ t(currentView === 'SCHEDULED' ? 'owner.projects.scheduledEmpty' : 'owner.projects.empty') }}
+    </p>
     <ul v-else class="project-list">
       <li v-for="project in projects" :key="project.projectId">
         <RecordRow
           class="project-card"
-          heading="h3"
+          heading="h2"
           :heading-id="'project-' + project.projectId"
           :title="t('owner.projects.reference', { reference: project.projectId, client: project.clientName })"
-          :status="t('owner.projects.scheduled')"
+          :status="t(project.status === 'SCHEDULED' ? 'owner.projects.scheduled' : 'owner.projects.awaiting')"
         >
           <ProjectLocationAndDate :project="project" />
+          <p v-if="project.status === 'CREATED'">{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
           <template #actions>
             <RouterLink
-              :to="{
-                name: 'owner-project-details',
-                params: { projectId: project.projectId },
-                query: { status: 'SCHEDULED' },
-              }"
+              :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"
               class="owner-button open-project"
               :aria-describedby="'project-' + project.projectId"
             >{{ t('owner.projects.open') }}</RouterLink>
@@ -65,6 +94,22 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.project-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.project-views .owner-button {
+  width: auto;
+  min-width: 122px;
+  padding-inline: var(--space-16);
+}
+
+.project-views .owner-button:first-child {
+  min-width: 132px;
+}
+
 .project-list {
   display: grid;
   gap: var(--space-24);

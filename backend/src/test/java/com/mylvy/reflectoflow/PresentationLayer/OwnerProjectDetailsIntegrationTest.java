@@ -45,7 +45,7 @@ class OwnerProjectDetailsIntegrationTest {
     }
 
     @Test
-    void anOwnerCanReadOnlyCreatedProjectDetails() {
+    void createdProjectDetailsIgnoreStaleStatusAndScheduledProjectsRequireAnAppointment() {
         ProjectTestFixtures.seedQuote(database, 574, "request-574", "Camille Roy").block();
         StepVerifier.create(projects.createInstallationJob("574", "request-574")).verifyComplete();
         Integer projectId = database.sql("SELECT id FROM projects WHERE quote_id = 574")
@@ -66,6 +66,9 @@ class OwnerProjectDetailsIntegrationTest {
                 .jsonPath("$.serviceAddress.street").isEqualTo("123 Main")
                 .jsonPath("$.serviceAddress.city").isEqualTo("Montreal")
                 .jsonPath("$.scheduledDate").doesNotExist();
+
+        signedInAs(Role.OWNER).get().uri(detailUri + "?status=SCHEDULED").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.status").isEqualTo("CREATED");
 
         signedInAs(Role.OWNER).get().uri(URI + Integer.MAX_VALUE).exchange().expectStatus().isNotFound();
         signedInAs(Role.OWNER).get().uri(URI + "unknown").exchange().expectStatus().isNotFound();
