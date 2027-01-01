@@ -1,15 +1,24 @@
 package com.mylvy.reflectoflow.PresentationLayer;
 
 import com.mylvy.reflectoflow.BusinessLayer.ProjectService;
+import com.mylvy.reflectoflow.DataLayer.appointment.Appointment;
+import com.mylvy.reflectoflow.DataLayer.appointment.InstallationSlot;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.QuoteFilmType;
+import com.mylvy.reflectoflow.DataLayer.siteEvaluation.WindowMeasurement;
 import com.mylvy.reflectoflow.Security.Role;
 import com.mylvy.reflectoflow.ProjectTestFixtures;
+import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
+import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
@@ -27,6 +36,9 @@ class OwnerProjectListIntegrationTest {
     @Autowired ApplicationContext context;
     @Autowired DatabaseClient database;
     @Autowired ProjectService projects;
+    @Autowired R2dbcEntityTemplate entities;
+
+    private Appointment appointment;
 
     private WebTestClient client;
 
@@ -67,6 +79,84 @@ class OwnerProjectListIntegrationTest {
                 .jsonPath("$[0].quoteReference").isEqualTo("571")
                 .jsonPath("$[0].serviceAddress.street").isEqualTo("123 Main")
                 .jsonPath("$[0].serviceAddress.city").isEqualTo("Montreal");
+    }
+
+    @Test
+    void scheduledProjectsUseTheInstallationDateAndMeasuredWindowsAndExcludeCancelledJobs() {
+        String scheduled = "/api/projects?status=SCHEDULED";
+        var owner = signedInAs(Role.OWNER);
+        StepVerifier.create(ProjectTestFixtures.seedQuote(database, 571, "request-571", "Sophie Amelin")
+                        .then(ProjectTestFixtures.seedQuote(database, 572, "request-572", "Other client")))
+                .verifyComplete();
+        var start = Instant.parse("2030-01-11T01:00:00Z");
+        var slot = new InstallationSlot(start, start.plusSeconds(3600));
+        StepVerifier.create(projects.createInstallationJob("571", "request-571")
+                        .then(projects.createInstallationJob("572", "request-572"))
+                        .then(projects.findInstallationJob(571))
+                        .flatMap(job -> entities.insert(Appointment.scheduleInstallation(job.id(), slot))))
+                .consumeNextWith(saved -> appointment = saved)
+                .verifyComplete();
+
+        try {
+            verifyScheduledProject(owner, scheduled, appointment.projectId());
+        } finally {
+            StepVerifier.create(entities.delete(appointment).then()).verifyComplete();
+        }
+    }
+
+    private void verifyScheduledProject(WebTestClient owner, String scheduled, int id) {
+        String details = "/api/projects/" + id + "?status=SCHEDULED";
+        StepVerifier.create(entities.insert(window(2, QuoteFilmType.SOLAR))
+                        .then(entities.insert(window(1, QuoteFilmType.SOLAR)))
+                        .then(entities.insert(window(3, QuoteFilmType.PRIVACY)))
+                        .then(projects.markScheduled(id)))
+                .expectNext(true)
+                .verifyComplete();
+
+        owner.get().uri(scheduled).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].projectId").isEqualTo(id)
+                .jsonPath("$[0].status").isEqualTo("SCHEDULED")
+                .jsonPath("$[0].clientName").isEqualTo("Sophie Amelin")
+                .jsonPath("$[0].serviceAddress.street").isEqualTo("123 Main")
+                .jsonPath("$[0].scheduledDate").isEqualTo("2030-01-10")
+                .jsonPath("$[0].startsAt").isEqualTo(appointment.startsAt().toString())
+                .jsonPath("$[0].endsAt").isEqualTo(appointment.endsAt().toString())
+                .jsonPath("$[0].timeZone").isEqualTo("America/Toronto");
+        owner.get().uri(details).exchange().expectStatus().isOk().expectBody()
+                .jsonPath("$.scheduledDate").isEqualTo("2030-01-10")
+                .jsonPath("$.startsAt").isEqualTo(appointment.startsAt().toString())
+                .jsonPath("$.endsAt").isEqualTo(appointment.endsAt().toString())
+                .jsonPath("$.timeZone").isEqualTo("America/Toronto")
+                .jsonPath("$.serviceAddress.city").isEqualTo("Montreal")
+                .jsonPath("$.windowCount").isEqualTo(6)
+                .jsonPath("$.filmTypes.length()").isEqualTo(2)
+                .jsonPath("$.filmTypes[0]").isEqualTo("PRIVACY")
+                .jsonPath("$.filmTypes[1]").isEqualTo("SOLAR");
+
+        StepVerifier.create(entities.update(new ProjectState(id, "CANCELLED")))
+                .expectNextCount(1)
+                .verifyComplete();
+        owner.get().uri(scheduled).exchange().expectStatus().isOk().expectBody().jsonPath("$.length()").isEqualTo(0);
+        owner.get().uri(details).exchange().expectStatus().isNotFound();
+    }
+
+    private WindowMeasurement window(int quantity, QuoteFilmType film) {
+        return new WindowMeasurement(null, 571, null, BigDecimal.valueOf(100), BigDecimal.valueOf(100),
+                quantity, null, film, null, null);
+    }
+
+    // The production enum does not yet include cancelled projects.
+    @Table("projects")
+    private record ProjectState(@Id Integer id, String status) {}
+
+    @Test
+    void scheduledListAndDetailsRequireOwnerAccess() {
+        for (String path : new String[]{"/api/projects?status=SCHEDULED", "/api/projects/1?status=SCHEDULED"}) {
+            client.get().uri(path).exchange().expectStatus().isUnauthorized();
+            signedInAs(Role.CLIENT).get().uri(path).exchange().expectStatus().isForbidden();
+            signedInAs(Role.SUBCONTRACTOR).get().uri(path).exchange().expectStatus().isForbidden();
+        }
     }
 
     @Test

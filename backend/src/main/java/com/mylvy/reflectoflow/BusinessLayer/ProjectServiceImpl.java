@@ -2,11 +2,17 @@ package com.mylvy.reflectoflow.BusinessLayer;
 
 import com.mylvy.reflectoflow.DataLayer.project.Project;
 import com.mylvy.reflectoflow.DataLayer.project.ProjectRepository;
+import com.mylvy.reflectoflow.DataLayer.project.ProjectRepository.FilmWindows;
 import com.mylvy.reflectoflow.DataLayer.project.ProjectStatus;
+import com.mylvy.reflectoflow.DataLayer.project.ScheduledProject;
 import com.mylvy.reflectoflow.DataLayer.quoteRequest.QuoteRequest;
+import com.mylvy.reflectoflow.DataLayer.quoteRequest.SiteAddress;
 import com.mylvy.reflectoflow.Exceptions.Exceptions.ResourceNotFoundException;
 import com.mylvy.reflectoflow.PresentationLayer.Project.ProjectSummaryResponseModel;
+import com.mylvy.reflectoflow.PresentationLayer.Project.ScheduledProjectResponse;
 import com.mylvy.reflectoflow.PresentationLayer.SiteEvaluation.QuoteBreakdownResponseDTO;
+import java.time.ZoneId;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,9 +24,12 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projects;
     private final QuoteService quotes;
     private final QuoteRequestService quoteRequests;
+    private final ZoneId timeZone;
 
     // RFS-19 calls ProjectService from QuoteService during approval.
-    public ProjectServiceImpl(ProjectRepository projects, @Lazy QuoteService quotes, QuoteRequestService quoteRequests) {
+    public ProjectServiceImpl(ProjectRepository projects, @Lazy QuoteService quotes, QuoteRequestService quoteRequests,
+                              @Value("${app.time-zone}") ZoneId timeZone) {
+        this.timeZone = timeZone;
         this.projects = projects;
         this.quotes = quotes;
         this.quoteRequests = quoteRequests;
@@ -49,6 +58,28 @@ public class ProjectServiceImpl implements ProjectService {
                 .map(Project::scheduled)
                 .flatMap(projects::save)
                 .hasElement();
+    }
+
+    @Override
+    public Flux<ScheduledProjectResponse> getScheduledProjects() {
+        return projects.findScheduledProjects().map(this::scheduledSummary);
+    }
+
+    @Override
+    public Mono<ScheduledProjectResponse.Details> getScheduledProject(int projectId) {
+        return projects.findScheduledProject(projectId)
+                .switchIfEmpty(Mono.error(() -> new ResourceNotFoundException("Project not found: " + projectId)))
+                .flatMap(project -> projects.findWindowsByFilm(project.quoteId()).collectList()
+                        .map(films -> new ScheduledProjectResponse.Details(scheduledSummary(project),
+                                films.stream().mapToLong(FilmWindows::windowCount).sum(),
+                                films.stream().map(FilmWindows::filmType).toList())));
+    }
+
+    private ScheduledProjectResponse scheduledSummary(ScheduledProject project) {
+        var address = new SiteAddress(project.street(), project.city(), project.province(), project.postalCode());
+        return new ScheduledProjectResponse(project.projectId(), project.clientName(), address,
+                ProjectStatus.SCHEDULED, project.startsAt().atZone(timeZone).toLocalDate(),
+                project.startsAt(), project.endsAt(), timeZone.getId());
     }
 
     @Override
