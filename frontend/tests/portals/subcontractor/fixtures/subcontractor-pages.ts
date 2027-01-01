@@ -1,9 +1,11 @@
 import { test as base } from '@playwright/test'
 import { testCredentials } from '../../../shared/data/credentials'
+import { AvailabilityPage } from '../page-objects/pages/availability.page'
 import { MyWorkPage } from '../page-objects/pages/my-work.page'
 
 type SubcontractorFixtures = {
   myWorkPage: MyWorkPage
+  availabilityPage: AvailabilityPage
 }
 
 export const test = base.extend<SubcontractorFixtures>({
@@ -16,6 +18,9 @@ export const test = base.extend<SubcontractorFixtures>({
   },
   myWorkPage: async ({ page }, use) => {
     await use(new MyWorkPage(page))
+  },
+  availabilityPage: async ({ page }, use) => {
+    await use(new AvailabilityPage(page))
   },
 })
 

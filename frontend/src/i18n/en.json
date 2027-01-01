@@ -930,6 +930,47 @@
     "labourHours": "Labour hours",
     "hourlyRate": "Hourly rate",
     "subtotal": "Subtotal"
+  },
+  "availability": {
+    "navigation": "Availability",
+    "title": "My availability",
+    "intro": "Add the times you can work. The Owner assigns you work only during these times.",
+    "addTitle": "Add a time slot",
+    "dateLabel": "Date",
+    "startTimeLabel": "Start time",
+    "endTimeLabel": "End time",
+    "add": "Add the time slot",
+    "adding": "Adding…",
+    "listTitle": "Upcoming availability",
+    "loading": "Loading your availability…",
+    "empty": "You have not added any availability yet.",
+    "remove": "Remove",
+    "removeSlot": "Remove the time slot of {day}, {hours}",
+    "retry": "Try again",
+    "date": {
+      "required": "Choose a date.",
+      "past": "Choose today or a later date."
+    },
+    "startTime": {
+      "required": "Choose a start time.",
+      "past": "Choose a start time later than now."
+    },
+    "endTime": {
+      "required": "Choose an end time.",
+      "beforeStart": "Choose an end time after the start time."
+    },
+    "errors": {
+      "load": "Your availability could not be loaded. Try again.",
+      "save": "The time slot could not be saved. Try again.",
+      "remove": "The time slot could not be removed. Try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "permission": "Check that you signed in with the invited email address, then try again."
+    },
+    "owner": {
+      "title": "Availability",
+      "loading": "Loading the availability…",
+      "empty": "This subcontractor has not added any availability yet.",
+      "loadError": "The availability could not be loaded."
+    }
   }
-
 }
