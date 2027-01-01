@@ -15,6 +15,7 @@ async function mountLayout(signedIn: Account | null) {
       { path: '/', name: 'home', component: empty },
       { path: '/sign-in', name: 'sign-in', component: empty },
       { path: '/subcontractor/work', name: 'subcontractor-work', component: empty },
+      { path: '/subcontractor/availability', name: 'subcontractor-availability', component: empty },
     ],
   })
   await router.push('/subcontractor/work')

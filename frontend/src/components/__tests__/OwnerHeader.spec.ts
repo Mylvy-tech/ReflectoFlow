@@ -85,7 +85,7 @@ describe('OwnerHeader', () => {
 })
 
 describe('OwnerHeader in the Subcontractor portal', () => {
-  it('only links to My work', () => {
+  it('links to My work and to the availability', () => {
     const session: AccountSession = {
       account: ref({ role: 'SUBCONTRACTOR', name: 'Camille Martin' }),
       getToken: async () => 'sub-token',
@@ -98,8 +98,13 @@ describe('OwnerHeader in the Subcontractor portal', () => {
     })
 
     const links = wrapper.findAllComponents(RouterLinkStub)
-    expect(links.map((link) => link.props('to'))).toEqual([{ name: 'subcontractor-work' }, { name: 'subcontractor-work' }])
+    expect(links.map((link) => link.props('to'))).toEqual([
+      { name: 'subcontractor-work' },
+      { name: 'subcontractor-work' },
+      { name: 'subcontractor-availability' },
+    ])
     expect(wrapper.text()).toContain('My work')
+    expect(wrapper.text()).toContain(en.availability.navigation)
     expect(wrapper.findAll('button').find((button) => button.text() === 'Today')?.attributes('disabled')).toBeDefined()
     expect(wrapper.text()).not.toContain(en.owner.pricing)
   })

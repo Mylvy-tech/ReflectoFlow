@@ -59,6 +59,7 @@ async function signOut() {
     <nav class="owner-navigation" :aria-label="t('owner.navigation')">
       <template v-if="portal === 'subcontractor'">
         <RouterLink :to="homeRoute">{{ t('subcontractorWork.navigation') }}</RouterLink>
+        <RouterLink :to="{ name: 'subcontractor-availability' }">{{ t('availability.navigation') }}</RouterLink>
         <button class="desktop-label" type="button" disabled>{{ t('subcontractorWork.today') }}</button>
       </template>
       <template v-else>

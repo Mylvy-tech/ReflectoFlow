@@ -2,10 +2,14 @@
 import { inject, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import AvailabilityList from '@/components/AvailabilityList.vue'
+import StatusNotice from '@/components/StatusNotice.vue'
 import SubcontractorResult from '@/components/SubcontractorResult.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
+import { listSubcontractorAvailabilities } from '@/services/subcontractorAvailabilityService'
 import { getSubcontractor, retrySubcontractorInvitation } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
+import type { SubcontractorAvailabilities } from '@/types/subcontractorAvailability'
 import { subcontractorConfirmationKey } from './subcontractorConfirmation'
 
 const props = defineProps<{ id: number }>()
@@ -17,6 +21,8 @@ const record = ref<SavedSubcontractor | null>(null)
 const loadError = ref<string | null>(null)
 const retrying = ref(false)
 const retryFailed = ref(false)
+const upcoming = ref<SubcontractorAvailabilities | null>(null)
+const availabilityLoadFailed = ref(false)
 
 watch(() => props.id, async (id, _previousId, onCleanup) => {
   let current = true
@@ -39,6 +45,21 @@ watch(() => props.id, async (id, _previousId, onCleanup) => {
   }
   await nextTick()
   if (current) heading.value?.focus({ preventScroll: true })
+}, { immediate: true })
+
+watch(() => record.value?.id, async (id, _previousId, onCleanup) => {
+  let current = true
+  onCleanup(() => { current = false })
+  upcoming.value = null
+  availabilityLoadFailed.value = false
+  if (id === undefined) return
+  try {
+    const token = await requireAccountToken(session)
+    const saved = await listSubcontractorAvailabilities(id, token, locale.value)
+    if (current) upcoming.value = saved
+  } catch {
+    if (current) availabilityLoadFailed.value = true
+  }
 }, { immediate: true })
 
 async function retryInvitation() {
@@ -85,13 +106,31 @@ function recordAccessError(error: unknown): string | null {
       <h1 ref="heading" tabindex="-1">{{ t(record ? 'owner.add.added' : 'owner.add.record') }}</h1>
     </div>
 
-    <SubcontractorResult
-      v-if="record"
-      :record="record"
-      :retrying="retrying"
-      :retry-failed="retryFailed"
-      @retry="retryInvitation"
-    />
+    <template v-if="record">
+      <SubcontractorResult
+        :record="record"
+        :retrying="retrying"
+        :retry-failed="retryFailed"
+        @retry="retryInvitation"
+      />
+      <section class="record-availability" aria-labelledby="record-availability-title">
+        <h2 id="record-availability-title">{{ t('availability.owner.title') }}</h2>
+        <p v-if="availabilityLoadFailed" class="owner-request-error" data-test="record-availability-error">
+          {{ t('availability.owner.loadError') }}
+        </p>
+        <StatusNotice v-else-if="upcoming === null" :title="t('availability.owner.loading')" />
+        <StatusNotice
+          v-else-if="upcoming.availabilities.length === 0"
+          :title="t('availability.owner.empty')"
+          data-test="record-availability-empty"
+        />
+        <AvailabilityList
+          v-else
+          :availabilities="upcoming.availabilities"
+          :time-zone="upcoming.timeZone"
+        />
+      </section>
+    </template>
     <template v-else-if="loadError">
       <p class="owner-request-error" role="alert">{{ t(loadError) }}</p>
       <RouterLink :to="{ name: 'owner-dashboard' }" class="owner-button owner-button--secondary">
@@ -101,3 +140,15 @@ function recordAccessError(error: unknown): string | null {
     <p v-else role="status">{{ t('owner.add.recordLoading') }}</p>
   </div>
 </template>
+
+<style scoped>
+.record-availability {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.record-availability h2 {
+  font-size: var(--font-size-h3);
+  line-height: 1.25;
+}
+</style>

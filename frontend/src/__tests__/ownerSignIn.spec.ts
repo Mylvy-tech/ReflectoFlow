@@ -60,6 +60,9 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
     if (url.endsWith('/api/auth/me')) {
       return Response.json({ userId: 'user_owner', role: 'OWNER' })
     }
+    if (url.endsWith('/api/subcontractors/12/availabilities')) {
+      return Response.json({ timeZone: 'America/Toronto', availabilities: [] })
+    }
 
     expect(url).toMatch(/\/api\/subcontractors$/)
     expect(request?.method).toBe('POST')
@@ -90,7 +93,12 @@ it('opens the Owner form and sends an invitation with the Clerk session token', 
     await app.get('form').trigger('submit')
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/owner/subcontractors/12'), { timeout: 5000 })
-    expect(fetchApi).toHaveBeenCalledTimes(2)
+    await flushPromises()
+    expect(fetchApi.mock.calls.map(([url]) => url)).toEqual([
+      expect.stringMatching(/\/api\/auth\/me$/),
+      expect.stringMatching(/\/api\/subcontractors$/),
+      expect.stringMatching(/\/api\/subcontractors\/12\/availabilities$/),
+    ])
   } finally {
     app.unmount()
   }

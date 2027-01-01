@@ -9,6 +9,9 @@ import en from '@/i18n/en.json'
 import fr from '@/i18n/fr.json'
 import { accountSessionKey, type AccountSession } from '@/auth/accountSession'
 import { ApiError } from '@/services/api'
+import { listSubcontractorAvailabilities } from '@/services/subcontractorAvailabilityService'
+import { formatAvailabilityDay } from '@/utils/formatAvailability'
+import { installationWindow } from '@/utils/formatInstallationTime'
 import { getSubcontractor, retrySubcontractorInvitation } from '@/services/subcontractorService'
 import type { SavedSubcontractor } from '@/types/subcontractor'
 
@@ -17,7 +20,11 @@ vi.mock('@/services/subcontractorService', () => ({
   getSubcontractor: vi.fn<typeof getSubcontractor>(),
   retrySubcontractorInvitation: vi.fn<typeof retrySubcontractorInvitation>(),
 }))
+vi.mock('@/services/subcontractorAvailabilityService', () => ({
+  listSubcontractorAvailabilities: vi.fn<typeof listSubcontractorAvailabilities>(),
+}))
 const getMock = vi.mocked(getSubcontractor)
+const availabilityMock = vi.mocked(listSubcontractorAvailabilities)
 const retryMock = vi.mocked(retrySubcontractorInvitation)
 
 const SAVED: SavedSubcontractor = {
@@ -60,6 +67,8 @@ describe('SubcontractorRecordView', () => {
   beforeEach(() => {
     getMock.mockReset()
     retryMock.mockReset()
+    availabilityMock.mockReset()
+    availabilityMock.mockResolvedValue({ timeZone: 'America/Toronto', availabilities: [] })
   })
 
   // Fails if the page does not load the record with the Owner's token, or does not show it
@@ -142,5 +151,28 @@ describe('SubcontractorRecordView', () => {
 
     expect(alertText(wrapper)).toBe(en.owner.add.recordPermissionDenied)
     expect(wrapper.text()).not.toContain('Jean Roy')
+  })
+
+  it('shows the availability of the Subcontractor read-only in the business time zone', async () => {
+    availabilityMock.mockResolvedValue({
+      timeZone: 'Asia/Tokyo',
+      availabilities: [{ id: 4, startsAt: '2099-01-15T14:00:00Z', endsAt: '2099-01-15T16:00:00Z' }],
+    })
+
+    const wrapper = await mountPage({ justAdded: SAVED })
+
+    expect(availabilityMock).toHaveBeenCalledWith(12, 'owner-token', 'en')
+    const items = wrapper.findAll('[data-test="availability-item"]')
+    expect(items).toHaveLength(1)
+    expect(items[0]?.get('time').attributes('datetime')).toBe('2099-01-15T14:00:00Z')
+    expect(items[0]?.text()).toContain(formatAvailabilityDay('2099-01-15T14:00:00Z', 'en', 'Asia/Tokyo'))
+    expect(items[0]?.text()).toContain(installationWindow('2099-01-15T14:00:00Z', '2099-01-15T16:00:00Z', 'en', 'Asia/Tokyo'))
+    expect(items[0]?.find('button').exists()).toBe(false)
+  })
+
+  it('says when the Subcontractor has no availability', async () => {
+    const wrapper = await mountPage({ justAdded: SAVED })
+
+    expect(wrapper.get('[data-test="record-availability-empty"]').text()).toBe(en.availability.owner.empty)
   })
 })
