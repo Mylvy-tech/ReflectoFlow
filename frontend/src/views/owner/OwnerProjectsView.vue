@@ -3,9 +3,10 @@ import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { accountSessionKey } from '@/auth/accountSession'
+import ProjectLocationAndDate from '@/components/owner/ProjectLocationAndDate.vue'
 import RecordRow from '@/components/RecordRow.vue'
 import { requireAccountToken } from '@/services/api'
-import { getProjectsAwaitingScheduling, type ProjectSummary } from '@/services/ownerProjectService'
+import { getProjectsAwaitingScheduling, getScheduledProjects, type ProjectSummary } from '@/services/ownerProjectService'
 
 const session = inject(accountSessionKey, null)
 const { t, locale } = useI18n()
@@ -16,18 +17,18 @@ const loading = ref(false)
 const failed = ref(false)
 const views = [
   { status: 'CREATED', label: 'owner.projects.awaiting', query: {} },
-  { status: 'SCHEDULED', label: 'owner.projects.scheduled', query: { status: 'SCHEDULED' } },
+  { status: 'SCHEDULED', label: 'owner.projects.scheduledTab', query: { status: 'SCHEDULED' } },
 ] as const
 
 watch(currentView, async (view, _previous, onCleanup) => {
-  if (view === 'SCHEDULED') return
   let active = true
   onCleanup(() => { active = false })
   loading.value = true
   failed.value = false
   try {
     const token = await requireAccountToken(session)
-    const results = await getProjectsAwaitingScheduling(token, locale.value)
+    const load = view === 'SCHEDULED' ? getScheduledProjects : getProjectsAwaitingScheduling
+    const results = await load(token, locale.value)
     if (active) projects.value = results
   } catch {
     if (active) failed.value = true
@@ -63,10 +64,11 @@ watch(currentView, async (view, _previous, onCleanup) => {
       </RouterLink>
     </nav>
 
-    <p v-if="currentView === 'SCHEDULED'" class="owner-card" role="status">{{ t('owner.projects.scheduledUnavailable') }}</p>
-    <p v-else-if="loading" role="status">{{ t('owner.projects.loading') }}</p>
+    <p v-if="loading" role="status">{{ t('owner.projects.loading') }}</p>
     <p v-else-if="failed" class="owner-request-error" role="alert">{{ t('owner.projects.failed') }}</p>
-    <p v-else-if="!projects.length" class="owner-card" role="status">{{ t('owner.projects.empty') }}</p>
+    <p v-else-if="!projects.length" class="owner-card" role="status">
+      {{ t(currentView === 'SCHEDULED' ? 'owner.projects.scheduledEmpty' : 'owner.projects.empty') }}
+    </p>
     <ul v-else class="project-list">
       <li v-for="project in projects" :key="project.projectId">
         <RecordRow
@@ -74,10 +76,10 @@ watch(currentView, async (view, _previous, onCleanup) => {
           heading="h2"
           :heading-id="'project-' + project.projectId"
           :title="t('owner.projects.reference', { reference: project.projectId, client: project.clientName })"
-          :status="t('owner.projects.awaiting')"
+          :status="t(project.status === 'SCHEDULED' ? 'owner.projects.scheduled' : 'owner.projects.awaiting')"
         >
-          <p>{{ t('owner.projects.address', project.serviceAddress) }}</p>
-          <p>{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
+          <ProjectLocationAndDate :project="project" />
+          <p v-if="project.status === 'CREATED'">{{ t('owner.projects.quote', { reference: project.quoteReference }) }}</p>
           <template #actions>
             <RouterLink
               :to="{ name: 'owner-project-details', params: { projectId: project.projectId } }"

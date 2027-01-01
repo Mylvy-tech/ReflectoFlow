@@ -53,8 +53,15 @@ test('the Owner opens the approved quote from an awaiting installation in French
       projectIds.push(job.id)
       jobs.push(job)
     }
-    const [created] = jobs
-    if (!created) throw new Error('The awaiting project fixture was not saved.')
+    const [created, booked] = jobs
+    if (!created || !booked) throw new Error('Missing project fixtures.')
+    const installation = new Date('2030-01-11T14:00:00Z')
+    installation.setUTCMinutes(booked.id)
+    await query(
+      `INSERT INTO appointments (project_id, appointment_type, status, starts_at, ends_at)
+       VALUES ($1, 'INSTALLATION', 'SCHEDULED', $2, $3)`,
+      [booked.id, installation, new Date(installation.getTime() + 3600000)],
+    )
 
     await page.goto('/owner')
     const viewProjects = page.getByRole('region', { name: 'Projets' }).getByRole('link', { name: 'Voir les projets' })
@@ -77,6 +84,13 @@ test('the Owner opens the approved quote from an awaiting installation in French
     await expect(page).toHaveURL('/owner/projects?status=SCHEDULED')
     await expect(scheduled).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('heading', { name: projectTitle })).toHaveCount(0)
+    const scheduledTitle = 'Projet ' + booked.id + ' · Jordan Bouchard'
+    await page.getByRole('article', { name: scheduledTitle }).getByRole('link', { name: 'Ouvrir le projet' }).click()
+    await expect(page).toHaveURL('/owner/projects/' + booked.id)
+    await expect(page.getByText('Nombre de fenêtres : 1')).toBeVisible()
+    await expect(page.getByText('Types de films : Protection solaire')).toBeVisible()
+    await page.getByRole('link', { name: 'Retour aux projets' }).click()
+    await expect(scheduled).toHaveAttribute('aria-current', 'page')
     await awaiting.click()
     await expect(page.getByRole('heading', { name: projectTitle })).toBeVisible()
 
@@ -131,6 +145,7 @@ test('the Owner opens the approved quote from an awaiting installation in French
     await page.getByRole('region', { name: 'Projects' }).getByRole('link', { name: 'View projects' }).click()
     await expect(page.getByRole('heading', { name: 'Project ' + created.id + ' · Camille Desjardins' })).toBeVisible()
   } finally {
+    await query('DELETE FROM appointments WHERE project_id = ANY($1::int[])', [projectIds])
     await query('DELETE FROM projects WHERE id = ANY($1::int[])', [projectIds])
     await deleteSiteEvaluationData(requestEmails, [subcontractorEmail])
   }
