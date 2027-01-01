@@ -60,7 +60,8 @@ public class SecurityConfig {
                 .anonymous(Customizer.withDefaults())
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers("/api/public/**").permitAll()
-                        .pathMatchers("/api/owner/**", "/api/projects", "/api/projects/*", "/api/projects/*/quote")
+                        .pathMatchers("/api/owner/**", "/api/projects", "/api/projects/*", "/api/projects/*/quote",
+                                "/api/projects/*/available-subcontractors")
                         .hasRole(Role.OWNER.name())
                         .pathMatchers(HttpMethod.GET, "/api/auth/visitor").permitAll()
                         .pathMatchers(HttpMethod.POST, "/api/quote-requests").permitAll()

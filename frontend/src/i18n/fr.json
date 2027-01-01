@@ -64,6 +64,17 @@
         "notFound": "Ce projet est introuvable.",
         "failed": "Impossible de charger les détails du projet. Réessayez."
       },
+      "availability": {
+        "title": "Sous-traitants disponibles",
+        "intro": "Vérifiez qui peut faire l’installation à l’heure réservée par le client.",
+        "check": "Vérifier la disponibilité",
+        "checking": "Vérification…",
+        "none": "Aucun sous-traitant n’est disponible à cette heure.",
+        "noneHint": "Le projet reste planifié, sans installation. Demandez aux sous-traitants d’ajouter leurs disponibilités ou communiquez avec le client.",
+        "notAssignable": "Ce projet n’a pas d’heure d’installation réservée, il ne peut donc pas être assigné.",
+        "network": "Nous n’avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "failed": "La disponibilité n’a pas pu être vérifiée. Réessayez."
+      },
       "quoteView": {
         "title": "Soumission approuvée",
         "failed": "Impossible de charger la soumission approuvée.",

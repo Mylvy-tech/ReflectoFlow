@@ -21,3 +21,10 @@ export async function deleteAvailabilities(subcontractorId: number, from: Date, 
     [subcontractorId, from, to],
   )
 }
+
+export async function insertAvailability(subcontractorId: number, startsAt: Date, endsAt: Date): Promise<void> {
+  await query(
+    'INSERT INTO subcontractor_availabilities (subcontractor_id, starts_at, ends_at) VALUES ($1, $2, $3)',
+    [subcontractorId, startsAt, endsAt],
+  )
+}

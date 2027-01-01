@@ -131,6 +131,7 @@ spring:
         - classpath:db/migration/V16__create_appointments.sql
         - classpath:db/migration/V17__index_appointment_windows.sql
         - classpath:db/migration/V18__create_subcontractor_availabilities.sql
+        - classpath:db/migration/V19__create_installations.sql
 
 geoapify:
   api-key: ""

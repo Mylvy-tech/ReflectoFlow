@@ -64,6 +64,17 @@
         "notFound": "Project not found.",
         "failed": "Project details could not be loaded. Try again."
       },
+      "availability": {
+        "title": "Available Subcontractors",
+        "intro": "Check who can do the installation at the time the Client booked.",
+        "check": "Check availability",
+        "checking": "Checking…",
+        "none": "No Subcontractor is available at this time.",
+        "noneHint": "The project stays scheduled, with no installation. Ask the Subcontractors to add their availability, or contact the Client.",
+        "notAssignable": "This project has no booked installation time, so it cannot be assigned.",
+        "network": "We could not reach the server. Check your connection and try again.",
+        "failed": "The availability could not be checked. Try again."
+      },
       "quoteView": {
         "title": "Approved quote",
         "failed": "The approved quote could not be loaded.",

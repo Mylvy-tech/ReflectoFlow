@@ -65,6 +65,14 @@ public class GlobalControllerExceptionHandler {
     }
 
     @ResponseStatus(CONFLICT)
+    @ExceptionHandler(ProjectNotAssignableException.class)
+    public HttpErrorInfo handleProjectNotAssignable(ServerWebExchange exchange) {
+        String code = "installation.project.notAssignable";
+        return new HttpErrorInfo(CONFLICT, exchange.getRequest().getPath().value(),
+                translate(code, localeOf(exchange)), code);
+    }
+
+    @ResponseStatus(CONFLICT)
     @ExceptionHandler(DuplicateSubcontractorEmailException.class)
     public ValidationErrorInfo handleDuplicateSubcontractorEmail(ServerWebExchange exchange) {
         String code = "subcontractor.email.duplicate";

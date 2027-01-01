@@ -2,6 +2,7 @@
 import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { accountSessionKey } from '@/auth/accountSession'
+import AvailableSubcontractors from '@/components/owner/AvailableSubcontractors.vue'
 import ProjectLocationAndDate from '@/components/owner/ProjectLocationAndDate.vue'
 import RecordRow from '@/components/RecordRow.vue'
 import { ApiError, requireAccountToken } from '@/services/api'
@@ -71,6 +72,8 @@ watch(() => props.projectId, async (projectId, _previous, onCleanup) => {
     </RecordRow>
     <p v-else-if="errorMessage" class="owner-request-error" role="alert">{{ t(errorMessage) }}</p>
     <p v-else role="status">{{ t('owner.projects.details.loading') }}</p>
+
+    <AvailableSubcontractors v-if="project?.status === 'SCHEDULED'" :project-id="project.projectId" />
 
     <RouterLink
       :to="{ name: 'owner-projects', query: project?.status === 'SCHEDULED' ? { status: 'SCHEDULED' } : {} }"
