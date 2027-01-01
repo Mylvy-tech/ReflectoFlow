@@ -82,6 +82,10 @@ export function getJson<ResponseBody>(
   return requestJson<ResponseBody>(path, language, token, { method: 'GET', cache: 'no-store' })
 }
 
+export function deleteJson(path: string, language: string, token: string): Promise<void> {
+  return requestJson<void>(path, language, token, { method: 'DELETE' })
+}
+
 export function getPublicJson<ResponseBody>(
   path: string,
   language: string,

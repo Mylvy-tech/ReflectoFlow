@@ -38,16 +38,21 @@
       "view": "Voir les projets",
       "context": "Espace propriétaire · Installations",
       "views": "Vues des projets",
+      "scheduledTab": "Planifiés",
+      "scheduledEmpty": "Aucun projet planifié.",
       "awaiting": "À planifier",
-      "scheduled": "Planifiés",
+      "scheduled": "Planifié",
       "reference": "Projet {reference} · {client}",
       "address": "{street}, {city}",
       "quote": "Soumission nᵒ {reference}",
       "open": "Ouvrir le projet",
       "loading": "Chargement des projets…",
       "failed": "Impossible de charger les projets. Réessayez.",
-      "empty": "Les soumissions approuvées à planifier apparaîtront ici.",
-      "scheduledUnavailable": "La vue des projets planifiés est indisponible.",
+      "empty": "Aucun projet à planifier.",
+      "fullAddress": "{street}, {city}, {province} {postalCode}",
+      "date": "Date d’installation : {date}",
+      "windows": "Nombre de fenêtres : {count}",
+      "films": "Types de films : {types}",
       "details": {
         "title": "Détails du projet",
         "client": "Client : {client}",
@@ -58,6 +63,17 @@
         "loading": "Chargement du projet…",
         "notFound": "Ce projet est introuvable.",
         "failed": "Impossible de charger les détails du projet. Réessayez."
+      },
+      "availability": {
+        "title": "Sous-traitants disponibles",
+        "intro": "Vérifiez qui peut faire l’installation à l’heure réservée par le client.",
+        "check": "Vérifier la disponibilité",
+        "checking": "Vérification…",
+        "none": "Aucun sous-traitant n’est disponible à cette heure.",
+        "noneHint": "Le projet reste planifié, sans installation. Demandez aux sous-traitants d’ajouter leurs disponibilités ou communiquez avec le client.",
+        "notAssignable": "Ce projet n’a pas d’heure d’installation réservée, il ne peut donc pas être assigné.",
+        "network": "Nous n’avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+        "failed": "La disponibilité n’a pas pu être vérifiée. Réessayez."
       },
       "quoteView": {
         "title": "Soumission approuvée",
@@ -932,5 +948,47 @@
     "labourHours": "Heures de main-d'œuvre",
     "hourlyRate": "Taux horaire",
     "subtotal": "Sous-total"
+  },
+  "availability": {
+    "navigation": "Disponibilités",
+    "title": "Mes disponibilités",
+    "intro": "Ajoutez les moments où vous pouvez travailler. Le propriétaire vous assigne du travail seulement pendant ces moments.",
+    "addTitle": "Ajouter une plage horaire",
+    "dateLabel": "Date",
+    "startTimeLabel": "Heure de début",
+    "endTimeLabel": "Heure de fin",
+    "add": "Ajouter la plage horaire",
+    "adding": "Ajout…",
+    "listTitle": "Disponibilités à venir",
+    "loading": "Chargement de vos disponibilités…",
+    "empty": "Vous n’avez encore ajouté aucune disponibilité.",
+    "remove": "Retirer",
+    "removeSlot": "Retirer la plage horaire du {day}, {hours}",
+    "retry": "Réessayer",
+    "date": {
+      "required": "Choisissez une date.",
+      "past": "Choisissez aujourd’hui ou une date à venir."
+    },
+    "startTime": {
+      "required": "Choisissez une heure de début.",
+      "past": "Choisissez une heure de début plus tard que maintenant."
+    },
+    "endTime": {
+      "required": "Choisissez une heure de fin.",
+      "beforeStart": "Choisissez une heure de fin après l’heure de début."
+    },
+    "errors": {
+      "load": "Vos disponibilités n’ont pas pu être chargées. Réessayez.",
+      "save": "La plage horaire n’a pas pu être enregistrée. Réessayez.",
+      "remove": "La plage horaire n’a pas pu être retirée. Réessayez.",
+      "network": "Nous n’avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+      "permission": "Vérifiez que vous êtes connecté avec l’adresse courriel invitée, puis réessayez."
+    },
+    "owner": {
+      "title": "Disponibilités",
+      "loading": "Chargement des disponibilités…",
+      "empty": "Ce sous-traitant n’a encore ajouté aucune disponibilité.",
+      "loadError": "Les disponibilités n’ont pas pu être chargées."
+    }
   }
 }

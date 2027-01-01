@@ -38,6 +38,8 @@
       "view": "View projects",
       "context": "Owner workspace · Installations",
       "views": "Project views",
+      "scheduledTab": "Scheduled",
+      "scheduledEmpty": "No scheduled projects.",
       "awaiting": "Awaiting scheduling",
       "scheduled": "Scheduled",
       "reference": "Project {reference} · {client}",
@@ -46,8 +48,11 @@
       "open": "Open project",
       "loading": "Loading projects…",
       "failed": "Projects could not be loaded. Try again.",
-      "empty": "Approved quotes will appear here while they await scheduling.",
-      "scheduledUnavailable": "The scheduled projects view is unavailable.",
+      "empty": "No projects to plan.",
+      "fullAddress": "{street}, {city}, {province} {postalCode}",
+      "date": "Installation date: {date}",
+      "windows": "Number of windows: {count}",
+      "films": "Film types: {types}",
       "details": {
         "title": "Project details",
         "client": "Client: {client}",
@@ -58,6 +63,17 @@
         "loading": "Loading project…",
         "notFound": "Project not found.",
         "failed": "Project details could not be loaded. Try again."
+      },
+      "availability": {
+        "title": "Available Subcontractors",
+        "intro": "Check who can do the installation at the time the Client booked.",
+        "check": "Check availability",
+        "checking": "Checking…",
+        "none": "No Subcontractor is available at this time.",
+        "noneHint": "The project stays scheduled, with no installation. Ask the Subcontractors to add their availability, or contact the Client.",
+        "notAssignable": "This project has no booked installation time, so it cannot be assigned.",
+        "network": "We could not reach the server. Check your connection and try again.",
+        "failed": "The availability could not be checked. Try again."
       },
       "quoteView": {
         "title": "Approved quote",
@@ -930,6 +946,47 @@
     "labourHours": "Labour hours",
     "hourlyRate": "Hourly rate",
     "subtotal": "Subtotal"
+  },
+  "availability": {
+    "navigation": "Availability",
+    "title": "My availability",
+    "intro": "Add the times you can work. The Owner assigns you work only during these times.",
+    "addTitle": "Add a time slot",
+    "dateLabel": "Date",
+    "startTimeLabel": "Start time",
+    "endTimeLabel": "End time",
+    "add": "Add the time slot",
+    "adding": "Adding…",
+    "listTitle": "Upcoming availability",
+    "loading": "Loading your availability…",
+    "empty": "You have not added any availability yet.",
+    "remove": "Remove",
+    "removeSlot": "Remove the time slot of {day}, {hours}",
+    "retry": "Try again",
+    "date": {
+      "required": "Choose a date.",
+      "past": "Choose today or a later date."
+    },
+    "startTime": {
+      "required": "Choose a start time.",
+      "past": "Choose a start time later than now."
+    },
+    "endTime": {
+      "required": "Choose an end time.",
+      "beforeStart": "Choose an end time after the start time."
+    },
+    "errors": {
+      "load": "Your availability could not be loaded. Try again.",
+      "save": "The time slot could not be saved. Try again.",
+      "remove": "The time slot could not be removed. Try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "permission": "Check that you signed in with the invited email address, then try again."
+    },
+    "owner": {
+      "title": "Availability",
+      "loading": "Loading the availability…",
+      "empty": "This subcontractor has not added any availability yet.",
+      "loadError": "The availability could not be loaded."
+    }
   }
-
 }

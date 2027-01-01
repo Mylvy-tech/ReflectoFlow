@@ -3,6 +3,7 @@ package com.mylvy.reflectoflow.configuration;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,22 @@ public class BusinessDay {
     }
 
     public Instant startOfToday() {
-        return LocalDate.now(clock.withZone(zone)).atStartOfDay(zone).toInstant();
+        return today().atStartOfDay(zone).toInstant();
+    }
+
+    public LocalDate today() {
+        return LocalDate.now(clock.withZone(zone));
+    }
+
+    public Instant now() {
+        return clock.instant();
+    }
+
+    public Instant at(LocalDate date, LocalTime time) {
+        return date.atTime(time).atZone(zone).toInstant();
+    }
+
+    public String timeZone() {
+        return zone.getId();
     }
 }

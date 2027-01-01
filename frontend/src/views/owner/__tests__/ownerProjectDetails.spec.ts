@@ -30,13 +30,29 @@ async function openAsOwner(path: string) {
 }
 
 it('lets the Owner return to Projects when the requested installation is unavailable', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })))
+  vi.stubGlobal('fetch', vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 404 })))
   const page = await openAsOwner('/owner/projects/42')
 
   try {
     await flushPromises()
     expect(page.get('[role="alert"]').text()).toBe('Project not found.')
     expect(page.get('main a[href="/owner/projects"]').text()).toBe('Back to projects')
+  } finally {
+    page.unmount()
+  }
+})
+
+it('ignores a stale scheduled query when opening a created project', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json({
+    projectId: 42, quoteReference: '1042', status: 'CREATED', clientName: 'Sophie Amelin',
+    serviceAddress: { street: '123 Main', city: 'Montreal' },
+  }))
+  vi.stubGlobal('fetch', fetch)
+  const page = await openAsOwner('/owner/projects/42?status=SCHEDULED')
+  try {
+    await flushPromises()
+    expect(fetch.mock.lastCall?.[0]).toMatch(/projects\/42$/)
+    expect(page.get('main a[href="/owner/projects/42/quote"]').text()).toBe('View quote')
   } finally {
     page.unmount()
   }

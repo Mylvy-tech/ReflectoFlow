@@ -164,6 +164,11 @@ const router = createRouter({
           component: () => import('../views/subcontractor/SubcontractorWorkView.vue'),
         },
         {
+          path: 'availability',
+          name: 'subcontractor-availability',
+          component: () => import('../views/subcontractor/SubcontractorAvailabilityView.vue'),
+        },
+        {
           path: 'work/:siteEvaluationId(\\d+)',
           name: 'subcontractor-site-evaluation',
           component: () => import('../views/subcontractor/AssignedWorkDetailsView.vue'),
